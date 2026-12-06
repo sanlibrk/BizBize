@@ -29,14 +29,16 @@ jobs:
       - name: Set up pinned Flutter and Android SDK
         run: |
           work="$RUNNER_TEMP/flutter-android"
-          git init --quiet "$work"
-          git -C "$work" remote add origin https://github.com/flutter/flutter.git
-          git -C "$work" fetch --quiet --depth=1 origin 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
-          git -C "$work" checkout --quiet --detach FETCH_HEAD
+          git clone --quiet --depth 1 --branch 3.50.2 https://github.com/flutter/flutter.git "$work"
+          test "$(git -C "$work" rev-parse HEAD)" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          git -C "$work" switch --quiet --create stable
+          git -C "$work" update-ref refs/remotes/origin/stable HEAD
+          git -C "$work" config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*"
+          git -C "$work" branch --set-upstream-to=origin/stable stable
           export PATH="$work/bin:$PATH"
           echo "$work/bin" >> "$GITHUB_PATH"
           export FLUTTER_SUPPRESS_ANALYTICS=true
-          flutter --version
+          flutter --version | grep -F "Flutter 3.50.2"
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
           if [[ ! -x "$manager" ]]; then
