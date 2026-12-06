@@ -67,3 +67,22 @@ jobs:
           path: android-flutter/build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+      - name: Allow the ephemeral runner to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm
+      - name: Install and open the APK on Android 35
+        uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install -r android-flutter/build/app/outputs/flutter-apk/app-debug.apk
+            adb shell am start -W -n com.sanlibrk.bizbize_flutter/.MainActivity
+            sleep 5
+            adb shell pidof com.sanlibrk.bizbize_flutter
+            adb shell dumpsys activity activities | grep -F 'com.sanlibrk.bizbize_flutter/.MainActivity'
