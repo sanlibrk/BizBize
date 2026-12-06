@@ -31,6 +31,10 @@ cd BizBize-Firebase
 
 [Firebase teknik raporunu](FIREBASE_EDITION.md) okuyun; ardından arşiv klasöründeki `docs/FIREBASE_SETUP.md` ve `TESTING.md` adımlarını izleyin. Firebase’in `.env` değişkenleri, emülatörleri ve bulut servisleri güncel backend’in ayarlarıyla aynı değildir. İki sürümün `.env` dosyalarını ve veritabanı verilerini birbirine kopyalamayın.
 
+## Android istemcisini ayrı çalıştırmak
+
+Aktif `main` dalındaki [`android-flutter/`](../android-flutter/) ayrı Flutter projesidir. [Kurulum rehberi](../android-flutter/README.md) yerel önizlemeyi ve Fastify/PostgreSQL sunucusuyla çalıştırmayı açıklar. Bu istemci yeni bir backend sürümü değildir ve Firebase arşivine bağlanmaz.
+
 ## Sürüm politikası
 
 - Varsayılan ve devam eden ürün geliştirme dalı **`main`** olarak kalır.

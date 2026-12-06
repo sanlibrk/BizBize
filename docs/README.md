@@ -27,6 +27,14 @@ Bu dizin, aynı mobil ürünün Firebase ve kendi backend uygulamalarını karş
 | [Test rehberi](../TESTING.md) | Yerel kontroller, PostgreSQL entegrasyonu ve tarayıcı regresyonu |
 | [Katkı rehberi](../CONTRIBUTING.md) | Kaynak düzeni, iş kuralı ve değişiklik kontrolü |
 
+## Flutter Android istemcisi
+
+| Belge | İçerik |
+|---|---|
+| [Kurulum ve istemci kaynakları](../android-flutter/README.md) | Yerel önizleme, aktif API bağlantısı ve Android derleme adımları |
+| [Doğrulama rehberi](../android-flutter/docs/QA.md) | Flutter testleri, sentetik iki hesap akışı ve cihaz kontrol listesi |
+| [Android yayın hazırlığı](../android-flutter/docs/GOOGLE-PLAY.md) | Play imzalama, veri güvenliği beyanı ve yayın koşulları |
+
 ## Yayın hazırlığı için
 
 [Yayın kontrol listesi](RELEASE_CHECKLIST.md), [iPhone kabul rehberi](../IPHONE_TEST.md), [App Store metinleri](APP_STORE_METADATA.md), [App Privacy çalışma sayfası](APP_PRIVACY.md) ve [inceleme notları](APP_REVIEW_NOTES.md) kaynak hazırlığını canlı hizmet ve cihaz kabulünden ayırır.

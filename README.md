@@ -40,6 +40,15 @@ Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yön
 
 **Önceki Firebase projesi silinmez.** Hesaplar ve içerikler iki backend arasında otomatik taşınmaz. Sürümleri ayrı çalışma klasörlerinde incelemek için [sürüm rehberini](docs/VERSIONS.md) kullanın.
 
+## Mobil istemciler
+
+| Platform | İstemci ve kaynak | Doğrulama / durum |
+|---|---|---|
+| Apple ve web | Mevcut Expo / React Native istemcisi. [Kurulum](docs/BACKEND_SETUP.md) · [iPhone kabul rehberi](IPHONE_TEST.md) | Mevcut iş akışı ve doğrulama kayıtları aşağıda korunur. |
+| Android 7.0+ | Ayrı [Flutter istemcisi](android-flutter/README.md). Aktif Fastify/PostgreSQL API’sini kullanır; Firebase arşivine bağlanmaz. | 8 Flutter testi ve iki sentetik hesapla yerel API akışı doğrulandı. Deneme APK’sı yerel önizleme açar; gerçek hesaplar için doğrulanmış HTTPS API gerekir. [Google Play hazırlığı](android-flutter/docs/GOOGLE-PLAY.md) |
+
+İstemci ayrımı, yukarıdaki iki backend mimarisine ek bir karşılaştırma kolu değildir. Android kodu `android-flutter/` altında ayrı derlenir, mevcut Expo ve Firebase kaynakları değişmez.
+
 ## Ürün kapsamı
 
 | Alan | Güncel davranış |
