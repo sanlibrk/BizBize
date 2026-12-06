@@ -1,0 +1,20 @@
+# Biz Bize · Google Play yayın kontrolü
+
+İstemci: `com.sanlibrk.bizbize_flutter` · sürüm 0.2.0 (1) · minimum Android 7.0/API 24 · hedef Android 16/API 36. [Google Play hedef API şartları](https://support.google.com/googleplay/android-developer/answer/11926878?hl=tr). Bu not Play kaydı, inceleme veya onay anlamına gelmez.
+
+## Mağaza metin taslağı
+- **Ad:** Biz Bize
+- **Kısa açıklama:** İki kişilik özel sohbet, ortak görevler, anılar ve izinli konum.
+- **Açıklama:** Tanıdığın biriyle davet koduyla eşleş. İkinize ait alanda mesaj gönderin, ortak görevleri tamamlayın, fotoğraflı anılarınızı albüm ve haritada biriktirin. Konum varsayılan olarak kapalıdır ve isteğe bağlı olarak yalnızca eşleştiğin kişiyle paylaşılır. Hesap açmadan kurmaca verilerle örnek dünyayı deneyebilirsin.
+- **Görseller:** Üretim öncesinde Android emülatör/cihazdan kurmaca içerikle Harita, Mesajlar, Albüm ve ayarlar ekranlarını yakala. Başka bir kişinin görünür adı, hesabı, koordinatı veya fotoğrafını kullanma. Üretimdeki gerçek görsel/map davranışını yansıtan ekranları seç.
+
+## Yayından önce
+1. **Canlı bağlantı:** iOS ile ortak olması istenen aynı Fastify/PostgreSQL sunucusunun herkese açık, geçerli HTTPS kök URL’sini kullan. Sahip anahtarları Android’de tutma. Canlı SMTP doğrulaması, manuel fotoğraf inceleme, destek ve silme talebi iş akışı gerçekten işletilebilir olmalı. Test/inceleme hesapları ve paylaşılabilir davet, gerçek kullanıcıya ait olmamalı.
+2. **Sahip imzası:** Play Console’da uygulama kimliğinin uygunluğunu doğrula ve Play App Signing kullan. Yükleme anahtarı ile `flutter build appbundle --release --dart-define=BIZBIZE_API_URL=...` çalıştır. Debug APK mağaza paketi değildir. [App signing](https://developer.android.com/studio/publish/app-signing)
+3. **16 KB uyumluluğu:** Son imzalı AAB’den türetilmiş APK’larda sıkıştırılmamış native kitaplıkların ELF ve ZIP hizalamasını kontrol et. `zipalign -c -P 16 -v 4 app.apk` ve Google’ın hizalama yönergesini uygula; mümkünse 16 KB sayfalı cihazda başlat. [16 KB uyumluluk](https://developer.android.com/guide/practices/page-sizes)
+4. **Gizlilik ve Veri güvenliği:** Herkese açık gizlilik metninde Android harita işletimini, iletişimi, izinleri ve silmeyi doğrula. Gerçek uygulamanın e-posta ve kullanıcı kimliği, özel kullanıcı etkileşimleri (mesaj/görev), fotoğraf, isteğe bağlı konum, ağ/harita sağlayıcısı ve moderasyon akışını eksiksiz değerlendir. Şifreler, fotoğraflar veya e-posta izinleri için genel tahminle beyan doldurma; yayın kurulumunun gerçek sağlayıcıları ve saklama süreleri belirleyici. [Kullanıcı verileri politikası](https://support.google.com/googleplay/android-developer/answer/10144311?hl=tr)
+5. **Hesap silme:** Ayarlar içindeki silme ve dışarıdan talep yolu gerekir. [Dışarıdan hesap silme metni](HESAP-SILME.md) ayrı bir erişilebilir HTTPS sayfasına konup Play Console’a girilmeli; talebin işlenmesini sentetik hesapla doğrula. [Google Play hesap silme](https://support.google.com/googleplay/android-developer/answer/13327111?hl=tr)
+6. **Konum:** `location` türünde, yalnız kullanıcının ekrandan açıkça başlattığı, görünür bildirimli ön plan hizmeti. `ACCESS_BACKGROUND_LOCATION` istemeden ekran arkaya gittiğinde seçilen oturumu sürdürür; durdurma uygulamadan yapılır. Fiziksel Android 13+ bildirim izni, konum yaklaşık/kesin izinleri, kilit ve pil kısıtları ve paylaşımın kesildiği durumlar test edilmeli. Play’in ön plan hizmeti beyanını ve gerek duyduğu demo videosunu, yalnız gerçek davranışı göstererek tamamla. [Ön plan hizmetleri](https://support.google.com/googleplay/android-developer/answer/13392821?hl=tr)
+7. **Hesaba göre kapalı test:** 13 Kasım 2023 sonrası açılan kişisel Play geliştirici hesaplarında, üretim erişimi başvurusundan önce en az 12 katılımcının 14 gün kesintisiz kapalı teste kaydolması şartı uygulanır. Burak’ın hesabı, uygunluğu ve üretim erişimi henüz doğrulanmadı. [Google Play test şartları](https://support.google.com/googleplay/android-developer/answer/14151465?hl=tr)
+
+Canlı API adresi, yayın anahtarı, Play hesabı/incelemesi ve fiziksel cihaz doğrulamasının tamamlandığı varsayılmamalı.
