@@ -1,57 +1,42 @@
-# App Store Connect içerikleri
+# Biz Bize · Firebase Spark mağaza metinleri
 
-## Türkçe mağaza metni
+## Türkçe
 
-**Ad:** Biz Bize  
-**Alt başlık:** İkinizin anıları, aynı haritada  
-**Önerilen birincil kategori:** Yaşam Tarzı  
-**Anahtar kelimeler:** çift,partner,anı,albüm,harita,ilişki,mesaj,görev,fotoğraf
+**Ad** Biz Bize
+**Alt başlık** İkinize özel sohbet ve anılar
 
-### Tanıtım metni
+Tek kullanımlık davet koduyla partnerinle eşleş. İkinize özel sohbetinizde mesajlaşın ve birlikte yapacaklarınızı görev olarak paylaşın. Hatırlamak istediğiniz anları tarihli notlarla kaydedin. Takvimi açarak belirli bir güne dönebilirsiniz.
 
-Birlikte yaşadığınız güzel anları fotoğraf, tarih ve yerle biriktirin. Ortak albümünüz, sohbetiniz ve isteğe bağlı konum paylaşımınız aynı yerde.
+Konum paylaşımını istersen aç. Son konumunu yalnızca eşleştiğin partnerin görür. Arka plan paylaşımı ayrı bir seçimdir ve paylaşımı dilediğin an durdurabilirsin.
 
-### Açıklama
+İçerik bildirme, partneri engelleme ve hesap silme seçeneklerine uygulamadan ulaşabilirsin.
 
-Biz Bize, yalnızca ikinize ait bir ortak alan.
+## English
 
-Partnerinle eşleş, günlük sohbetini sürdür ve birlikte yaşadığınız anları haritada biriktir. Bir fotoğraf, küçük bir not ve yaşandığı yer; hikâyenizin yeni bir parçasına dönüşsün.
+**Name** Biz Bize
+**Subtitle** Private chat and memories
 
-ORTAK HARİTANIZ
-Anılarınızı yaşandıkları yerde görün. Bir anıyı açıp fotoğrafına, tarihine ve notuna dönün.
+Pair with your partner using a single-use invite code. Chat in your private space and share tasks for things you want to do together. Save moments as dated notes and open the calendar to revisit a particular day.
 
-MESAJLAR VE KÜÇÜK GÖREVLER
-Sohbet edin, birlikte yapacağınız şeyleri görev olarak paylaşın. Tamamlanan bir deneyimi fotoğrafla ortak anıya dönüştürün.
+Turn on location sharing when you want to share your last location with your paired partner. Background sharing is optional, and you can stop sharing whenever you like.
 
-BİRİKEN ALBÜMÜNÜZ
-Fotoğraflarınızı tarih sırasıyla keşfedin; albümden anının haritadaki yerine geçin.
+You can report content, block your partner, and delete your account from the app.
 
-KONUM PAYLAŞIMI SENİN KONTROLÜNDE
-İstersen son konumunu yalnızca eşleştiğin partnerinle paylaş. Ön plan veya isteğe bağlı arka plan paylaşımını seç; istediğin an durdur. Güncelleme sıklığı cihaz, izin, pil ve bağlantı koşullarına bağlıdır. Biz Bize kesintisiz takip veya acil durum hizmeti değildir.
+## Deutsch
 
-İKİ KİŞİLİK ALAN
-Tek kullanımlık davet koduyla eşleşin. İçerik bildirme, partneri engelleme, eşleşmeyi sonlandırma ve hesap silme kontrollerine uygulamadan ulaşın. Mesajlar uçtan uca şifreli değildir.
+**Name** Biz Bize
+**Untertitel** Chat und Erinnerungen
 
-Destek: sanlibrk13@gmail.com
+Verbinde dich über einen einmalig nutzbaren Einladungscode mit deiner Partnerin oder deinem Partner. Schreibt euch im privaten Chat und teilt Aufgaben für Dinge, die ihr gemeinsam machen wollt. Haltet Erinnerungen in datierten Notizen fest und öffnet den Kalender, um zu einem bestimmten Tag zurückzukehren.
 
-## Bağlantılar
+Du entscheidest, ob du deinen letzten Standort mit der Person teilst, mit der du verbunden bist. Die Freigabe im Hintergrund kannst du separat aktivieren. Du kannst die Freigabe jederzeit beenden.
 
-- Gizlilik: https://github.com/sanlibrk/BizBize/blob/main/docs/PRIVACY.md
-- Destek: https://github.com/sanlibrk/BizBize/blob/main/docs/SUPPORT.md
-- Kullanım: https://github.com/sanlibrk/BizBize/blob/main/docs/TERMS.md
+In der App kannst du Inhalte melden, deine Partnerin oder deinen Partner blockieren und dein Konto löschen.
 
-Bu herkese açık belge adresleri giriş yapmadan erişilebilir olmalı; App Store Connect'e girmeden önce erişimi kontrol edin. Daha sonra kendi alan adınıza taşınabilir.
+## App Store Connect
 
-## Ekran görüntüsü çekim planı
+- [Gizlilik politikası](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/PRIVACY_SPARK.md)
+- [Destek](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/SUPPORT_SPARK.md)
+- [App Privacy veri eşleştirmesi](APP_PRIVACY.md)
 
-Gerçek iOS derlemesinden, test içerikleriyle alın. Sahte cihaz ekranını gerçek uygulama gibi sunmayın. Güncel boyutları App Store Connect'in ilgili iPhone ekran yuvasından doğrulayın.
-
-1. Karşılama: “İkinizin küçük dünyası”.
-2. Harita ve anılar: “Güzel anlar, yaşandıkları yerde”.
-3. Ortak albüm: “Hikâyeniz fotoğraflarla biriksin”.
-4. Mesaj ve görev: “Birlikte yapacak daha çok şey var”.
-5. Konum ayarları: “Paylaşım senin kontrolünde”.
-
-## Yaş derecelendirmesi ve içerik hakları
-
-App Store Connect'in güncel yaş derecelendirme anketini gerçek özel mesajlaşma ve kullanıcı içeriği özelliklerine göre doldurun; otomatik olarak en düşük yaş derecesini seçmeyin. Uygulamayı Kids kategorisinde sunmayın. Simge, fotoğraflar ve diğer görsellerin yayın haklarını doğrulayın. Gizlilik manifesti, App Privacy beyanı ve export compliance cevaplarını imzalı native paket ve gerçek hizmet yapılandırmasıyla karşılaştırın.
+Ekran görüntülerini iOS derlemesinden oluştur. Sohbet ve görevleri, tarihli anı notlarını ve isteğe bağlı konum paylaşımını göster. Yaş derecelendirme anketinde özel mesajlaşma ve kullanıcı içeriğini belirt.

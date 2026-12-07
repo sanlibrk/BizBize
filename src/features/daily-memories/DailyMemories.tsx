@@ -25,7 +25,7 @@ export default function DailyMemories({ userId, preview, cloud }: {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
-  const days = monthDays(month, language === 'tr');
+  const days = monthDays(month, language !== 'en');
   const entries = notes.entries.filter(entry => isCivilDay(entry.day))
     .sort((a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
   const counts = new Map<string, number>();

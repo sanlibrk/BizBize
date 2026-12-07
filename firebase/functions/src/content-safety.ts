@@ -1,5 +1,7 @@
 // Baseline text filter; human report review remains necessary for context and evasion.
 const prohibited = [
+  /ich\s+(?:werde\s+dich\s+(?:töten|umbringen)|(?:töte|vergewaltige)\s+dich)/iu,
+  /kinderporn(?:o|ografie)/iu,
   /seni\s+(?:öldür|oldur)(?:eceğim|ecegim|ürüm|urum)/iu,
   /(?:i(?:'|’)?ll|i will)\s+(?:kill|rape)\s+you/iu,
   /(?:çocuk|cocuk|child)\s+(?:porn|porno)/iu,

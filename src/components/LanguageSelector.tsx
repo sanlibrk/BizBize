@@ -8,7 +8,7 @@ export function LanguageSelector() {
   return <View style={{ gap: 5 }}>
     <Text style={{ color: C.muted, fontSize: 12 }}>{t('Dil / Language')}</Text>
     <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-      {([['tr', 'Türkçe'], ['en', 'English']] as const).map(([id, label]) =>
+      {([['tr', 'Türkçe'], ['en', 'English'], ['de', 'Deutsch']] as const).map(([id, label]) =>
         <Pressable
           key={id}
           accessibilityRole="button"

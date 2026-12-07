@@ -1,3 +1,4 @@
+import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
 import {
   collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
@@ -207,6 +208,7 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           updated_at:now(), sharing:true, version:args.version }); return {};
       }
       case 'sendMessage': {
+        if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
         await setDoc(doc(room.ref,'messages',String(args.id)), { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now() }); return {};
@@ -240,11 +242,13 @@ export function watchDailyMemories(pid: string, update: (data: DailyMemory[]) =>
     snap => update(snap.docs.map(row => row.data() as DailyMemory)), e => failure(friendlySparkError(e)));
 }
 export const addDailyMemory = (input: DailyMemoryInput) => sparkWrite(async () => {
+  if (!textAllowed(input.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
   const room = await activePair();
   const id = Crypto.randomUUID(), stamped = now();
   await setDoc(doc(room.ref, 'notes', id), { ...input, body:input.body.trim(), id, author_id:uidOf(), created_at:stamped, updated_at:stamped });
 });
 export const updateDailyMemory = (id: string, input: DailyMemoryInput) => sparkWrite(async () => {
+  if (!textAllowed(input.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
   const room = await activePair();
   await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now() });
 });

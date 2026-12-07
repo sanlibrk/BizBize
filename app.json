@@ -59,7 +59,8 @@
     ],
     "locales": {
       "tr": "./locales/tr.json",
-      "en": "./locales/en.json"
+      "en": "./locales/en.json",
+      "de": "./locales/de.json"
     }
   }
 }

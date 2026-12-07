@@ -1,32 +1,18 @@
-# App Review notes · submission worksheet
+# App Review notes for Biz Bize on Firebase Spark
 
-Copy the reviewed text below into App Store Connect. Review credentials must be supplied privately in App Store Connect, never in this repository.
-
-## Product and access
-
-Biz Bize is a Turkish, two-person shared memories app. There is no public feed or random matching. Two verified accounts join a private space using a single-use invitation code. Maps, shared photos, messaging and small tasks form the primary experience.
-
-A no-account local preview is available from the welcome screen: **Örnek dünyayı keşfet**. All sample users and locations are labelled as examples. Preview does not publish live GPS data and cannot demonstrate the real backend.
-
-Provide two working verified review accounts in the private review fields. Before submission, confirm both accounts can sign in, belong to the same test pair and contain non-personal review content. A separate test account may be used to test account deletion without destroying the primary review pair.
+Biz Bize is a private space for two people. The app supports Turkish, English and German. Two verified accounts connect using a single-use invite code. After pairing, the app opens directly in Chat. Location and Memories are the other tabs.
 
 ## Review steps
 
-1. Sign in using the supplied first review account; open Harita, Mesajlar and Albüm.
-2. Use the second review account on another device to verify shared messages, tasks and memories.
-3. Create a memory with a selected photo, note, date and place. Photo safety checks run on the cloud before publication.
-4. Open Ayarlar → Konum paylaşımı. Location is optional and off by default for a new pair. Denying location does not disable chat or album.
-5. **Uygulama açıkken paylaş** enables foreground sharing. **Arka planda da paylaş** separately requests background permission to share the last location with the paired user while the screen is locked. The app uses the location background mode for this user-selected feature. No continuous-update guarantee is made.
-6. **Konum paylaşımını durdur** revokes sharing. A reading older than two minutes is shown as stale.
-7. Ayarlar contains privacy policy, terms, reporting, blocking, disconnect and account deletion. Partner messages and memories also expose a report action.
-8. Use a disposable account to test **Hesabımı sil**. No website or support call is required to initiate deletion. Deletion also removes the shared pair content for both members.
+1. Sign in with the first review account and select English, German or Turkish in Settings. Verify that Chat opens and send a message or share a task. Sign in with the second review account to see it.
+2. In Memories, save a dated text note and open the optional calendar to find it. The Spark edition stores text notes and provides no photo upload.
+3. In Settings or Location, turn on foreground sharing. Background sharing is a separate choice and lets the paired person see the last reported location when the app is in the background. Sharing is off initially, and Chat and Memories remain available without a location grant.
+4. Select Stop sharing. This revokes sharing and removes the last stored location.
+5. Open a partner message or note to report it. Settings also provides safety, blocking and support controls. Blocking closes access to the shared space for both accounts.
+6. Use a disposable account to test Delete my account. The action is available in Settings and during signup before pairing. A fresh sign-in may be required. Deletion removes the account and its own content from the last shared space, and closes the space to both members.
 
-## Required private fields before submission
+The welcome screen also offers a local preview with sample people and locations. Review accounts are needed to exercise Firebase.
 
-- Review account A and password.
-- Review account B and password.
-- Disposable deletion test account and password if provided.
-- Reviewer contact name, phone and email.
-- Tested build number and any permission-specific notes.
+## App Store Connect
 
-Keep the Firebase backend and Cloud Vision safety service available during review. Do not submit these notes until real-device acceptance, report review operations and account deletion have been tested.
+Provide verified, paired accounts and the reviewer contact details privately in App Store Connect. Use a separate disposable account for deletion. Keep Firebase Authentication and Firestore available throughout review.

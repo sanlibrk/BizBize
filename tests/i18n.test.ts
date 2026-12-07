@@ -3,12 +3,15 @@ import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { english } from '../src/i18n/catalog';
+import { german } from '../src/i18n/german';
 import { errorSource, intlLocale, parseLanguage, translate } from '../src/i18n/translate';
 import { privacySections, termsSections } from '../src/content/policies';
 import { dateLabel, relativeTime } from '../src/domain';
 
 test('the persisted preference accepts only a supported language and defaults to Turkish', () => {
   assert.equal(parseLanguage('en'), 'en');
+  assert.equal(parseLanguage('de'), 'de');
+  assert.equal(intlLocale('de'), 'de-DE');
   for (const saved of ['tr', 'fr', 'EN', '', null]) assert.equal(parseLanguage(saved), 'tr');
   assert.equal(intlLocale('en'), 'en-US');
   assert.equal(intlLocale('tr'), 'tr-TR');
@@ -55,4 +58,16 @@ test('all literal translation calls in app screens resolve to catalog entries', 
       assert.ok(Object.hasOwn(english, key), `${file}: missing “${key}”`);
     }
   }
+});
+
+test('German covers the English catalog, including interpolation values', () => {
+  assert.deepEqual(Object.keys(german).sort(), Object.keys(english).sort());
+  for (const key of Object.keys(english) as (keyof typeof english)[]) {
+    assert.ok(german[key].trim(), key);
+    const parameters = (text: string) => (text.match(/\{\d+\}/g) ?? []).sort();
+    assert.deepEqual(parameters(german[key]), parameters(english[key]), key);
+  }
+  assert.equal(translate('de', 'Şifremi unuttum'), 'Passwort vergessen?');
+  assert.match(dateLabel('2026-12-07', 'de'), /Dezember/);
+  assert.equal(translate('de', '{0} dk önce', 2), 'Vor 2 Min.');
 });
