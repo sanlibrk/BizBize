@@ -1,5 +1,6 @@
 import { applyActionCode, confirmPasswordReset, createUserWithEmailAndPassword, getIdToken, reload, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updatePassword } from 'firebase/auth';
 import { services } from './firebase';
+import { errorSource } from '../i18n/translate';
 
 export async function signUp(email: string, password: string) {
   const result = await createUserWithEmailAndPassword(services().auth, email, password);
@@ -37,5 +38,5 @@ export function authMessage(error: unknown) {
   if (code.includes('network-request-failed')) return 'Firebase bağlantısı kurulamadı. İnternet veya emülatör bağlantısını kontrol et.';
   if (/expired-action-code|invalid-action-code/.test(code)) return 'E-posta bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı iste.';
   if (code.includes('requires-recent-login')) return 'Güvenlik için yeniden giriş yapıp tekrar dene.';
-  return error instanceof Error ? error.message : 'İşlem tamamlanamadı.';
+  return errorSource(error);
 }

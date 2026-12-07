@@ -11,7 +11,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.example.bizbize",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -55,6 +56,10 @@
       ],
       "expo-router",
       "expo-splash-screen"
-    ]
+    ],
+    "locales": {
+      "tr": "./locales/tr.json",
+      "en": "./locales/en.json"
+    }
   }
 }

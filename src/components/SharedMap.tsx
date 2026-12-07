@@ -1,3 +1,4 @@
+import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
@@ -5,6 +6,7 @@ import { clusterMemories, locationState } from '../domain';
 import type { MapProps } from './SharedMap.types';
 
 export default function SharedMap({ memories, locations, userId, preview, onMemory, focus, pick, selected }: MapProps) {
+  const { t } = useTranslation();
   const ref = useRef<MapView>(null);
   const [delta, setDelta] = useState(0.10);
   const [ready, setReady] = useState(false);
@@ -28,16 +30,16 @@ export default function SharedMap({ memories, locations, userId, preview, onMemo
     showsCompass={false} showsUserLocation={false} showsPointsOfInterests={false}>
     {clusterMemories(memories, delta).map(cluster => <Marker key={cluster.id} coordinate={cluster}
       onPress={e => { e.stopPropagation(); if (cluster.memories.length > 1) ref.current?.animateToRegion({ ...cluster, latitudeDelta: delta / 3, longitudeDelta: delta / 3 }, 450); else onMemory(cluster.memories[0]); }}
-      accessibilityLabel={cluster.memories.length > 1 ? `${cluster.memories.length} anı, yakınlaştır` : cluster.memories[0].place}>
+      accessibilityLabel={cluster.memories.length > 1 ? t("{0} anı, yakınlaştır", cluster.memories.length) : cluster.memories[0].place}>
       {delta < 0.035 ? <View style={s.photoPin}><Image source={{ uri: cluster.memories[0].photo_url }} style={s.photo} /><View style={s.tip} /></View>
         : <View style={s.dot}><Text style={s.count}>{cluster.memories.length > 1 ? cluster.memories.length : '♥'}</Text></View>}
     </Marker>)}
-    {visible.map(location => <Marker key={location.user_id} coordinate={location} zIndex={10} title={location.user_id === userId ? 'Sen' : 'Partnerin'}
-      description={preview ? 'Örnek konum · canlı değil' : locationState(location) === 'recent' ? 'Son 2 dakika içinde güncellendi' : 'Eski konum · çevrimdışı olabilir'}>
-      <View style={s.personWrap}><View style={[s.person, location.user_id !== userId && s.partner, (preview || locationState(location) === 'stale') && s.stale]}><Text style={s.initial}>{location.user_id === userId ? 'S' : 'P'}</Text></View>
-        <Text style={s.personLabel}>{location.user_id === userId ? 'Sen' : 'Partnerin'}{preview ? ' · örnek' : ''}</Text></View>
+    {visible.map(location => <Marker key={location.user_id} coordinate={location} zIndex={10} title={location.user_id === userId ? t("Sen") : t("Partnerin")}
+      description={preview ? t("Örnek konum · canlı değil") : locationState(location) === 'recent' ? t("Son 2 dakika içinde güncellendi") : t("Eski konum · çevrimdışı olabilir")}>
+      <View style={s.personWrap}><View style={[s.person, location.user_id !== userId && s.partner, (preview || locationState(location) === 'stale') && s.stale]}><Text style={s.initial}>{location.user_id === userId ? t("S") : 'P'}</Text></View>
+        <Text style={s.personLabel}>{location.user_id === userId ? t("Sen") : t("Partnerin")}{preview ? " "+t("· örnek") : ''}</Text></View>
     </Marker>)}
-    {selected && <Marker coordinate={selected} pinColor="#AE596C" title="Seçilen yer" />}
+    {selected && <Marker coordinate={selected} pinColor="#AE596C" title={t("Seçilen yer")} />}
   </MapView>;
 }
 const s = StyleSheet.create({

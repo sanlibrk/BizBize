@@ -3,6 +3,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
 import { call } from './api';
+import { translate, type Language } from '../i18n/translate';
 
 export const LOCATION_TASK = 'yanyana-location-v1';
 const CONTEXT_KEY = 'yanyana.location.context';
@@ -29,7 +30,7 @@ if (Platform.OS !== 'web' && !TaskManager.isTaskDefined(LOCATION_TASK)) {
     catch { /* No fake freshness: the last successful timestamp remains visible. */ }
   });
 }
-export async function startSharing(context: Context, refresh: () => void, background: boolean) {
+export async function startSharing(context: Context, refresh: () => void, background: boolean, language: Language = 'tr') {
   // Switching to foreground-only must stop a previously enabled background task.
   if (!background && Platform.OS !== 'web' && await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)) {
     await Location.stopLocationUpdatesAsync(LOCATION_TASK);
@@ -57,7 +58,7 @@ export async function startSharing(context: Context, refresh: () => void, backgr
     accuracy: Location.Accuracy.Balanced, distanceInterval: 20, deferredUpdatesInterval: 30000,
     pausesUpdatesAutomatically: false, showsBackgroundLocationIndicator: true,
     activityType: Location.ActivityType.Other,
-    foregroundService: { notificationTitle: 'Biz Bize · Konum paylaşımı', notificationBody: 'Konumun yalnızca eşleştiğin kişiyle paylaşılıyor.', notificationColor: '#AE596C' },
+    foregroundService: { notificationTitle: translate(language, 'Biz Bize · Konum paylaşımı'), notificationBody: translate(language, 'Konumun yalnızca eşleştiğin kişiyle paylaşılıyor.'), notificationColor: '#AE596C' },
   }); } catch { return 'Ön planda paylaşım açık. Arka plan başlatılamadı; geliştirme derlemesini ve Her Zaman iznini kontrol et.'; }
   return 'Arka plan paylaşımı etkin. Güncelleme sıklığını iOS, pil ve bağlantı koşulları belirler.';
 }
