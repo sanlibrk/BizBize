@@ -1,5 +1,7 @@
 # Yayın devam kaydı · 2026-12-07
 
+**Güncel durum:** BizBize Hasbihal `0.1.0 (2)` Apple inceleme kuyruğunda. Önceki bölümler tarihsel doğrulama kayıtlarıdır; son durum en alttadır.
+
 Başlangıç: `ios/firebase-spark-notes`, `e95f0ca8ee0675d59d13e4205241e48560ba042c`. İzin ve yayın belgesi hazırlığı GitHub'a `980293afd142c366255da5b65424029aed907477` commit'iyle gönderildi. EAS oturumunun doğrulanmasından sonra yapılan yerel owner/proje bağlantısı değişikliği bu commit'ten sonradır; bu değişiklik için ayrıca yapılan kontroller aşağıda ayrılmıştır. Gizli anahtarlar, oturum verileri ve inceleme parolaları depoya eklenmez.
 
 ## Tamamlanan yerel doğrulamalar
@@ -69,4 +71,5 @@ Gerçek Firebase istemci ayarlarıyla `npm run export:ios -- --output-dir dist/i
 - EAS, `104543f` kaynağından üretilen imzalı `0.1.0 (2)` paketini App Store Connect'e yükledi. Apple paketi işledi; paket sürüm taslağına bağlandı. Yükleme için açılan geçici anahtar iptal edildi.
 - Mağaza adı **BizBize Hasbihal**; Türkçe, İngilizce ve Almanca metinler ve gizlilik bağlantıları kayıtlı. Sosyal Ağ kategorisi, Apple'ın hesapladığı 18+ yaş derecesi, ücretsiz fiyat ve elle yayın seçeneği doğrulandı. Çin ana karası kullanıcı tercihiyle hariç bırakıldı; diğer 174 bölge seçili.
 - App Privacy ve içerik hakları kaydedildi. Üretim Firebase üzerinde sentetik iki hesaba giriş, eşleşme ve örnek mesajın iki tarafta görünmesi doğrulandı. İnceleme erişimi yalnızca App Store Connect'in özel alanına girildi.
-- Son başvuru denemesinde Apple, incelemeye eklemeyi yalnızca Dynamic Island iPhone ekran görüntüsü eksikliği nedeniyle durdurdu. Fiziksel iPhone testi veya inceleme sonucu beyan edilmiyor. [Gerçek iOS simülatör çekimi çalışması](https://github.com/sanlibrk/BizBize/actions/runs/47756168549) henüz sürüyor. Başvuru **gönderilmedi**.
+- App Store Connect ilk denemede Dynamic Island iPhone ekran görüntüsü istedi. [GitHub Actions 47771051566](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) kapsamında gerçek BizBize iOS uygulaması iPhone 17 Pro simülatöründe çalıştırıldı; örnek sohbet önizlemesinden 1206 × 2622 JPG çekildi. Türkçe, İngilizce (ABD) ve Almanca arayüzlere ait görüntüler, ilgili mağaza diline ayrı ayrı yüklendi. Önizleme örnek veridir; fiziksel iPhone testi olarak sunulmaz.
+- **7 Aralık 2026: App Review’a gönderildi.** App Store Connect `0.1.0` için **Waiting for Review** ve **1 Item Submitted** gösterdi. Derleme numarası `2`; mağazada yayın henüz yapılmadı. Onay sonrasında yayın manuel.
