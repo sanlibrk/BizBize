@@ -49,6 +49,12 @@ Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yön
 
 İstemci ayrımı, yukarıdaki iki backend mimarisine ek bir karşılaştırma kolu değildir. Android kodu `android-flutter/` altında ayrı derlenir, mevcut Expo ve Firebase kaynakları değişmez.
 
+## iPhone için fotoğrafsız Firebase Spark sürümü
+
+[İOS yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) bu deponun PostgreSQL ana dalını ve tarihsel Firebase arşivini değiştirmez. İlk açılış **Sohbet**; sol sekme **Konum**, sağ sekme **Anılar**. Anılar, tıklanınca açılan takvimle seçilen güne göre süzülen fotoğrafsız kısa notlardır. Arayüzde Türkçe ve İngilizce seçilebilir. Konum paylaşımı her zaman kapalı başlar.
+
+[Ücretsiz sürümün mimarisi, test kanıtı ve Apple yayın durumu](docs/SPARK_IOS_STATUS.md).
+
 ## Ürün kapsamı
 
 | Alan | Güncel davranış |
