@@ -63,3 +63,10 @@ Gerçek Firebase istemci ayarlarıyla `npm run export:ios -- --output-dir dist/i
 - Apple Developer’da `com.sanlibrk.bizbize` uygulama kimliği doğrulandı. Yeni dağıtım sertifikası ve BizBize’ye özel App Store profili oluşturuldu; sertifika, takım ve paket kimliği eşleştirildi. Başka uygulamaların sertifikaları değiştirilmedi.
 - Expo hesabında ücretsiz iOS kotasının kullanılabilir olduğu ve EAS production ortamında altı Firebase istemci değişkeninin tanımlandığı doğrulandı. `104543f` commit’inden `0.1.0 (2)` EAS production derlemesi başlatıldı. Son doğrulanan durum: derleme sürüyor; henüz IPA teslim alınmadı.
 - App Store Connect, kullanıcının tercih ettiği **BizBize Hasbihal** mağaza adını kabul etti. iOS taslağı başvuruya hazırlanıyor. Cihazdaki uygulama adı değiştirilmedi. Paket henüz Apple’a yüklenmedi ve inceleme başvurusu gönderilmedi.
+
+## Apple yüklemesi ve inceleme taslağı
+
+- EAS, `104543f` kaynağından üretilen imzalı `0.1.0 (2)` paketini App Store Connect'e yükledi. Apple paketi işledi; paket sürüm taslağına bağlandı. Yükleme için açılan geçici anahtar iptal edildi.
+- Mağaza adı **BizBize Hasbihal**; Türkçe, İngilizce ve Almanca metinler ve gizlilik bağlantıları kayıtlı. Sosyal Ağ kategorisi, Apple'ın hesapladığı 18+ yaş derecesi, ücretsiz fiyat ve elle yayın seçeneği doğrulandı. Çin ana karası kullanıcı tercihiyle hariç bırakıldı; diğer 174 bölge seçili.
+- App Privacy ve içerik hakları kaydedildi. Üretim Firebase üzerinde sentetik iki hesaba giriş, eşleşme ve örnek mesajın iki tarafta görünmesi doğrulandı. İnceleme erişimi yalnızca App Store Connect'in özel alanına girildi.
+- Son başvuru denemesinde Apple, incelemeye eklemeyi yalnızca Dynamic Island iPhone ekran görüntüsü eksikliği nedeniyle durdurdu. Fiziksel iPhone testi veya inceleme sonucu beyan edilmiyor. [Gerçek iOS simülatör çekimi çalışması](https://github.com/sanlibrk/BizBize/actions/runs/47756168549) henüz sürüyor. Başvuru **gönderilmedi**.
