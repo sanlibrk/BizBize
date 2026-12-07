@@ -9,6 +9,10 @@
 - [x] Mesaj, görev ve anı notları için temel istemci metin filtresi.
 - [x] Spark veri beyanı taslağı, üç dilde mağaza metinleri, gizlilik ve destek adresleri, inceleme notları.
 
+## Yerel iOS doğrulaması
+
+Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe, İngilizce, Almanca `InfoPlist.strings` dosyalarını üretti. İmzalı paketteki SDK manifestleri ve App Store Connect beyanları aşağıdaki adımlarda doğrulanır.
+
 ## Hesap ve dağıtım doğrulaması
 
 - [ ] Gerçek Spark üretim ortamı ve EAS projesi bağlandı. Apple uygulama kimliği ve imzalama yetkisi doğrulandı.
