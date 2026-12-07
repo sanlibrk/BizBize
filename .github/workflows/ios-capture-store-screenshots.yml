@@ -68,11 +68,11 @@ jobs:
           - tapOn:
               text: ".*$preview.*"
           - waitForAnimationToEnd
-          - takeScreenshot: "$GITHUB_WORKSPACE/screenshots/$locale/chat"
           EOF
             echo "Capturing $locale via native simulator"
             maestro --device "$BIZBIZE_SIM" test "$RUNNER_TEMP/bizbize-shot.yaml"
             f="screenshots/$locale/chat.png"
+            xcrun simctl io "$BIZBIZE_SIM" screenshot "$f"
             test -s "$f"
             sips -s format jpeg -s formatOptions 95 "$f" --out "screenshots/$locale/chat.jpg" >/dev/null
             sips -g pixelWidth -g pixelHeight "screenshots/$locale/chat.jpg"
