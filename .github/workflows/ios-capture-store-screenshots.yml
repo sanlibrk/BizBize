@@ -1,0 +1,81 @@
+name: Capture actual BizBize iOS screens
+on:
+  push:
+    branches: [release/ios-screenshots-104543f]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 40
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
+      EXPO_PUBLIC_FIREBASE_USE_EMULATORS: '0'
+      MAESTRO_NO_ANALYTICS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build iPhone Simulator app
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npx expo prebuild --platform ios --clean --no-install
+          (cd ios && pod install)
+          workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          xcodebuild -workspace "$workspace" -scheme BizBize -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedData "$RUNNER_TEMP/bizbize-build" CODE_SIGNING_ALLOWED=NO -quiet build
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/bizbize-simulators.json"
+          sim=$(node -e 'let d=require(process.argv[1]).devices;let rows=Object.values(d).flat();let x=rows.find(o=>o.isAvailable&&o.name==="iPhone 17 Pro")||rows.find(o=>o.isAvailable&&o.name==="iPhone 17");if(!x)process.exit(1);process.stdout.write(x.udid)' "$RUNNER_TEMP/bizbize-simulators.json")
+          echo "BIZBIZE_SIM=$sim" >> "$GITHUB_ENV"
+          xcrun simctl boot "$sim"
+      - name: Capture screenshots of the native app in local preview
+        run: |
+          set -euo pipefail
+          brew install mobile-dev-inc/tap/maestro
+          xcrun simctl bootstatus "$BIZBIZE_SIM" -b
+          xcrun simctl status_bar "$BIZBIZE_SIM" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          app=$(find "$RUNNER_TEMP/bizbize-build/Build/Products" -name 'BizBize.app' -maxdepth 3 -print -quit)
+          test -n "$app"
+          xcrun simctl install "$BIZBIZE_SIM" "$app"
+          mkdir -p screenshots/{tr,en-US,de}
+          for locale in tr en-US de; do
+            lang=Türkçe
+            preview='Örnek dünyayı keşfet'
+            case "$locale" in
+              en-US) lang=English; preview='Explore the sample world' ;;
+              de) lang=Deutsch; preview='Vorschau entdecken' ;;
+            esac
+            cat > "$RUNNER_TEMP/bizbize-shot.yaml" <<EOF
+          appId: com.sanlibrk.bizbize
+          ---
+          - launchApp:
+              clearState: true
+          - extendedWaitUntil:
+              visible: "Deutsch"
+              timeout: 20000
+          - tapOn: "$lang"
+          - scrollUntilVisible:
+              element:
+                text: ".*$preview.*"
+              direction: DOWN
+              timeout: 12000
+          - tapOn:
+              text: ".*$preview.*"
+          - waitForAnimationToEnd
+          - takeScreenshot: "$GITHUB_WORKSPACE/screenshots/$locale/chat"
+          EOF
+            maestro --device "$BIZBIZE_SIM" test "$RUNNER_TEMP/bizbize-shot.yaml"
+          done
+          for f in screenshots/*/*.png; do
+            sips -s format jpeg -s formatOptions 95 "$f" --out "${f%.png}.jpg" >/dev/null
+            sips -g pixelWidth -g pixelHeight "${f%.png}.jpg"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bizbize-ios-native-screenshots
+          path: screenshots/**/*.jpg
+          if-no-files-found: error
+          retention-days: 7
