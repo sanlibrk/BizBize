@@ -37,6 +37,6 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 
 export function useTranslation() {
   const { language, setLanguage } = useContext(LanguageContext);
-  const t = (source: string, ...values: Array<string | number>) => translate(language, source, ...values);
+  const t = (source: string, ...values: (string | number)[]) => translate(language, source, ...values);
   return { language, locale: intlLocale(language), setLanguage, t };
 }

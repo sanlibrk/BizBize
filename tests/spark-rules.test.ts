@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch, query, where } from 'firebase/firestore';
 
 test('Spark verified pair: four accounts, private notes and location controls', {
   skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 90000,
@@ -68,6 +68,10 @@ test('Spark verified pair: four accounts, private notes and location controls', 
     block.set(doc(dbB,'sparkBlocks','bob','accounts','alice'), { created_at:serverTimestamp(), pair_id:pid });
     await assertSucceeds(block.commit());
     await assertFails(getDoc(noteFor(dbB)));
+    const ownNotes = query(collection(p(dbA), 'notes'), where('author_id', '==', 'alice'));
+    const owned = await assertSucceeds(getDocs(ownNotes));
+    assert.deepEqual(owned.docs.map(note => note.id), ['sample']);
     await assertSucceeds(deleteDoc(noteFor(dbA)));
+    await assertSucceeds(deleteDoc(doc(dbA, 'sparkUsers', 'alice')));
   } finally { await env.cleanup(); }
 });

@@ -28,7 +28,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [preview, setPreview] = useState(false);
   const [data, setData] = useState<SharedData>(EMPTY_DATA);
-  const [dailyMemories, setDailyMemories] = useState<DailyMemory[]>([]);
+  const [memorySnapshot, setMemorySnapshot] = useState<{ scope: string; list: DailyMemory[] }>();
   const [sync, setSync] = useState('Bağlanıyor');
   const [error, setError] = useState('');
   const epoch = useRef(0);
@@ -41,7 +41,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebase) return;
     return onIdTokenChanged(firebase.auth, user => {
-      if (user?.uid !== currentUser.current) { epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); }
+      if (user?.uid !== currentUser.current) { epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); setMemorySnapshot(undefined); }
       currentUser.current = user?.uid;
       setSession(user ? { user: { id: user.uid, email: user.email, emailVerified: user.emailVerified } } : null); setReady(true);
     }, () => { setError('Firebase oturumu yüklenemedi.'); setReady(true); });
@@ -65,13 +65,18 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (preview || !session?.user.emailVerified) return;
     return watchShared(session.user.id, setData, setSync);
   }, [preview, session]);
+  const memoryScope = isSparkNotes && !preview && session?.user.emailVerified && coupleId && data.members.length === 2
+    ? JSON.stringify([session.user.id, coupleId])
+    : undefined;
+  const dailyMemories = memoryScope && memorySnapshot?.scope === memoryScope ? memorySnapshot.list : [];
   useEffect(() => {
-    setDailyMemories([]);
-    if (!isSparkNotes || preview || !session?.user.emailVerified || !coupleId || data.members.length !== 2) return;
+    if (!memoryScope || !coupleId) return;
     let current = true;
-    const stop = watchDailyMemories(coupleId, list => { if (current) setDailyMemories(list); }, err => { if (current) setError(errorSource(err)); });
+    const stop = watchDailyMemories(coupleId, list => {
+      if (current) setMemorySnapshot({ scope: memoryScope, list });
+    }, err => { if (current) setError(errorSource(err)); });
     return () => { current = false; stop(); };
-  }, [preview, session?.user.id, session?.user.emailVerified, coupleId, data.members.length]);
+  }, [memoryScope, coupleId]);
   useEffect(() => {
     if (preview || !session || !coupleId) return;
     void resumeSharing({ userId: session.user.id, coupleId }, () => void refresh()).catch(() => setError('Konum yeniden başlatılamadı. Paylaşım ayarını kontrol et.'));
@@ -119,7 +124,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
         happened_on: draft.happened_on, latitude: draft.latitude, longitude: draft.longitude,
         photo_path: '', photo_url: draft.base64 ? `data:${draft.mimeType || 'image/jpeg'};base64,${draft.base64}` : draft.uri, created_at: new Date().toISOString() }, ...d.memories].sort((a,b) => b.happened_on.localeCompare(a.happened_on)),
         messages: d.messages.map(m => m.id === taskId ? { ...m, completed_at: new Date().toISOString(), memory_id: id } : m) }));
-    } else { await saveMemory(draft, coupleId, userId, taskId); await refresh(); }
+    } else { await saveMemory(draft, taskId); await refresh(); }
   };
   const removeMemory = async (id: string) => {
     if (preview) setData(d => ({ ...d, memories: d.memories.filter(m => m.id !== id), messages: d.messages.map(m => m.memory_id === id ? { ...m, memory_id: null } : m) }));

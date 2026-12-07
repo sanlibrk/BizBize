@@ -131,6 +131,24 @@ async function eraseAuthored(room: NonNullable<Awaited<ReturnType<typeof myPair>
 
 export async function sparkCall(name: string, args: Record<string, unknown>): Promise<unknown> {
   return sparkWrite(async () => {
+    if (name === 'deleteAccount') {
+      const account = services().auth.currentUser;
+      if (!account) throw new Error('Önce giriş yap.');
+      const token = await account.getIdTokenResult();
+      if (Date.now() - Date.parse(token.authTime) > 4 * 60 * 1000) throw new Error('Hesabını güvenle silmek için tekrar giriş yap ve hemen yeniden dene.');
+      // Unverified accounts cannot create a Spark profile.
+      if (account.emailVerified) {
+        const profile = userRef(account.uid);
+        if ((await getDocFromServer(profile)).exists()) {
+          await closePair();
+          const previous = await myPair(account.uid);
+          if (previous) await eraseAuthored(previous, account.uid);
+          await deleteDoc(profile);
+        }
+      }
+      await deleteUser(account);
+      return {};
+    }
     const uid = uidOf();
     switch (name) {
       case 'createInvite': {
@@ -168,17 +186,6 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
       }
       case 'disconnectPair': return closePair();
       case 'blockPartner': return closePair(true);
-      case 'deleteAccount': {
-        const account = services().auth.currentUser!;
-        const token = await account.getIdTokenResult();
-        if (Date.now() - Date.parse(token.authTime) > 4 * 60 * 1000) throw new Error('Hesabını güvenle silmek için tekrar giriş yap ve hemen yeniden dene.');
-        await closePair();
-        const previous = await myPair(uid);
-        if (previous) await eraseAuthored(previous, uid);
-        await deleteDoc(userRef(uid));
-        await deleteUser(account);
-        return {};
-      }
       case 'setLocationSharing': {
         const room = await myPair(uid), enabled = args.enabled === true;
         const version = Crypto.randomUUID();

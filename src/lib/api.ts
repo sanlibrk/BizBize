@@ -83,8 +83,8 @@ export function watchShared(uid: string, onData: (data: SharedData) => void, onS
   }, failed);
   return () => { stopUser(); reset(); };
 }
-export async function saveMemory(draft: MemoryDraft, coupleId: string, uid: string, taskId?: string) {
-  const id = Crypto.randomUUID(), path = `couples/${coupleId}/${uid}/${id}.jpg`;
+export async function saveMemory(draft: MemoryDraft, taskId?: string) {
+  const id = Crypto.randomUUID();
   const bytes = draft.base64 ? decode(draft.base64) : await (await fetch(draft.uri)).arrayBuffer();
   if (bytes.byteLength > 10485760) throw new Error('Fotoğraf 10 MB sınırından büyük.');
   await call('uploadMemoryPhoto', { id, photo_base64: draft.base64 || encode(bytes) });

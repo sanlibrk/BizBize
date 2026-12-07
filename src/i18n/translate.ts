@@ -25,7 +25,7 @@ const errorCopy: Readonly<Record<string, string>> = {
 };
 
 /** Only for app copy and known service messages, never arbitrary messages or other user content. */
-export function translate(language: Language, source: string, ...values: Array<string | number>): string {
+export function translate(language: Language, source: string, ...values: (string | number)[]): string {
   const message = language === 'en' && Object.hasOwn(english, source) ? english[source] : source;
   return message.replace(/\{(\d+)\}/g, (matched, index: string) => values[Number(index)]?.toString() ?? matched);
 }
