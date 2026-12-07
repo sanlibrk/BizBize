@@ -1,3 +1,4 @@
+import { intlLocale, translate, type Language } from './i18n/translate';
 import type { Coordinate, LiveLocation, Memory } from './types';
 
 export const STALE_AFTER_MS = 2 * 60 * 1000;
@@ -7,16 +8,17 @@ export function locationState(location: LiveLocation | undefined, now = Date.now
   if (!Number.isFinite(age) || age < -30000 || age > STALE_AFTER_MS) return 'stale' as const;
   return 'recent' as const;
 }
-export function relativeTime(iso: string, now = Date.now()) {
+export function relativeTime(iso: string, now = Date.now(), language: Language = 'tr') {
   const seconds = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
-  if (!Number.isFinite(seconds)) return 'Zaman bilinmiyor';
-  if (seconds < 60) return 'Az önce';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} dk önce`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} sa önce`;
-  return `${Math.floor(seconds / 86400)} gün önce`;
+  if (!Number.isFinite(seconds)) return translate(language, 'Zaman bilinmiyor');
+  if (seconds < 60) return translate(language, 'Az önce');
+  if (seconds < 3600) return translate(language, '{0} dk önce', Math.floor(seconds / 60));
+  if (seconds < 86400) return translate(language, '{0} sa önce', Math.floor(seconds / 3600));
+  const days = Math.floor(seconds / 86400);
+  return translate(language, days === 1 ? '1 gün önce' : '{0} gün önce', days);
 }
-export function dateLabel(date: string) {
-  return new Date(date.slice(0, 10) + 'T12:00:00').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+export function dateLabel(date: string, language: Language = 'tr') {
+  return new Date(date.slice(0, 10) + 'T12:00:00').toLocaleDateString(intlLocale(language), { day: 'numeric', month: 'long', year: 'numeric' });
 }
 export function localDate() {
   const now = new Date();

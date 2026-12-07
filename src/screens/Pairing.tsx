@@ -1,28 +1,73 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView } from 'react-native';
+import { errorSource } from '../i18n/translate';
+import { LanguageSelector } from '../components/LanguageSelector';
+import { useTranslation } from '../i18n/provider';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { Copy, HeartHandshake, Link, LogOut } from 'lucide-react-native';
+import { Copy, HeartHandshake, Link, LogOut, RefreshCw } from 'lucide-react-native';
 import { Button, C, Field, Heading, Body, Eyebrow, Logo } from '../components/ui';
 import { call } from '../lib/api';
 import { useApp } from '../store';
+import { formatInviteCode, inviteExpired, isValidInviteCode, normalizeInviteCode } from '../lib/invites';
 
 export default function Pairing() {
+  const { t } = useTranslation();
   const app = useApp();
   const [code, setCode] = useState('');
-  const [invite, setInvite] = useState('');
+  const [invite, setInvite] = useState<{ code: string; expires_at: string } | null>(null);
+  const [now, setNow] = useState(Date.now);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const currentInvite = invite && !inviteExpired(invite.expires_at, now) ? invite : null;
+  const validCode = isValidInviteCode(code);
+  useEffect(() => {
+    if (!invite) return;
+    const timer = setInterval(() => setNow(Date.now()), 15000);
+    return () => clearInterval(timer);
+  }, [invite]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const run = async (work: () => Promise<void>) => { setBusy(true); setNote(''); try { await work(); } catch (e) { setNote(e instanceof Error ? e.message : 'İşlem tamamlanamadı.'); } finally { setBusy(false); } };
+  const run = async (work: () => Promise<void>) => { setBusy(true); setNote(''); try { await work(); } catch (e) { setNote(errorSource(e)); } finally { setBusy(false); } };
+  const createInvite = () => run(async () => {
+    const result = await call<{ code: string; expires_at: string }>('createInvite');
+    setInvite(result);
+    setNow(Date.now());
+    setConfirmReset(false);
+    await app.refresh();
+  });
   return <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 28, gap: 24 }} keyboardShouldPersistTaps="handled"><Logo />
     <View style={{ backgroundColor: C.pale, alignSelf: 'center', padding: 28, borderRadius: 60, marginTop: 28 }}><HeartHandshake size={42} strokeWidth={1.2} color={C.pink} /></View>
-    <Eyebrow>İKİ KİŞİ, BİR DÜNYA</Eyebrow><Heading size={36}>Birbirinizi bulun.</Heading><Body muted>Biriniz davet kodu oluştursun, diğeriniz kodu girsin. Ortak alanınız yalnızca ikinize açılır.</Body>
-    <Button title={invite ? 'Yeni kod oluştur' : 'Davet kodu oluştur'} busy={busy} icon={Link} onPress={() => void run(async () => { const result = await call<{ code: string }>('createInvite'); setInvite(result.code); await app.refresh(); })} />
-    {!!invite && <View style={{ padding: 20, borderWidth: 1, borderColor: C.line, borderRadius: 20, backgroundColor: C.white, gap: 14 }}><Text selectable style={{ textAlign: 'center', color: C.pink, fontSize: 26, letterSpacing: 3, fontWeight: '600' }}>{invite.slice(0,6)} {invite.slice(6)}</Text><Body muted>24 saat geçerli. Yalnızca partnerinle paylaş. Yeni kod oluşturmak eski kodu iptal eder.</Body><Button title="Kodu kopyala" secondary icon={Copy} onPress={() => void run(async () => { await Clipboard.setStringAsync(invite); setNote('Kod kopyalandı. Partnerinin hesabında bu kodu girin.'); })} /></View>}
-    {!app.coupleId ? <><View style={{ height: 1, backgroundColor: C.line }} /><Field label="Partnerinin davet kodu" placeholder="12 karakterlik kod" autoCapitalize="characters" value={code} onChangeText={setCode} maxLength={15} /><Button title="Eşleş ve devam et" secondary busy={busy} disabled={code.replace(/[\s-]/g,'').length!==12} onPress={() => void run(async () => { await call('joinPair', { code }); await app.refresh(); })} /></>
-      : <><Body muted>Partnerinin katılmasını bekliyoruz. Katıldığında ortak haritanız açılır.</Body><Button title="Davetimi iptal et" secondary onPress={() => void run(async () => { await app.disconnect(); setInvite(''); })} /></>}
-    {!!note && <Body style={{ color: C.pink }}>{note}</Body>}<Body muted style={{ fontSize: 11 }}>{app.sync}</Body><Button title="Çıkış yap" icon={LogOut} secondary onPress={() => void run(app.exit)} />
-    <Button title="Hesabımı sil" secondary disabled={busy} onPress={() => setDeleting(true)} />
-    {deleting && <View style={{ gap: 12 }}><Body>Hesabın ve varsa ortak alanınız kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</Body><Button title="Evet, hesabımı sil" busy={busy} onPress={() => void run(app.deleteAccount)} /><Button title="Vazgeç" secondary onPress={() => setDeleting(false)} /></View>}
+    <LanguageSelector />
+    <Eyebrow>{t("İKİ KİŞİ, BİR DÜNYA")}</Eyebrow><Heading size={36}>{t("Birbirinizi bulun.")}</Heading><Body muted>{t("Biriniz davet kodu oluştursun, diğeriniz kodu girsin. Ortak alanınız yalnızca ikinize açılır.")}</Body>
+    {!app.coupleId && !invite && <Button title={t("Davet kodu oluştur")} busy={busy} icon={Link} onPress={() => void createInvite()} />}
+    {currentInvite && <View style={{ padding: 20, borderWidth: 1, borderColor: C.line, borderRadius: 20, backgroundColor: C.white, gap: 14 }}>
+      <Heading size={21}>{t("Davetin hazır")}</Heading>
+      <Text selectable accessibilityLabel={t("Davet kodu")} style={{ textAlign: 'center', color: C.pink, fontSize: 26, letterSpacing: 3, fontWeight: '600' }}>{formatInviteCode(currentInvite.code)}</Text>
+      <Body muted>{t("Bu kodu yalnızca partnerine gönder. Kendi hesabıyla giriş yapıp davet kodunu girmesi yeterli.")}</Body>
+      <Button title={t("Davet kodunu paylaş")} icon={Link} disabled={busy} onPress={() => void run(async () => { await Share.share({ message: t("Biz Bize’de eşleşmek için davet kodum: {0}", currentInvite.code) }); })} />
+      <Button title={t("Kodu kopyala")} secondary icon={Copy} disabled={busy} onPress={() => void run(async () => { await Clipboard.setStringAsync(currentInvite.code); setNote('Kod kopyalandı. Partnerinin hesabında bu kodu girin.'); })} />
+      <Body muted>{t("24 saat geçerli. Yalnızca partnerinle paylaş. Yeni kod oluşturmak eski kodu iptal eder.")}</Body>
+    </View>}
+    {invite && !currentInvite && <Body>{t("Bu davet kodunun süresi doldu. Eşleşmek için yeni bir kod oluştur.")}</Body>}
+    {!app.coupleId && !invite ? <>
+      <View style={{ height: 1, backgroundColor: C.line }} />
+      <Field label={t("Partnerinin davet kodu")} placeholder={t("12 karakterlik kod")} autoCapitalize="characters" autoCorrect={false} value={code} onChangeText={setCode} maxLength={23} />
+      {!!code && !validCode && <Body muted>{t("Kod 12 karakter olmalı; A–F harfleri ve rakamlar kullanılabilir.")}</Body>}
+      <Button title={t("Eşleş ve devam et")} secondary busy={busy} disabled={!validCode} onPress={() => void run(async () => { if (!validCode) return; await call('joinPair', { code: normalizeInviteCode(code) }); await app.refresh(); })} />
+    </> : <>
+      <Heading size={22}>{t("Eşleşme bekleniyor")}</Heading>
+      <Body muted>{t("Partnerinin katılmasını bekliyoruz. Katıldığında ortak haritanız açılır.")}</Body>
+      <Button title={t("Eşleşme durumunu yenile")} secondary icon={RefreshCw} busy={busy} onPress={() => void run(app.refresh)} />
+      {!currentInvite && !invite && <Body muted>{t("Daha önce oluşturduğun kod bu ekranda gösterilmiyorsa yeni bir davet oluşturabilirsin.")}</Body>}
+      {confirmReset ? <>
+        <Body>{t("Yeni kod oluşturursan önceki davet artık kullanılamaz.")}</Body>
+        <Button title={t("Yeni kod oluştur")} busy={busy} onPress={() => void createInvite()} />
+        <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => setConfirmReset(false)} />
+      </> : <Button title={t("Yeni kod oluştur")} secondary disabled={busy} onPress={() => setConfirmReset(true)} />}
+      {app.coupleId && <Button title={t("Davetimi iptal et")} secondary disabled={busy} onPress={() => void run(async () => { await app.disconnect(); setInvite(null); setConfirmReset(false); })} />}
+    </>}
+    {!!note && <Body style={{ color: C.pink }}>{t(note)}</Body>}<Body muted style={{ fontSize: 11 }}>{t(app.sync)}</Body><Button title={t("Çıkış yap")} icon={LogOut} secondary onPress={() => void run(app.exit)} />
+    <Button title={t("Hesabımı sil")} secondary disabled={busy} onPress={() => setDeleting(true)} />
+    {deleting && <View style={{ gap: 12 }}><Body>{t("Hesabın ve varsa ortak alanınız kalıcı olarak silinsin mi? Bu işlem geri alınamaz.")}</Body><Button title={t("Evet, hesabımı sil")} busy={busy} onPress={() => void run(app.deleteAccount)} /><Button title={t("Vazgeç")} secondary onPress={() => setDeleting(false)} /></View>}
   </ScrollView>;
 }

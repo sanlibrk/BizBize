@@ -8,6 +8,7 @@ import { Provider, useApp } from '../store';
 import { C } from '../components/ui';
 import { applyEmailAction } from '../lib/auth';
 import { firebase } from '../lib/firebase';
+import { LanguageProvider } from '../i18n/provider';
 
 function Routes() {
   const app = useApp();
@@ -38,6 +39,6 @@ function Routes() {
     <Stack.Screen name="password" options={{ presentation: 'modal' }} />
   </Stack></SafeAreaView></View>;
 }
-export default function Layout() { return <SafeAreaProvider><Provider><Routes /></Provider></SafeAreaProvider>; }
-const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#EDE7DF' }, frame: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });
+export default function Layout() { return <SafeAreaProvider><LanguageProvider><Provider><Routes /></Provider></LanguageProvider></SafeAreaProvider>; }
+const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#F2EAF0' }, frame: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });
 

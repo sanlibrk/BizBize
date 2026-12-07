@@ -12,5 +12,5 @@ export default function Index() {
   if (!app.session && !app.preview) return <Auth />;
   if (!app.preview && !app.session?.user.emailVerified) return <VerifyEmail />;
   if (!app.preview && app.data.members.length !== 2) return <Pairing />;
-  return <Redirect href="/map" />;
+  return <Redirect href="/chat" />;
 }
