@@ -1,7 +1,7 @@
 name: Validate application
 on:
   push:
-    branches: [main]
+    branches: [main, ios/firebase-spark-notes]
   pull_request:
 permissions:
   contents: read
@@ -40,3 +40,5 @@ jobs:
       - run: npm --prefix firebase/functions ci
       - run: npm run functions:build
       - run: npm run test:firebase
+      - name: Verify Spark Firestore isolation and consent rules
+        run: npx firebase emulators:exec --config firebase.spark.json --project demo-biz-spark --only firestore "node --import tsx --test tests/spark-rules.test.ts"

@@ -11,5 +11,10 @@ assert.ok(plist?.NSLocationAlwaysAndWhenInUseUsageDescription, 'Missing backgrou
 assert.equal(plist?.NSPhotoLibraryUsageDescription, undefined, 'Photo permission must not be present in the Spark notes build');
 assert.equal(plist?.NSCameraUsageDescription, undefined, 'Camera permission must not be present in the Spark notes build');
 assert.equal(plist?.NSMicrophoneUsageDescription, undefined, 'Microphone permission must not be present in the Spark notes build');
+assert.equal(plist?.NSPhotoLibraryAddUsageDescription, undefined, 'Photo write permission must not be present in the Spark notes build');
+assert.equal(plist?.NSFaceIDUsageDescription, undefined, 'Unused Face ID permission must not be present');
+assert.equal(plist?.NSMotionUsageDescription, undefined, 'Unused motion permission must not be present');
+assert.equal(plist?.NSLocationAlwaysUsageDescription, undefined, 'Unused legacy location permission must not be present');
+assert.equal(plist?.NSLocationTemporaryUsageDescriptionDictionary?.ExpoLocationFullAccuracy, undefined, 'Unused temporary precise-location prompt must not be present');
 assert.equal(config.ios?.privacyManifests?.NSPrivacyTracking, false);
 console.log('Native permission configuration and tracking declaration checked. Signed binary SDK manifests still require review.');

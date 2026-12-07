@@ -1,6 +1,6 @@
 # Biz Bize · Kullanım koşulları
 
-Son güncelleme: 2026-11-06
+Son güncelleme: 2026-12-07
 
 ## İki kişilik kullanım
 
@@ -20,4 +20,4 @@ GPS ve arka plan güncellemeleri cihaz, izin, pil ve bağlantı koşullarına ba
 
 ## Silme
 
-Eşleşmeyi bitirme ve hesap silme ortak içerikleri iki kişi için de kaldırır. Silmeden önce ihtiyacın olan ve saklama hakkın bulunan içeriklerin kopyasını al.
+Eşleşmeyi bitirmek ortak alana erişimi iki kişi için de kapatır. Hesap silme, kendi hesabın ve içeriklerinin silinmesini başlatır.

@@ -1,44 +1,43 @@
-# Biz Bize · Test rehberi
+# Biz Bize · Spark iOS test rehberi
 
-Bu belge testleri çalıştırma ve sonucu değerlendirme rehberidir; geçmiş bir oturumun başarı raporu değildir.
+Bu belge testleri çalıştırma ve sonucu değerlendirme rehberidir; geçmiş oturumların başarı raporu değildir. Güncel App Store adayı `EXPO_PUBLIC_FIREBASE_PRODUCT=spark-notes` profilidir.
 
-## Statik kontroller ve iş kuralları
+## Statik kontroller ve yerel testler
+
+Node.js 22.18 veya üzeri kullanın.
 
 ```bash
 npm ci
-npm run typecheck
 npm run lint
+npm run typecheck
 npm test
 npm run test:release
-npm --prefix firebase/functions ci
-npm --prefix firebase/functions run build
+npm run ios:check
 ```
 
-`tests/domain.test.ts` saf iş kurallarını sınar. `tests/firebase.test.ts`, Firestore emülatör adresi tanımlı değilse **atlanır**. Bu nedenle tek başına `npm test` sonucunu Firebase entegrasyonu geçti diye yorumlamayın.
+`ios:check` gerçek Firebase istemci alanlarını, Spark seçimini, emülatörün kapalı olmasını, Apple bundle ID ve EAS proje kimliğini değerlerini yazdırmadan denetler. Gerekli alanlar eksikse kontrolün kalması beklenir; örnek değerleri gerçekmiş gibi geçirmeyin.
 
-## Firebase entegrasyon testi
+- `tests/domain.test.ts`, `tests/daily-memories.test.ts` ve `tests/i18n.test.ts`, saf iş kurallarını, tarihli notları/takvimi ve dil kapsamını sınar.
+- `test:release`, yer tutucu veya emülatör üretim ayarlarını reddetmeyi, davet girdisini ve temel içerik filtre kararlarını denetler. Fotoğraf filtresi testleri depoda kalan eski sürüme aittir; Spark fotoğraf kullanmaz.
+- `tests/firebase.test.ts` eski Functions/Storage entegrasyonudur. `tests/spark-rules.test.ts` güncel Spark Firestore kurallarını sınar. Emülatör adresi verilmezse bu testler **atlanır**. Tek başına `npm test` sonucunu Firebase entegrasyonu geçti diye yorumlamayın.
 
-Node.js 22, Java 21+ ve kurulmuş Functions bağımlılıkları gerekir. Functions kodunu yukarıdaki komutla derledikten sonra:
+## Spark Firestore kuralları
+
+Java 21+ ve Firestore emülatörü gerekir. `firebase.spark.json`, Firestore için `127.0.0.1:8185` kullanır; eski Firebase yapılandırmasındaki 8085 portundan ayrıdır. Cloud sistem servisini emülatör için durdurmayın. GitHub `validate.yml` iş akışında bu Spark kural testi ayrıca çalıştırılır.
 
 ```bash
-npx firebase emulators:exec --project demo-yanyana --only auth,firestore,storage,functions "npm test"
+npx firebase emulators:exec --config firebase.spark.json --project demo-biz-spark --only firestore "node --import tsx --test tests/spark-rules.test.ts"
 ```
 
-CLI, test sürecine emülatör adreslerini aktarır. Test `FIRESTORE_EMULATOR_HOST=127.0.0.1:8085` bekler ve Auth için `127.0.0.1:9099` adresini doğrular. Yalnızca ortam değişkeni yazmak emülatörleri başlatmaz.
+Mevcut Spark kural testinin kapsamı:
 
-Mevcut entegrasyon kapsamı:
+- Doğrulanmış iki hesapla davet yenileme ve eşleşme; doğrulanmamış/üçüncü hesabın erişim reddi.
+- Rıza olmadan konum yazamama; paylaşımı kapatırken son konumu silme ve eski paylaşım sürümünü reddetme.
+- Özel notların okunması, üçüncü kişi erişimi ve başkasının notunu değiştirme/silme reddi.
+- Bildirilen metnin kaynak notla eşleşmesi ve bildirimin istemciden okunamaması.
+- Engelleme ile ortak erişimin kapanması; kapalı alandaki kendi notunu ve özel profilini silebilme.
 
-- Anonim/doğrulanmamış kullanıcının davet oluşturamaması.
-- Davet yenileme, tek kullanım ve eşzamanlı katılımda iki kişi sınırı.
-- Üyelik belgelerinin istemciden değiştirilememesi; üçüncü hesabın ortak içeriği okuyamaması.
-- Gerçek Firestore dinleyicisine mesaj ulaşması ve aynı kimlikle tekrar gönderimin çoğalmaması.
-- Fotoğrafın üçüncü kişiye/anonim kullanıcıya kapalı olması ve sahte yüklemelerin reddi.
-- Görev ile anının bağlanması, indirme tokenı dağıtılmaması, başkasının anısını silememesi.
-- Konum rızası, zaman sırası, paylaşım sürümü ve kapatma sonrası geç callback reddi.
-- Başarısız kod denemelerinin hız sınırına sayılması.
-- Eşleşme kapatma, fotoğraf/veri temizliği ve hesap silme.
-
-Emülatörler bulut IAM, faturalandırma, gerçek e-posta teslimi veya iOS GPS davranışını doğrulamaz.
+Bu test, gerçek `sparkCall('deleteAccount')` istemci dallarını, Auth parola sıfırlamayı, canlı e-posta teslimini, yeniden eşleşmede engellemenin iki yönünü veya fiziksel iPhone GPS davranışını çalıştırmaz. Bunlara ilişkin önceki canlı sonuçları ayrıca kayıt altına alın; kural testinden çıkarım yapmayın.
 
 ## Paketleme
 
@@ -47,29 +46,27 @@ npm run export:web
 npm run export:ios
 ```
 
-iOS export yalnızca JavaScript/varlık paketidir; imzalı native derleme veya TestFlight kabulü değildir.
+iOS export yalnızca JavaScript/varlık paketidir. Native prebuild dosyalarının üretilmesi de imzalı App Store derlemesi değildir. İmzalı pakette uygulama ve SDK gizlilik manifestleri, üç dilin `InfoPlist.strings` dosyaları ve gereksiz fotoğraf/kamera/mikrofon izinlerinin bulunmaması ayrıca incelenir. [Yayın kontrol listesi](docs/RELEASE_CHECKLIST.md).
 
-## Manuel kabul
+## Canlı servis ve kullanıcı akışları
 
 | Senaryo | Başarı ölçütü |
 |---|---|
 | Yerel önizleme | Hesapsız açılır; kişiler/konumlar örnek olarak işaretlidir |
-| Boş başlangıç | Harita, sohbet ve albüm boş durumlarını düzgün gösterir |
-| Kayıt/doğrulama | Doğrulanmamış hesap ortak işlemleri yapamaz |
-| Eşleşme | A ve B aynı boş alanı açar; üçüncü hesap erişemez |
-| Mesaj/görev | Diğer oturumda görünür; görev tamamlanır ve anıya bağlanır |
-| Anı | Fotoğraf/not/tarih/yer hem albümde hem haritada aynıdır |
-| Hata akışları | Ağ kesintisi, izin reddi, geçersiz tarih ve yükleme hatası açıklanır |
-| Konum | Ön plan, arka plan, eski ölçüm ve paylaşımı durdurma iki iPhone'da denenir |
-| Eşleşme bitirme | Her iki kullanıcı ortak erişimi kaybeder |
-| Hesap silme | Auth, özel kayıt ve ortak içerik temizliği test projesinde doğrulanır |
-| Erişilebilirlik | Büyük yazı, ekran okuyucu etiketleri ve klavye akışı kontrol edilir |
+| Kayıt ve parola sıfırlama | Gerçek Auth e-postası ulaşır; işlem bağlantısı çalışır |
+| Eşleşme | A ve B aynı alanı açar; üçüncü hesap erişemez; ilk ekran Sohbet'tir |
+| Mesaj/görev | Diğer oturumda görünür; görev tamamlanır |
+| Anılar | Tarihli metin notu eklenir/düzenlenir/silinir; takvim isteğe bağlıdır |
+| Konum | İzin verilmeden paylaşılmaz; durdurma son sunucu kaydını kaldırır |
+| Hata akışları | Ağ/kota hatasında gönderilmemiş metin korunur; başarı uydurulmaz |
+| Güvenlik | Bildirim `sparkReports` kuyruğuna düşer; yetkili operatör görür; engelleme yeniden eşleşmeyi önler |
+| Hesap silme | Doğrulanmamış, eşleşmemiş ve eşleşmiş hesaplar ayrı denenir; Auth ve kendi kayıtları temizlenir |
+| Diller ve erişilebilirlik | Türkçe/İngilizce/Almanca etiketler, büyük yazı ve ekran okuyucu akışı kontrol edilir |
 
-Cihaz adımları: [IPHONE_TEST.md](IPHONE_TEST.md). Sonuç şablonu: [DEVICE_TEST_RESULTS.md](DEVICE_TEST_RESULTS.md). Başarılı/başarısız/atlanmış sonuçlarını ayrı kaydedin; anahtar ve kişisel veri eklemeyin.
+Fiziksel iPhone testi 2026-12-07 kullanıcı tercihiyle bu gönderim için atlanır. Gerçek GPS, kilit ekranında arka plan çalışması, pil/ağ koşulları ve iOS izin akışları bu nedenle doğrulanmış sayılmaz. İleride cihaz testi yapılacaksa [IPHONE_TEST.md](IPHONE_TEST.md) kullanılır. Sonuçları [DEVICE_TEST_RESULTS.md](DEVICE_TEST_RESULTS.md) içinde geçti/kaldı/atlandı/çalıştırılmadı olarak ayırın; kişisel veri veya kimlik bilgisi eklemeyin.
+
+## Korunan eski Firebase sürümü
+
+`firebase/functions`, Storage kuralları, eski `firebase.json` ve `tests/firebase.test.ts` depoda korunur. Eski entegrasyon suite'i Functions derlemesi, Auth/Firestore/Storage/Functions emülatörleri gerektirir ve Spark yayın doğrulaması yerine geçmez. Spark hazırlığı için bu servisleri üretime dağıtmayın veya Blaze'e yükseltmeyin.
 
 [README'ye dön](README.md)
-
-
-## Yayın ve kötüye kullanım kontrolleri
-
-`test:release` bağımlılıksız Node testleriyle emülatör/yer tutucu yapılandırmasını reddetmeyi ve içerik filtre kararlarını denetler. Entegrasyon testi özel bildirim kuyruğunu, kendi içeriğini/başka çift içeriğini bildirme reddini ve engelleme sonrası iki yönlü eşleşme engelini de sınar. Gerçek Cloud Vision servisi emülatörde çağrılmaz; bulut kabulü ayrıca yapılmalıdır.

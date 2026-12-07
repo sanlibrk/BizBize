@@ -35,12 +35,20 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Konumunu yalnızca izninle partnerinle paylaşmak ve anılarına yer eklemek için kullanıyoruz.",
+          "locationWhenInUsePermission": "Konumunu yalnızca izninle eşleştiğin partnerinle paylaşmak için kullanıyoruz.",
           "locationAlwaysAndWhenInUsePermission": "Paylaşım açıkken, uygulama arka plandayken de son konumunu yalnızca partnerinle paylaşmak istiyoruz. Paylaşımı istediğin an kapatabilirsin.",
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false,
           "isIosBackgroundLocationEnabled": true,
           "isAndroidBackgroundLocationEnabled": true,
           "isAndroidForegroundServiceEnabled": true

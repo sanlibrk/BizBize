@@ -9,6 +9,14 @@
 - [x] Mesaj, görev ve anı notları için temel istemci metin filtresi.
 - [x] Spark veri beyanı taslağı, üç dilde mağaza metinleri, gizlilik ve destek adresleri, inceleme notları.
 
+## Kullanıcının doğruladığı yayın kararları · 2026-12-07
+
+- [x] Fiziksel iPhone testi bu gönderim için atlandı. Gerçek GPS, arka plan yürütme ve cihazdaki izin davranışı başarılı test olarak işaretlenmez; bu tercih ek cihaz onayı gerektirmez. [Kayıt](../DEVICE_TEST_RESULTS.md).
+- [x] İçerik bildirimi ve destek sorumluluğunu kullanıcı üstlendi; depodaki geliştirici Burak Şanlı ve destek adresi `sanlibrk13@gmail.com` doğrulandı.
+- [x] `sparkReports` kuyruğunun her gün elle kontrol edilmesi ve 24 saat içinde yanıt hedefi doğrulandı. Otomatik bildirim yoktur. Canlı Console erişimi ve fiili işletim ayrıca sınanır. [İşletim](MODERATION.md).
+
+Önceki oturumdaki canlı şifre sıfırlama başarısı kullanıcı tarafından aktarıldı. Bu devam oturumunda aynı canlı testin yeniden çalıştırıldığı veya yeni bir canlı dağıtım yapıldığı anlamına gelmez.
+
 ## Yerel iOS doğrulaması
 
 Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe, İngilizce, Almanca `InfoPlist.strings` dosyalarını üretti. İmzalı paketteki SDK manifestleri ve App Store Connect beyanları aşağıdaki adımlarda doğrulanır.
@@ -16,11 +24,16 @@ Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe,
 ## Hesap ve dağıtım doğrulaması
 
 - [ ] Gerçek Spark üretim ortamı ve EAS projesi bağlandı. Apple uygulama kimliği ve imzalama yetkisi doğrulandı.
-- [ ] İçerik bildirimlerini kimin izleyeceği ve destek başvurularının yanıtlanması doğrulandı.
+- [x] İçerik ve destek sorumlusu, adresi ve günlük kontrol/24 saat yanıt hedefi kullanıcı tarafından doğrulandı.
+- [ ] Yetkili operatörün canlı `sparkReports` erişimi ve kontrollü bildirimin incelenmesi doğrulandı; kayıt saklama süreci kararlaştırıldı.
 - [ ] İmzalı iOS paketinin gizlilik manifesti, SDK bildirimleri ve izin yerelleştirmeleri incelendi.
 - [ ] App Store Connect’te üç dilin metadata ve ekran görüntüleri, yaş derecelendirmesi, App Privacy ve export compliance tamamlandı.
 - [ ] İnceleme hesapları ve inceleme iletişim bilgileri özel alanlara girildi.
 - [ ] Paket App Store Connect’e yüklendi ve App Review’a gönderildi.
+
+İmzalı derleme, nihai IPA manifest denetimi, Apple'a yükleme ve App Review gönderimi için bu dosyada doğrulanmış sonuç bulunmuyor. Erişim/proje kimlikleri kesinleşmeden kaynak taslaklarını bu adımların tamamlanması olarak değerlendirmeyin. Özel hesaplar ve parolalar GitHub'a yazılmaz.
+
+[App Store gönderim paketi](APP_STORE_SUBMISSION.md) · [Mağaza metinleri](APP_STORE_METADATA.md) · [App Privacy](APP_PRIVACY.md)
 
 ## Komut sırası
 

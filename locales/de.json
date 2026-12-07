@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Biz Bize",
-    "NSLocationWhenInUseUsageDescription": "Wenn du zustimmst, kannst du deinen Standort mit deiner Partnerin oder deinem Partner teilen oder einer Erinnerung einen Ort hinzufügen.",
+    "NSLocationWhenInUseUsageDescription": "Wenn du zustimmst, wird dein letzter Standort nur mit deiner Partnerin oder deinem Partner geteilt. Du kannst die Freigabe jederzeit beenden.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Wenn du die Standortfreigabe im Hintergrund aktivierst, kann nur deine Partnerin oder dein Partner deinen letzten Standort sehen, auch wenn die App geschlossen ist. Du kannst die Freigabe jederzeit beenden."
   }
 }

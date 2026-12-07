@@ -1,79 +1,72 @@
-# Uygulama mimarisi
+# Uygulama mimarisi · Firebase Spark iPhone sürümü
+
+Bu belge `ios/firebase-spark-notes` dalındaki fotoğrafsız yayın yolunu anlatır. Üretimde `EXPO_PUBLIC_FIREBASE_PRODUCT=spark-notes` seçilir. Bu yol Firebase Authentication ve Cloud Firestore kullanır; Cloud Functions, Storage, Cloud Vision ve ücretli Blaze planı gerektirmez. Kaynaktaki önceki fotoğraflı Firebase uygulaması ayrı bir yoldur.
 
 ## İstemci ve servisler
 
-Expo Router rotaları `src/app/` altında, ekran uygulamaları `src/screens/` altındadır. `src/store.tsx` oturum, önizleme ve ortak veriyi yönetir. `src/lib/firebase.ts` çalışma biçimini seçer:
+Expo Router rotaları `src/app/`, ekranlar `src/screens/`, tarihli anılar `src/features/daily-memories/` altındadır. `src/store.tsx` oturum, önizleme ve ortak veriyi yönetir. `src/lib/api.ts`, Spark seçildiğinde işlemleri `src/lib/sparkNotes.ts` uygulamasına yönlendirir.
 
-- `preview`: Firebase yapılandırması olmadan yerel örnek dünya.
+`src/lib/firebase.ts` bağlantı biçimini belirler:
+
+- `preview`: Gerçek Firebase istemci alanları yoksa yerel örnek dünya.
 - `emulator`: `EXPO_PUBLIC_FIREBASE_USE_EMULATORS=1` ile yerel servisler.
-- `cloud`: Beş genel Firebase alanıyla bulut bağlantısı.
+- `cloud`: API anahtarı, Auth alan adı, proje kimliği ve Web uygulama kimliğiyle Firebase bağlantısı. Spark yolunda Storage kovası aranmaz.
 
 ```mermaid
 flowchart LR
   UI["Expo Router / ekranlar"] --> Store["Uygulama durumu"]
   Store --> Auth["Firebase Authentication"]
-  Store --> API["Veri istemcisi"]
-  API --> Read["Firestore dinleyicileri"]
-  API --> Fn["Callable Cloud Functions"]
-  API --> Photo["Kimlik doğrulamalı Storage okuma"]
-  Fn --> DB["Cloud Firestore"]
-  Fn --> Storage["Cloud Storage"]
-  GPS["Expo Location / TaskManager"] --> Fn
+  Store --> API["Spark Firestore istemcisi"]
+  GPS["Expo Location / TaskManager"] --> API
+  API --> Rules["Firestore güvenlik kuralları"]
+  Rules --> DB["Cloud Firestore"]
+  DB --> Feed["Firestore dinleyicileri"]
+  Feed --> Store
 ```
 
-## Veri modeli
+Native Auth oturumu SecureStore üzerinden cihazın Keychain deposuna yazılır; web oturumu tarayıcı yerel kalıcılığını kullanır. Uygulama dili ve konum görevinin bağlamı AsyncStorage'da saklanır. Önizleme örnek veriyi gerçek hesaplardan ayrı tutar.
+
+## Spark veri modeli
 
 | Yol | İşlev |
 |---|---|
-| `users/{uid}` | Çift kimliği, paylaşım rızası ve paylaşım sürümü |
-| `couples/{cid}` | Üyeler, aktif/siliniyor durumu ve davet özeti |
-| `couples/{cid}/messages/{id}` | Metin veya görev; tamamlama ve anı bağlantısı |
-| `couples/{cid}/memories/{id}` | Fotoğraf yolu, tarih, not, yer ve koordinat |
-| `couples/{cid}/locations/{uid}` | Kullanıcının son konumu ve ölçüm zamanı |
-| `invites/{hash}` | Davet özeti, sahibi, sona erme ve kullanım durumu |
-| `limits/{uid}` | Davet oluşturma/katılma hız sınırları |
-| `cleanupJobs/{cid}` | Başarısız çift temizliğinin yeniden denenmesi |
+| `sparkUsers/{uid}` | Kullanıcının son eşleşme kimliği |
+| `sparkPairs/{pid}` | Üyeler, `pending` / `active` / `closed` durumu ve davet süresi |
+| `sparkPairs/{pid}/messages/{id}` | Metin veya görev ve tamamlanma zamanı |
+| `sparkPairs/{pid}/notes/{id}` | Yazarı, gün bilgisi ve tarihli anı metni |
+| `sparkPairs/{pid}/consents/{uid}` | Konum paylaşımı rızası ve paylaşım sürümü |
+| `sparkPairs/{pid}/locations/{uid}` | Kullanıcının son konumu, doğruluk ve ölçüm zamanı |
+| `sparkReports/{id}` | Bildiren hesap, eşleşme, neden, açıklama ve varsa bildirilen metnin kopyası |
+| `sparkBlocks/{uid}/accounts/{other}` | Yeniden eşleşmeyi engelleyen hesap ilişkisi |
 
-Fotoğraf yolu `couples/{cid}/{uid}/{memoryId}.jpg` biçimindedir. Sunucu JPEG kontrolü ve 10 MB sınırı uygular. Fotoğraf callable işlemle yüklenir; istemci Storage SDK üzerinden oturumuyla okur ve bellekte data URI olarak tutar.
+Davet kodu cihazda 6 rastgele bayttan üretilen 12 onaltılık karakterdir; eşleşme belge kimliği olarak saklanır. Geçerlilik en fazla 24 saattir. Davet yenileme eski bekleyen eşleşmeyi kapatır. Katılım transaction içinde tek üyeli bekleyen eşleşmeyi iki üyeli aktif eşleşmeye dönüştürür.
 
-## Yetkilendirme
+## Yetkilendirme ve işlemler
 
-Firestore okumaları doğrulanmış e-posta ve aktif çift üyeliği gerektirir; kullanıcı kendi özel belgesini okuyabilir. Doğrudan istemci yazımları kapalıdır. Functions, Admin SDK kullandığından kimlik, üyelik ve girdi doğrulamasını kendisi yapar.
+Spark, doğrudan Firestore istemci yazımları kullanır. `firebase/firestore.spark.rules` doğrulanmış e-posta, üyelik, belge alanları ve işlem sonrası tutarlılığı denetler. Ortak içerik aktif eşleşmedeki iki hesaba açılır. Eşleşme kapandıktan sonra kullanıcı kendi yazdığı mesaj ve notları temizlik için okuyup silebilir. Üçüncü hesap ortak içeriğe erişemez.
 
-Davet kodu 6 rastgele bayttan üretilen 12 onaltılık karakterdir; sunucuda SHA-256 özeti saklanır. Geçerlilik 24 saat, katılım sınırı hesap başına 15 dakikada 5 deneme, oluşturma sınırı saatte 10 koddur. Üyelik değişiklikleri Firestore transaction içinde yapılır.
+Mesaj ve görevler `messages`, tarihli metin anıları `notes` altında yazılır. Görevi iki üyeden biri tamamlayabilir; anı notunu yalnızca yazarı düzenleyip silebilir. Spark anılarında fotoğraf veya harita konumu yoktur; görevle fotoğraflı anı bağlama önceki sürüme aittir.
 
-## Sunucu işlemleri
-
-| Grup | Callable işlevler |
-|---|---|
-| Eşleşme | `createInvite`, `joinPair`, `disconnectPair` |
-| Mesaj/görev | `sendMessage`, `completeTask` |
-| Anı/fotoğraf | `uploadMemoryPhoto`, `discardUpload`, `addMemory`, `deleteMemory` |
-| Konum | `setLocationSharing`, `publishLocation` |
-| Hesap | `deleteAccount` |
-| Güvenlik | `reportContent`, `blockPartner` |
-
-Görevle anı ilişkilendirme transaction içinde yapılır. Fotoğraf yükleme ve Firestore kaydı ayrı adımlardır; kayıt başarısız olursa istemci `discardUpload` ile sahipsiz yüklemeyi kaldırmayı dener.
+Bildirimler istemci tarafından oluşturulabilir; istemciye okuma, güncelleme ve silme izni verilmez. Operatör erişimi proje yetkileriyle yönetilir. Engelleme eşleşmeyi kapatır; sonraki katılımda kurallar iki yöndeki engelleme kaydını kontrol eder. [Moderasyonun işletimi ve sınırları](MODERATION.md).
 
 ## Konum ve eşitleme
 
-Konum istemcisi Expo Location ve TaskManager kullanır. Sunucu paylaşım rızası, çift kimliği, aktif iki kişilik üyelik ve paylaşım sürümünü denetler. Eski paylaşım oturumundan gelen callback yeni paylaşımı etkinleştiremez. Daha eski zamanlı ölçüm daha yeni kaydın üzerine yazılmaz.
+Konum başlangıçta kapalıdır; ön plan ve arka plan paylaşımı kullanıcı tarafından ayrı seçilir. Expo Location / TaskManager yalnızca alınan gerçek ölçümleri gönderir. Her konum yazımı aktif eşleşme, kullanıcıya ait etkin rıza ve aynı paylaşım sürümü gerektirir. Durdurma işlemi rızayı kapatır ve son konumu aynı batch içinde siler; önceki sürümün callback'i yeniden paylaşım açamaz.
 
-Firestore `onSnapshot` dinleyicileri ortak veriyi taşır; bağlantı durumu arayüzde gösterilir. Mesaj ve anı sorguları en fazla 200 kayıt getirir. Fotoğraflar için bellekte önbellek bulunur; eşleşme değişiminde temizlenir.
+Son ölçüm tek belgede tutulur; konum geçmişi yazılmaz. iOS, pil ve ağ koşulları güncelleme sıklığını belirler. Spark kuralları eski zamanlı ölçümün daha yeni kaydı ezmesini ayrıca engellemez; güncellik gösterimi kaydedilmiş ölçüm zamanını kullanır.
 
-## Silme ve erişimi kapatma
+Firestore dinleyicileri son 120 mesajı ve son 200 tarihli notu getirir; eski içeriğe sayfalama yoktur. Kota hatası istemcide iki dakikalık normal yazma aralığı uygular; paylaşımı kapatma, eşleşmeyi kapatma ve hesap silme bu yerel aralığa takılmaz. Gerçek kota sınırını sağlayıcı uygular.
 
-Eşleşme bitirilirken çift `deleting` durumuna alınır, davet kaldırılır ve iki üyenin çift/paylaşım alanları sıfırlanır. Ardından Storage dosyaları ve çift belge ağacı temizlenir. Hata oluşursa `cleanupJobs` kaydı kalır; işlem yeniden denenmelidir. Zamanlanmış otomatik temizlik işlevi bu kaynakta yoktur.
+## Erişimi kapatma ve silme
 
-Hesap silme bu temizliğin ardından kullanıcı belgesini, hız sınırı kaydını ve Auth hesabını kaldırır. Silinen içeriğin cihazlara daha önce indirilmiş kopyaları geri alınamaz.
+Eşleşmeyi bitirme, çiftin durumunu `closed` yapar ve işlemi başlatanın konum/rıza belgelerini kaldırır. Ortak alan uygulamada iki kişi için kapanır; bu işlem tüm mesaj ve notları topluca silmez. Partnerin geride kalan kayıtları ve güvenlik kayıtları ayrı yönetilir.
 
-## Teknik kimliklerin korunması
+Hesap silme yakın zamanda giriş gerektirir. Varsa son eşleşme kapatılır, kullanıcının bu eşleşmedeki kendi mesaj/notları ve konum/rıza kayıtları silinir; ardından `sparkUsers` belgesi ve Auth hesabı kaldırılır. Doğrulanmamış veya henüz eşleşmemiş hesaplar için ortak veri bulunması şart değildir. `sparkReports`, `sparkBlocks` ve partnerin içerikleri bu istemci işlemiyle silinmez. Spark yolunda sunucu temizlik işi veya otomatik yeniden deneme kuyruğu yoktur; hata durumunda işlem yeniden denenmeli ya da destek kullanılmalıdır.
 
-Görünen marka **Biz Bize**'dir. `demo-yanyana`, Functions codebase adı ve bazı yerel depolama/görev anahtarları önceki teknik adları korur. Bunların topluca yeniden adlandırılması kayıtlı verileri, görevleri veya dağıtımı etkileyebilir; belge güncellemesinde değiştirilmez.
+## Saklanan önceki Firebase kaynakları
 
-[README'ye dön](../README.md)
+`firebase/functions/`, Storage kuralları ve `src/lib/api.ts` içindeki Functions/Storage yolu, önceki fotoğraflı sürüm için korunur. `users`, `couples`, `reports` ve `blocks` bu önceki veri modeline aittir. Spark kural dosyası eski yetkili okuma yollarını korur; bu kayıtları silmez veya yeni modele taşımaz.
 
+Yayın için `firebase.spark.json` ve Spark istemci seçimi kullanılır. Önceki Functions/Storage/Vision kurulumunu Spark dağıtımı gibi değerlendirmeyin. Teknik görev ve yerel depolama anahtarlarındaki `yanyana` adı mevcut verileri korumak için değişmeden durur.
 
-## İçerik güvenliği
-
-Bulut fotoğraf yüklemesi, Storage kaydından önce Cloud Vision SafeSearch kontrolünden geçer. Raporlar istemciye kapalı `reports` koleksiyonunda, bildirim hız sınırları `reportLimits` altında tutulur. `blocks` kayıtları iki yönlü yeniden eşleşmeyi transaction içinde engeller. [İşletim ve sınırlar](MODERATION.md).
+[Firebase Spark kurulumu](FIREBASE_SPARK.md) · [README](../README.md)

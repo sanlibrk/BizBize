@@ -1,6 +1,6 @@
 # Biz Bize · Cihaz testi sonuç şablonu
 
-Bu dosya boş kayıt şablonudur. Aşağıdaki “Çalıştırılmadı” alanları test yapıldıktan sonra doldurulmalıdır.
+Bu dosya fiziksel cihaz testi kayıt şablonudur. 2026-12-07 tarihinde kullanıcı, bu gönderimde fiziksel iPhone testi yapılmadan ilerlenmesini istedi. Fiziksel cihaz senaryoları bu nedenle **Atlandı** olarak kaydedilir; geçmiş veya gelecek bir cihaz testi başarısı beyan edilmez. İmzalı paket ve servis testleri ayrı kaydedilir.
 
 | Alan | Değer |
 |---|---|
@@ -8,24 +8,24 @@ Bu dosya boş kayıt şablonudur. Aşağıdaki “Çalıştırılmadı” alanla
 | Commit / EAS build kimliği | — |
 | Cihaz A / iOS sürümü | — |
 | Cihaz B / iOS sürümü | — |
-| Backend | Firebase bulut test projesi / — |
+| Backend | Firebase Spark üretim hedefi / erişim doğrulanacak |
 | Konum izinleri A / B | — |
 | Ağ ve pil koşulları | — |
 
 | Senaryo | Sonuç | Gözlem / hata |
 |---|---|---|
-| Kayıt ve doğrulama | Çalıştırılmadı | — |
-| İki hesapla eşleşme | Çalıştırılmadı | — |
-| Ön plan GPS A → B | Çalıştırılmadı | — |
-| Ön plan GPS B → A | Çalıştırılmadı | — |
-| Arka plan GPS A → B | Çalıştırılmadı | — |
-| Arka plan GPS B → A | Çalıştırılmadı | — |
-| Paylaşımı durdurma / geç callback | Çalıştırılmadı | — |
-| Ağ kesintisi / eski konum / toparlanma | Çalıştırılmadı | — |
-| Mesaj, görev, fotoğraf ve anı | Çalıştırılmadı | — |
-| İzin reddi / erişilebilirlik | Çalıştırılmadı | — |
-| Eşleşmeyi bitirme / temizlik | Çalıştırılmadı | — |
-| Hesap silme | Çalıştırılmadı | — |
+| Kayıt ve doğrulama | Atlandı | — |
+| İki hesapla eşleşme | Atlandı | — |
+| Ön plan GPS A → B | Atlandı | — |
+| Ön plan GPS B → A | Atlandı | — |
+| Arka plan GPS A → B | Atlandı | — |
+| Arka plan GPS B → A | Atlandı | — |
+| Paylaşımı durdurma / geç callback | Atlandı | — |
+| Ağ kesintisi / eski konum / toparlanma | Atlandı | — |
+| Mesaj, görev ve tarihli anı notu | Atlandı | — |
+| İzin reddi / erişilebilirlik | Atlandı | — |
+| Eşleşmeyi bitirme / temizlik | Atlandı | — |
+| Hesap silme | Atlandı | — |
 
 Sonuç seçenekleri: **Geçti**, **Kaldı**, **Atlandı**, **Çalıştırılmadı**. Kişisel veri ve kimlik bilgisi eklemeyin.
 

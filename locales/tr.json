@@ -1,7 +1,7 @@
 {
   "ios": {
     "CFBundleDisplayName": "Biz Bize",
-    "NSLocationWhenInUseUsageDescription": "İzin verirsen konumunu eşleştiğin kişiyle paylaşabilir veya bir anıya yer ekleyebilirsin.",
+    "NSLocationWhenInUseUsageDescription": "İzin verirsen son konumun yalnızca eşleştiğin partnerinle paylaşılır. Paylaşımı istediğin an durdurabilirsin.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Arka plan paylaşımını açarsan son konumun, uygulama açık değilken de yalnızca partnerinle paylaşılır. İstediğin an durdurabilirsin."
   }
 }

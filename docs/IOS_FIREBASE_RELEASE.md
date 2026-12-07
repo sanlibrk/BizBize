@@ -1,20 +1,24 @@
-# Biz Bize · Firebase iPhone yayın adayı
+# Biz Bize · Firebase Spark iPhone yayın adayı
 
-Bu çalışma dalı, arşivdeki Firebase uygulamasını temel alır. Varsayılan PostgreSQL hattı ve Firebase arşivi değiştirilmez. App Store için hedeflenen ilk sürüm ücretsizdir.
+Güncel yayın dalı `ios/firebase-spark-notes` dalıdır. Bu dalın Spark profili ücretsiz Firebase Authentication ve Firestore kullanır; fotoğraf, Storage, Cloud Functions ve Cloud Vision yayın kapsamı dışındadır. İlk App Store sürümü ücretsiz olarak hazırlanır. Ayrıntılı durum ve iş sırası için [yayın kontrol listesine](RELEASE_CHECKLIST.md) bakın.
 
 ## Ürün akışı
 
-- Doğrulanmış iki hesap eşleştiğinde uygulama önce Sohbet'i açar. Albüm ve Harita ayrı sekmeler olarak kalır. Haritada izinli partner konumu ile fotoğraflı anı işaretleri birbirinden ayrı gösterilir.
-- Davet kodu paylaşılabilir veya kopyalanabilir. Bekleyen eşleşme için açık durum ve yenileme düğmesi vardır; yeni kod eskisini iptal etmeden önce kullanıcı uyarılır.
-- Türkçe ve İngilizce arasında uygulama içinden seçim yapılabilir. Uygulama içi seçim kalıcıdır; iOS sistem izin metinlerinin dili işletim sistemi dil ayarına bağlıdır.
-- Konum paylaşımı kullanıcı başlatmadıkça açılmaz. Haritada anıya yer eklemek, konum paylaşımını açmaz.
-- Yerel önizleme örnek veriyi açıkça işaretler; gerçek çift veya canlı Firebase başarısı gibi sunulmaz.
+- E-posta doğrulaması ve iki hesabın eşleşmesinden sonra doğrudan Sohbet açılır. Özel mesajlar ve görevler paylaşılır; Konum ve Anılar diğer sekmelerdir.
+- Anılar tarihli metin notlarıdır. Takvim yalnızca kullanıcı isteyince açılır. Fotoğraf yükleme yoktur.
+- Davet kodu tek kullanımlıktır; kopyalanabilir veya paylaşılabilir. Bekleyen eşleşme durumu ve yenileme seçeneği vardır.
+- Türkçe, İngilizce ve Almanca uygulama içinden seçilir ve seçim cihazda saklanır. iOS izin metinleri sistemin dil ayarını izler.
+- Konum paylaşımı başlangıçta kapalıdır. Ön plan ve arka plan paylaşımı kullanıcının iznine bağlıdır. Paylaşımı durdurmak son sunucu konumunu kaldırır; konum geçmişi tutulmaz.
+- Yerel önizleme örnek veriyi açıkça işaretler. Bu önizleme canlı Firebase veya gerçek iPhone testi sayılmaz.
 
-## Yayın kapıları
+## Yayın doğrulamaları
 
-1. Doğru Firebase projesi ve proje erişimi ayrı doğrulanır. Arşivdeki demo proje kimliği veya örnek yapılandırma canlı bağlantı sayılmaz.
-2. Firebase Auth, Firestore, Storage ve callable Functions hazırlanır; yetkilendirme kuralları ve indeksler hedef projede doğrulanır. Blaze faturalandırmasını proje sahibi yönetir. Fotoğraf moderasyonu için Cloud Vision ve insan inceleme süreci doğrulanmadan yayınlanmaz.
-3. İki kontrollü test hesabıyla e-posta doğrulama, davet/katılım, sohbet, fotoğraf, izinli konum, paylaşımı durdurma, bildirme/engelleme ve hesap silme test edilir.
-4. Apple App Store kaydı, uygulama kimliği, imza, destek ve gizlilik sayfaları, inceleme erişimi ve iki dilin mağaza metinleri hazırlandıktan sonra imzalı paket bağlanır. Yerel test, imzalı derleme, Apple başvurusu, Apple onayı ve gerçek mağaza erişimi birbirinden ayrıdır.
+1. Spark planı, Firebase proje kimliği, Auth e-posta/şifre yöntemi, Firestore kuralları/indeksleri ve üretim istemci ayarları hedef hizmette doğrulanır. Örnek yapılandırma canlı erişim kanıtı değildir.
+2. Kontrollü hesaplarla Auth, eşleşme, sohbet/görev, tarihli not, konumu durdurma, bildirme/engelleme ve hesap silme akışları denetlenir. Doğrulanmamış ve eşleşmemiş hesap silme ayrı senaryolardır.
+3. İçerik ve destek bildirimlerini inceleyecek insan sorumlu, erişimi, çalışma sıklığı ve kayıt saklama süreci belirlenir. Spark moderasyonunun sınırları [moderasyon belgesindedir](MODERATION.md).
+4. Apple bundle ID, EAS proje/üretim ortamı ve imzalama yetkisi doğrulanır; imzalı iOS paketi üretilir. Nihai paketin gizlilik manifestleri ve üç dilde konum izin metinleri incelenir.
+5. App Store Connect'te üç dilin mağaza metinleri ve gerçek iOS ekran görüntüleri, App Privacy, yaş derecelendirmesi, şifreleme yanıtları, inceleme hesapları ve iletişim bilgileri tamamlanır; paket yüklenip App Review'a gönderilir.
 
-[Firebase kurulumu](FIREBASE_SETUP.md) · [Moderasyon](MODERATION.md) · [Dil seçimi](APP_LANGUAGES.md)
+Fiziksel iPhone testinin atlanması kullanıcının 2026-12-07 tercihidir. Bu tercih cihaz testini başarılı kılmaz; GPS, arka plan yürütme ve gerçek cihaz izin davranışı doğrulanmamış olarak kaydedilir. Statik kontroller, emülatör testleri, yerel native üretim, imzalı derleme, Apple'a yükleme, incelemeye gönderim ve Apple onayı ayrı sonuçlardır.
+
+[Firebase Spark](FIREBASE_SPARK.md) · [Moderasyon](MODERATION.md) · [Diller](APP_LANGUAGES.md) · [İnceleme notları](APP_REVIEW_NOTES.md)

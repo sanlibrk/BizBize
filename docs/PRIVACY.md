@@ -1,6 +1,6 @@
 # Biz Bize · Gizlilik politikası
 
-Son güncelleme: 2026-11-06
+Son güncelleme: 2026-12-07
 
 ## Hizmet ve iletişim
 
@@ -8,11 +8,11 @@ Biz Bize, Burak Şanlı tarafından sunulan iki kişilik ortak anı ve iletişim
 
 ## İşlenen veriler
 
-E-posta adresi ve hesap kimliği; eşleşme üyeliği; gönderdiğin mesaj ve görevler; seçtiğin fotoğraflar, anı notları, tarih ve yer bilgileri işlenir. Konum paylaşımını açarsan son koordinat, ölçüm zamanı ve yaklaşık doğruluk partnerinle paylaşılır. Anılara eklenen konumlar anının parçasıdır.
+E-posta ve hesap kimliği, eşleşme üyeliği, mesajlar, görevler ve tarihli anı notları işlenir. Fotoğraf yükleme yoktur. Paylaşımı açarsan son koordinat, ölçüm zamanı ve yaklaşık doğruluk yalnızca partnerinle paylaşılır.
 
 ## Amaç ve hizmet sağlayıcılar
 
-Veriler hesap açma, eşleştirme, iletişim, anı saklama ve izin verdiğin konum paylaşımı için kullanılır. Firebase/Google hizmetleri kimlik doğrulama, veri ve fotoğraf saklama ile sunucu işlemlerini yürütür. Buluta yüklenen fotoğraflar uygunsuz içerik kontrolü için Google Cloud Vision SafeSearch hizmetine de iletilir. İnternet üzerinden yapılan isteklerde IP adresi ve teknik bağlantı verileri ilgili sağlayıcılara ulaşabilir. Harita sağlayıcıları ve örnek fotoğraf servisi de bağlantı bilgilerini alabilir.
+Veriler hesap açma, eşleştirme, sohbet, anı notları ve izinli konum paylaşımı için kullanılır. Firebase Authentication ve Cloud Firestore, kimlik doğrulamayı ve veri saklamayı sağlar. Firebase ve harita sağlayıcıları, süreç için IP adresi ve teknik bağlantı verisi alabilir.
 
 ## Paylaşım ve güvenlik
 
@@ -20,19 +20,19 @@ Ortak içerik aktif olarak eşleştiğin hesaba açılır. Yetkili hizmet işlet
 
 ## İzinler ve kontrol
 
-Konum ve fotoğraf izinleri isteğe bağlıdır. Konum paylaşımı başlangıçta kapalıdır; arka plan paylaşımı ayrıca seçilir. Ayarlardan paylaşımı durdurabilir, cihaz ayarlarından izinlerini kaldırabilirsin. Konum iznini reddetmek mesajlaşma ve albümü kullanmanı engellemez.
+Konum paylaşımı başlangıçta kapalıdır. Arka plan paylaşımı ayrı bir tercihtir. Ayarlardan paylaşımı durdurabilir, cihaz ayarlarından izni kaldırabilirsin. Konum izni olmadan sohbeti ve anı notlarını kullanabilirsin.
 
 ## Saklama ve silme
 
-Canlı konum geçmişi tutulmaz; son ölçüm saklanır. Paylaşımı durdurmak sunucudaki son koordinatı sıfırlar. Mesaj ve anılar eşleşme sürerken saklanır. Eşleşmeyi bitirmek iki kişinin ortak içeriğini; hesabı silmek buna ek olarak Auth hesabını ve özel kullanıcı kaydını kaldırır. Temizlik başarısızsa sunucu tekrar deneme kaydı tutar ve uygulama hata gösterir. Daha önce indirilmiş kopyalar geri alınamaz. Sağlayıcı günlükleri ve varsa yedeklerin saklanması etkin hizmet yapılandırmasına bağlıdır; ayrıntı için iletişime geçebilirsin.
+Konum geçmişi tutulmaz. Paylaşımı kapatmak son konumu siler. Eşleşme bittiğinde ortak alan erişime kapanır. Hesap silme, hesabı, kullanıcı kaydını ve kullanıcının son eşleşmedeki kendi mesaj ve notlarını kaldırır. Güvenlik bildirimleri, engelleme kayıtları ve sağlayıcı günlükleri ayrı yönetilir. Silme veya erişim talepleri için destekle iletişime geçebilirsin.
 
 ## Bildirimler ve engelleme
 
-Bir içerik bildirdiğinde seçtiğin gerekçe, açıklama, bildirilen mesaj veya anı notu ve ilgili hesap/içerik kimlikleri özel inceleme kuyruğuna kaydedilir. Fotoğraf ve tam koordinat bildirim kaydına kopyalanmaz. Bildirim kaydı için 30 günlük silme süresi tanımlıdır; sunucuda TTL politikasının etkin olması gerekir. Engelleme ilişkisi yeniden eşleşmeyi önlemek için hesap kimlikleriyle tutulur. Hesap silme sonrası güvenlik kaydının kaldırılması talebi için destekle iletişime geçebilirsin.
+Bildirim gerekçesi, açıklama, ilgili hesap ve içerik kimlikleri ve varsa bildirilen metin özel inceleme kuyruğuna alınır. Konum bildirim kaydına kopyalanmaz. Engelleme kaydı yeniden eşleşmeyi önler. Güvenlik kaydıyla ilgili talepler için destekle iletişime geçebilirsin.
 
 ## Yerel önizleme
 
-Önizleme örnek kişiler ve sabit konumlar kullanır. Önizlemede oluşturduğun içerik cihazında saklanır; gerçek hesaba taşınmaz. Ayarlardan yerel önizleme verisini silebilirsin. Örnek fotoğraflar Unsplash ve web haritası OpenStreetMap üzerinden yüklenir.
+Önizleme gerçek hesaba veya partnere bağlanmaz; örnek kişiler ve konumlar kullanır. Yazdığın örnek notlar ekran oturumunda kalır ve canlı hesaba aktarılmaz. Önizleme konum izni istemez.
 
 ## Hakların ve değişiklikler
 

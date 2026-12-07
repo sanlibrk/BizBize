@@ -12,6 +12,14 @@ Bu eşleştirme kaynak koduna göre hazırlanmıştır. Son yanıtları App Stor
 | User Content → Other User Content | Görev, tarihli anı notu | App Functionality | Evet |
 | User Content → Customer Support | Bildirim açıklaması ve e-posta destek talepleri | App Functionality | Evet |
 
+## Formu doldururken
+
+Kaynak davranışına göre bu tablodaki veriler **Data Linked to You** ve **App Functionality** kapsamındadır; reklam takibi amacıyla kullanılmaz. E-posta, UID ve içerikler aynı hesap/eşleşmeyle ilişkilidir. İsteğe bağlı konum izni, konum toplamayı “toplanmıyor” olarak beyan etmek için gerekçe değildir. Kullanıcının destek için isteyerek yazdığı özel metinler ve güvenlik bildirimleri de fiili saklama/işletim biçimiyle değerlendirilir.
+
+Spark profilinin kendi kodunda fotoğraf/video, ses kaydı, ödeme, sağlık verisi, kişi rehberi veya Analytics/Crashlytics entegrasyonu yoktur. Depoda eski fotoğraflı kodun bulunması bu özelliklerin Spark sürümünde sunulduğu anlamına gelmez. Son SDK paketi ve sağlayıcıların fiili davranışı farklı veri topluyorsa form buna göre güncellenir.
+
+Bu belge App Store Connect formunun kaydedildiğini veya Apple tarafından kabul edildiğini doğrulamaz. Form kaydının tarihi, ilgili uygulama kaydı ve seçilen derleme yayın günlüğünde ayrıca kayıt altına alınır; özel hesap bilgileri GitHub'a konmaz.
+
 ## Ek değerlendirmeler
 
 - Kaynakta Analytics, reklam SDK'sı veya reklam amaçlı takip entegrasyonu yok. “Tracking” kavramını partnerle izinli konum paylaşımıyla karıştırmayın; Apple'ın tanımını esas alın.

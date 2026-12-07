@@ -16,3 +16,14 @@ The welcome screen also offers a local preview with sample people and locations.
 ## App Store Connect
 
 Provide verified, paired accounts and the reviewer contact details privately in App Store Connect. Use a separate disposable account for deletion. Keep Firebase Authentication and Firestore available throughout review.
+
+
+## Private preparation checklist
+
+- Account A and B must be email-verified and already paired. Confirm both passwords immediately before submission, leave location sharing off, and include harmless sample messages, a task and a dated note.
+- Prepare a separate disposable account for account deletion so deletion does not remove the main review access. Check that reviewer access stays valid for the whole review period.
+- Enter the first account in App Store Connect's sign-in fields and the second/disposable account details in its private Review Notes. Never commit email/password pairs, Auth tokens or service account keys to GitHub.
+- Enter the review contact's first/last name, phone and email in the private contact fields. The repository identifies the developer as Burak Şanlı and support as `sanlibrk13@gmail.com`; the required phone and service-side contact values remain to be confirmed.
+- Confirm that `sparkReports` can be reviewed by the responsible operator. The user confirmed daily manual checks and a 24-hour response target on 2026-12-07; the app does not send automatic report alerts. Keep operational evidence private.
+
+This file is prepared review copy. It does not confirm creation of review accounts, App Store Connect entry, a signed build upload or submission to App Review.
