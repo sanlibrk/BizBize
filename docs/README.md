@@ -2,6 +2,12 @@
 
 Bu dizin, aynı mobil ürünün Firebase ve kendi backend uygulamalarını karşılaştırmalı olarak sunar. **Aktif geliştirme hattı `main` üzerindeki Fastify/PostgreSQL uygulamasıdır.** Firebase kaynakları ayrı arşivde korunur.
 
+## Mobil Uygulama Geliştirme dersi
+
+- [Akademik teknik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](academic/BizBize_Akademik_Rapor.pdf)
+- [Sınıf sunumu (PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md)
+- [Spark iOS yayın günlüğü](SPARK_IOS_STATUS.md): App Review’a gönderilen iOS sürümü, yöntem ve kanıt sınırları.
+
 ## Çalışmayı değerlendirmek için
 
 | Belge | İçerik |

@@ -1,6 +1,6 @@
 # Biz Bize · iPhone Firebase Spark yayın günlüğü
 
-**7 Aralık 2026 · Yayın adayı; Apple’a henüz gönderilmedi**
+**7 Aralık 2026 · App Review’a gönderildi; onay ve yayın bekliyor**
 
 | Alan | Fotoğrafsız iPhone sürümü |
 | --- | --- |
@@ -17,6 +17,12 @@
 - Yerel testlerde Türkçe/İngilizce, takvim ve geçerli tarihler, davet biçimi ve yerel Firestore erişim kontrolleri doğrulandı. Boş takvim varsayılan olarak görünmez; kullanıcı tarih seçer.
 - Canlı Firebase duman testinde üç sentetik hesap e-posta ile doğrulandı. İki hesap davetle eşleştirildi, sohbet ve notu okuyabildi. Üçüncü hesap erişemedi; partner, not sahibinin içeriğini değiştiremedi. Konum izin verilmeden yazılamadı; kapatılınca son kayıt silindi ve önceki paylaşım oturumu tekrar yazamadı.
 - Canlı test hesabında şifre sıfırlama e-postası alındı, yeni şifreyle giriş yapıldı; silinen test hesabıyla sonraki giriş reddedildi. Geçici test hesapları ve kullanıcıya görünen test içeriği kaldırıldı.
-- Üç dilin metin anahtarları ve değişkenleri otomatik testten geçti. iOS JavaScript paketi yerel olarak üretildi. İmzalı uygulama, App Store gizlilik formu ve mağaza incelemesi bekliyor. [Güncel yayın kontrolü](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_CHECKLIST.md)
+- Üç dilin metin anahtarları ve değişkenleri otomatik testten geçti. iOS JavaScript paketi yerel olarak üretildi. İmzalı 0.1.0 (2) paketi yüklendi, App Privacy tamamlandı ve App Store Connect inceleme kuyruğuna aldı. [Güncel yayın kontrolü](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_CHECKLIST.md)
 
 [Kullanım ve kota yaklaşımı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/FIREBASE_SPARK.md) · [Firebase Spark fiyatlandırma kuralları](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
+
+## Apple gönderimi ve ders dosyaları
+
+- App Store sürümü **BizBize Hasbihal 0.1.0 (2)**, kaynak `104543f`. 7 Aralık 2026 tarihinde **Waiting for Review** görülerek gönderim doğrulandı. Onay ve mağazada yayın ayrı aşamalardır; yayın manuel olarak ayarlandı.
+- [iPhone 17 Pro simülatör çekimleri](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) üç dil için 1206 × 2622 boyutunda ayrı JPG üretti. Bunlar gerçek uygulama arayüzü ve sentetik önizleme verileridir; fiziksel iPhone kabul testi değildir.
+- [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) · [Akademik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [Sınıf sunumu](academic/BizBize_Sinif_Sunumu.pdf)

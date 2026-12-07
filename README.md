@@ -14,9 +14,21 @@ Firebase ve bağımsız PostgreSQL backend uygulamalarını karşılaştıran bi
 [![Doğrulama](https://github.com/sanlibrk/BizBize/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/sanlibrk/BizBize/actions/workflows/validate.yml)
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-527A72)](LICENSE)
 
-[Ücretsiz pilot kurulumu](docs/FREE_PILOT_DEPLOY.md) · [Güncel backend](docs/BACKEND_EDITION.md) · [Firebase sürümü](docs/FIREBASE_EDITION.md) · [Karşılaştırmalı rapor](docs/CASE_STUDY.md) · [Dokümantasyon](docs/README.md) · [Hızlı başlangıç](#hızlı-başlangıç)
+[Ders dosyaları](#ders-sunumu-ve-ios-yayın-dosyası) · [Ücretsiz pilot kurulumu](docs/FREE_PILOT_DEPLOY.md) · [Güncel backend](docs/BACKEND_EDITION.md) · [Firebase sürümü](docs/FIREBASE_EDITION.md) · [Karşılaştırmalı rapor](docs/CASE_STUDY.md) · [Dokümantasyon](docs/README.md) · [Hızlı başlangıç](#hızlı-başlangıç)
 
 </div>
+
+## Ders sunumu ve iOS yayın dosyası
+
+**BizBize Hasbihal** adıyla gönderilen iPhone sürümünün fikirden App Review’a uzanan süreci ayrı bir mühendislik vaka çalışması olarak belgelendi. Proje, kullanıcı ihtiyacını gereksinimlere; tasarım kararlarını kaynak koda; test sonuçlarını yeniden incelenebilir kanıtlara bağlar.
+
+| Belge | İçerik |
+| --- | --- |
+| [Akademik teknik rapor](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](docs/academic/BizBize_Akademik_Rapor.pdf) | Problem tanımı, sürüm evrimi, sistem mimarisi, gereksinim–kanıt eşleştirmesi, test sınırları ve yayın kronolojisi |
+| [Sınıf sunumu (PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) | Mimariyi, doğrulama yöntemini ve gerçek App Store başvurusunu sunmak için |
+| [Apple yayın günlüğü](docs/SPARK_IOS_STATUS.md) · [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) | İmzalı paket, üç yerelleştirme, inceleme gönderimi ve yayın durumunun kanıtları |
+
+**Sürüm kesiti:** `104543f` → imzalı iOS `0.1.0 (2)` → App Store Connect `Waiting for Review` (7 Aralık 2026). İncelemeye gönderim, Apple onayı veya mağazada yayına çıkma değildir. Bu başvuru ana dalın PostgreSQL paketi ya da Android paketi için değildir.
 
 ## Projenin odağı
 
@@ -26,7 +38,7 @@ Biz Bize, iki doğrulanmış kullanıcının davet koduyla eşleştiği özel bi
 
 Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yöntem, uygulama, doğrulama ve sınırlılıklar düzeninde hazırlanmıştır.
 
-## İki uygulama, bir ana geliştirme hattı
+## Kaynak hatları ve yayın profili
 
 | | Güncel uygulama | Firebase uygulaması |
 |---|---|---|
@@ -36,7 +48,7 @@ Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yön
 | Ayrıntılı inceleme | [Kendi backend sürümü](docs/BACKEND_EDITION.md) | [Firebase sürümü](docs/FIREBASE_EDITION.md) |
 | Kurulum | [Güncel kurulum](docs/BACKEND_SETUP.md) | [Arşivdeki Firebase kurulumu](https://github.com/sanlibrk/BizBize/blob/archive/firebase/docs/FIREBASE_SETUP.md) |
 
-İki sürüm aynı ürün alanını uygular; bütün teknik davranışları birebir aynı değildir. Firebase sürümünde belge dinleyicileri ve bulutta SafeSearch; güncel sürümde HTTP sorgulama, sunucuda görüntü decode etme ve üretimde insan incelemesi kullanılır. [Karşılaştırmalı rapor](docs/CASE_STUDY.md) bu tercihlerin etkilerini açıklar.
+Tablodaki iki kaynak çizgisi aynı ürün alanını uygular; fotoğrafsız Spark iOS profili aşağıda ayrı gösterilir. Teknik davranışları birebir aynı değildir. Firebase sürümünde belge dinleyicileri ve bulutta SafeSearch; güncel sürümde HTTP sorgulama, sunucuda görüntü decode etme ve üretimde insan incelemesi kullanılır. [Karşılaştırmalı rapor](docs/CASE_STUDY.md) bu tercihlerin etkilerini açıklar.
 
 **Önceki Firebase projesi silinmez.** Hesaplar ve içerikler iki backend arasında otomatik taşınmaz. Sürümleri ayrı çalışma klasörlerinde incelemek için [sürüm rehberini](docs/VERSIONS.md) kullanın.
 
@@ -51,7 +63,7 @@ Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yön
 
 ## iPhone için fotoğrafsız Firebase Spark sürümü
 
-[İOS yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) bu deponun PostgreSQL ana dalını ve tarihsel Firebase arşivini değiştirmez. İlk açılış **Sohbet**; sol sekme **Konum**, sağ sekme **Anılar**. Anılar, tıklanınca açılan takvimle seçilen güne göre süzülen fotoğrafsız kısa notlardır. Arayüzde Türkçe ve İngilizce seçilebilir. Konum paylaşımı her zaman kapalı başlar.
+[İOS yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) bu deponun PostgreSQL ana dalını ve tarihsel Firebase arşivini değiştirmez. Eşleşme tamamlandıktan sonra açılış **Sohbet**; sol sekme **Konum**, sağ sekme **Anılar**. Anılar, tıklanınca açılan takvimle seçilen güne göre süzülen fotoğrafsız kısa notlardır. Arayüzde Türkçe, İngilizce ve Almanca seçilebilir. Konum paylaşımı her zaman kapalı başlar.
 
 [Ücretsiz sürümün mimarisi, test kanıtı ve Apple yayın durumu](docs/SPARK_IOS_STATUS.md).
 
@@ -75,6 +87,8 @@ flowchart TB
     Product["Biz Bize · Expo / React Native istemcisi"]
     Product --> Current["Aktif uygulama · HTTP API"]
     Product -. "Tarihsel uygulama" .-> Firebase["Firebase SDK + callable Functions"]
+    Product -. "iOS 0.1.0 (2)" .-> Spark["Firebase Spark: Authentication + Firestore"]
+    Spark --> Data["Davet işlemleri, çift içi erişim, tarihli anılar"]
     Current --> Fastify["Fastify · kimlik ve iş kuralları"]
     Fastify --> Postgres[("PostgreSQL · ilişkiler, içerik ve posta kuyruğu")]
     Fastify --> Mail["SMTP · yerelde Mailpit"]
@@ -83,7 +97,7 @@ flowchart TB
     Firebase --> Storage["Storage + bulutta Vision SafeSearch"]
 ```
 
-Diyagram iki ayrı kaynak sürümünü karşılaştırır; güncel uygulama aynı anda iki backend’e yazmaz. Ortak istemci temeli Expo SDK 58, React Native, React ve TypeScript’tir. Native harita ve izinli konum akışlarıyla birlikte web önizlemesi için Leaflet kullanılır.
+Diyagram iki temel backend yaklaşımını ve Firebase’in ayrı Spark iOS yayın profilini gösterir; bir istemci aynı anda bu arka uçlara yazmaz. Ortak istemci temeli Expo SDK 58, React Native, React ve TypeScript’tir. Native harita ve izinli konum akışlarıyla birlikte web önizlemesi için Leaflet kullanılır.
 
 | Kaynak | Sorumluluk |
 |---|---|
@@ -135,7 +149,7 @@ Güncel sürüm ortak veriyi varsayılan Docker profilinde ön planda yaklaşık
 
 Kişisel, ücretsiz ve reklamsız ilk sürüm için [Vercel Hobby + Neon Free pilot rehberi](docs/FREE_PILOT_DEPLOY.md) ve ayrı sunucusuz giriş dosyası eklendi. Bu bir canlı dağıtım veya sınırsız ücretsiz hizmet beyanı değildir.
 
-**Yerel geliştirme ve otomatik kontroller mevcut; canlı bulut dağıtımı ve App Store yayını doğrulanmış değildir.** Üretimde HTTPS, gerçek e-posta sağlayıcısı, yedekleme/geri yükleme, izleme ve insan moderasyonu yapılandırılmalıdır. Barındırma hizmetinin uygun HTTPS adresi kullanılabilir; bağımsız alan adı satın almak her pilot kurulum için zorunlu değildir. Ücretsiz kotalar ve öğrenci kredileri kalıcı ücretsiz hizmet garantisi vermez.
+**Bu bölüm ana daldaki PostgreSQL sürümünü anlatır:** yerel geliştirme ve otomatik kontroller vardır, canlı dağıtımı doğrulanmış değildir. Ayrı Firebase Spark iOS sürümü Apple incelemesine gönderildi; henüz mağazada yayınlanmadı. Üretimde HTTPS, gerçek e-posta sağlayıcısı, yedekleme/geri yükleme, izleme ve insan moderasyonu yapılandırılmalıdır. Barındırma hizmetinin uygun HTTPS adresi kullanılabilir; bağımsız alan adı satın almak her pilot kurulum için zorunlu değildir. Ücretsiz kotalar ve öğrenci kredileri kalıcı ücretsiz hizmet garantisi vermez.
 
 [Güvenlik modeli](docs/SECURITY.md) · [Bağımlılık taraması](docs/DEPENDENCY_AUDIT.md) · [Moderasyon](docs/MODERATION.md) · [Yayın kontrol listesi](docs/RELEASE_CHECKLIST.md)
 
