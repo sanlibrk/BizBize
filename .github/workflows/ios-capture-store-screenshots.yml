@@ -34,9 +34,9 @@ jobs:
       - name: Capture screenshots of the native app in local preview
         run: |
           set -euo pipefail
-          brew install mobile-dev-inc/tap/maestro
+          HOMEBREW_NO_AUTO_UPDATE=1 brew install mobile-dev-inc/tap/maestro
           xcrun simctl bootstatus "$BIZBIZE_SIM" -b
-          xcrun simctl status_bar "$BIZBIZE_SIM" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl status_bar "$BIZBIZE_SIM" override --time "9:41" || true
           app=$(find "$RUNNER_TEMP/bizbize-build/Build/Products" -maxdepth 3 -name 'BizBize.app' -print -quit)
           test -n "$app"
           xcrun simctl install "$BIZBIZE_SIM" "$app"
@@ -74,6 +74,7 @@ jobs:
             sips -g pixelWidth -g pixelHeight "${f%.png}.jpg"
           done
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: bizbize-ios-native-screenshots
           path: screenshots/**/*.jpg
