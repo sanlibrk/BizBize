@@ -7,18 +7,25 @@ permissions:
 jobs:
   capture:
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 65
     env:
       EXPO_NO_TELEMETRY: '1'
       EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
       EXPO_PUBLIC_FIREBASE_USE_EMULATORS: '0'
-      MAESTRO_NO_ANALYTICS: '1'
+      MAESTRO_CLI_NO_ANALYTICS: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      - name: Start iPhone Simulator boot
+        run: |
+          set -euo pipefail
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/bizbize-simulators.json"
+          sim=$(node -e 'let d=require(process.argv[1]).devices;let rows=Object.values(d).flat();let x=rows.find(o=>o.isAvailable&&o.name==="iPhone 17 Pro")||rows.find(o=>o.isAvailable&&o.name==="iPhone 17");if(!x)process.exit(1);process.stdout.write(x.udid)' "$RUNNER_TEMP/bizbize-simulators.json")
+          echo "BIZBIZE_SIM=$sim" >> "$GITHUB_ENV"
+          xcrun simctl boot "$sim"
       - name: Build iPhone Simulator app
         run: |
           set -euo pipefail
@@ -27,10 +34,6 @@ jobs:
           (cd ios && pod install)
           workspace=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
           xcodebuild -workspace "$workspace" -scheme BizBize -sdk iphonesimulator -configuration Release -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/bizbize-build" CODE_SIGNING_ALLOWED=NO -quiet build
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/bizbize-simulators.json"
-          sim=$(node -e 'let d=require(process.argv[1]).devices;let rows=Object.values(d).flat();let x=rows.find(o=>o.isAvailable&&o.name==="iPhone 17 Pro")||rows.find(o=>o.isAvailable&&o.name==="iPhone 17");if(!x)process.exit(1);process.stdout.write(x.udid)' "$RUNNER_TEMP/bizbize-simulators.json")
-          echo "BIZBIZE_SIM=$sim" >> "$GITHUB_ENV"
-          xcrun simctl boot "$sim"
       - name: Capture screenshots of the native app in local preview
         run: |
           set -euo pipefail
@@ -67,11 +70,12 @@ jobs:
           - waitForAnimationToEnd
           - takeScreenshot: "$GITHUB_WORKSPACE/screenshots/$locale/chat"
           EOF
+            echo "Capturing $locale via native simulator"
             maestro --device "$BIZBIZE_SIM" test "$RUNNER_TEMP/bizbize-shot.yaml"
-          done
-          for f in screenshots/*/*.png; do
-            sips -s format jpeg -s formatOptions 95 "$f" --out "${f%.png}.jpg" >/dev/null
-            sips -g pixelWidth -g pixelHeight "${f%.png}.jpg"
+            f="screenshots/$locale/chat.png"
+            test -s "$f"
+            sips -s format jpeg -s formatOptions 95 "$f" --out "screenshots/$locale/chat.jpg" >/dev/null
+            sips -g pixelWidth -g pixelHeight "screenshots/$locale/chat.jpg"
           done
       - uses: actions/upload-artifact@v4
         if: always()
