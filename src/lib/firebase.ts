@@ -61,7 +61,7 @@ function initialize() {
     const host = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || '127.0.0.1';
     if (!['127.0.0.1', 'localhost', '10.0.2.2'].includes(host)) throw new Error('Emülatör bağlantısı yalnızca yerel adreslerle kullanılabilir.');
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
-    connectFirestoreEmulator(firestore, host, 8085);
+    connectFirestoreEmulator(firestore, host, isSparkNotes ? 8185 : 8085);
     if (storage) connectStorageEmulator(storage, host, 9199);
     if (functions) connectFunctionsEmulator(functions, host, 5001);
   }

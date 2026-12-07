@@ -23,7 +23,9 @@ Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe,
 
 ## Hesap ve dağıtım doğrulaması
 
-- [ ] Gerçek Spark üretim ortamı ve EAS projesi bağlandı. Apple uygulama kimliği ve imzalama yetkisi doğrulandı.
+- [x] Expo oturumu `sanli_brk` olarak doğrulandı; mevcut `@sanli_brk/biz-bize` EAS projesine erişildi. Proje kimliği `50c9cb19-c56a-4ab0-904f-1f1ffd0a9ab4` yerel yapılandırmaya bağlandı. Sonrasında `project:info`, lint, TypeScript ve release testleri geçti.
+- [ ] Spark üretim ayarları doğrulandı ve EAS production ortamına tanımlandı. Canlı sorguda proje/hesap production değişkenleri boş döndü; Firebase hedefi henüz doğrulanmadı.
+- [ ] Gerçek kayıtlı Apple bundle ID, Team/uygulama kaydı ve imzalama yetkisi doğrulandı. Kullanıcı Apple Bundle ID'nin henüz kayıtlı olmadığını doğruladı. Kaynak varsayılanı hâlâ `com.example.bizbize`; EAS projesindeki iOS imza kaydı sorgusu boş döndü.
 - [x] İçerik ve destek sorumlusu, adresi ve günlük kontrol/24 saat yanıt hedefi kullanıcı tarafından doğrulandı.
 - [ ] Yetkili operatörün canlı `sparkReports` erişimi ve kontrollü bildirimin incelenmesi doğrulandı; kayıt saklama süreci kararlaştırıldı.
 - [ ] İmzalı iOS paketinin gizlilik manifesti, SDK bildirimleri ve izin yerelleştirmeleri incelendi.
@@ -31,9 +33,13 @@ Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe,
 - [ ] İnceleme hesapları ve inceleme iletişim bilgileri özel alanlara girildi.
 - [ ] Paket App Store Connect’e yüklendi ve App Review’a gönderildi.
 
-İmzalı derleme, nihai IPA manifest denetimi, Apple'a yükleme ve App Review gönderimi için bu dosyada doğrulanmış sonuç bulunmuyor. Erişim/proje kimlikleri kesinleşmeden kaynak taslaklarını bu adımların tamamlanması olarak değerlendirmeyin. Özel hesaplar ve parolalar GitHub'a yazılmaz.
+EAS projesinin tüm derleme geçmişi ve iOS gönderim geçmişi canlı sorguda boş döndü. Bu oturumda imzalı derleme, nihai IPA manifest denetimi, Apple'a yükleme veya App Review gönderimi yapılmadı. Apple oturumu tarayıcı ortam hatası nedeniyle incelenemedi. Erişim/proje kimlikleri kesinleşmeden kaynak taslaklarını bu adımların tamamlanması olarak değerlendirmeyin. Özel hesaplar ve parolalar GitHub'a yazılmaz.
 
-[App Store gönderim paketi](APP_STORE_SUBMISSION.md) · [Mağaza metinleri](APP_STORE_METADATA.md) · [App Privacy](APP_PRIVACY.md)
+[Güncel erişim/yayın kaydı](RELEASE_PROGRESS_2026-12-07.md) · [App Store gönderim paketi](APP_STORE_SUBMISSION.md) · [Mağaza metinleri](APP_STORE_METADATA.md) · [App Privacy](APP_PRIVACY.md)
+
+## GitHub'da doğrulanmış hazırlık
+
+`980293afd142c366255da5b65424029aed907477` için [GitHub Actions çalışması `47739502889`](https://github.com/sanlibrk/BizBize/actions/runs/47739502889) başarıyla tamamlandı; `application` ve `firebase` işleri geçti. Bu CI sonuçları sonraki yerel EAS owner/proje bağlantısı değişikliğini kapsamaz. Yerel bağlantı sonrasında `project:info`, lint, TypeScript ve release testleri ayrıca geçti. `ios:check` EAS kimliği/Expo oturumunu hazır buldu; Firebase, Spark ürün seçimi, canlı mod ve gerçek bundle ID hâlâ eksik. Canlı üretim/imzalama erişimi doğrulanmadı.
 
 ## Komut sırası
 

@@ -2,6 +2,12 @@
   "expo": {
     "name": "Biz Bize",
     "slug": "biz-bize",
+    "owner": "sanli_brk",
+    "extra": {
+      "eas": {
+        "projectId": "50c9cb19-c56a-4ab0-904f-1f1ffd0a9ab4"
+      }
+    },
     "version": "0.1.0",
     "scheme": "bizbize",
     "orientation": "portrait",
