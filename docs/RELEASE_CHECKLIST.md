@@ -24,8 +24,10 @@ Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe,
 ## Hesap ve dağıtım doğrulaması
 
 - [x] Expo oturumu `sanli_brk` olarak doğrulandı; mevcut `@sanli_brk/biz-bize` EAS projesine erişildi. Proje kimliği `50c9cb19-c56a-4ab0-904f-1f1ffd0a9ab4` yerel yapılandırmaya bağlandı. Sonrasında `project:info`, lint, TypeScript ve release testleri geçti.
-- [ ] Spark üretim ayarları doğrulandı ve EAS production ortamına tanımlandı. Canlı sorguda proje/hesap production değişkenleri boş döndü; Firebase hedefi henüz doğrulanmadı.
-- [ ] Gerçek kayıtlı Apple bundle ID, Team/uygulama kaydı ve imzalama yetkisi doğrulandı. Kullanıcı Apple Bundle ID'nin henüz kayıtlı olmadığını doğruladı. Kaynak varsayılanı hâlâ `com.example.bizbize`; EAS projesindeki iOS imza kaydı sorgusu boş döndü.
+- [x] Kullanıcının `biz-bize-65c02` Firebase istemci yapılandırması EAS proje production ortamına alındı: dört Firebase alanı, Spark ürün seçimi ve emülatörün kapalı olması. Canlı sorguda altı kaydın yerel ayarlarla eşleştiği doğrulandı; değerler Git'e yazılmadı.
+- [x] Gerçek Firebase Auth projesinde geçici hesap oluşturma, oturum açma ve hesabı silme, Node proxy desteğiyle geçti.
+- [ ] Spark planı, hedef projenin yönetici erişimi, dağıtılmış Spark kuralları/indeksleri ve doğrulanmış iki hesaplı akışlar doğrulandı. Anonim Firestore listeleme isteğinin 403 ile reddi bu kontrollerin yerine geçmez.
+- [ ] Gerçek kayıtlı Apple bundle ID, Team/uygulama kaydı ve imzalama yetkisi doğrulandı. Kullanıcı Apple Bundle ID'nin henüz kayıtlı olmadığını doğruladı. Kaynakta aday `com.sanlibrk.bizbize` seçildi; Apple kaydı/kullanılabilirliği doğrulanmadı. EAS projesindeki iOS imza kaydı sorgusu boş döndü. Native dosyalar yeniden üretildi; yeni kimlikle native yapılandırma, lint, TypeScript, 7 release testi ve tüm alanları hazır bulan `ios:check` geçti. Bu yerel kontroller Apple kaydı veya imzasının doğrulaması değildir.
 - [x] İçerik ve destek sorumlusu, adresi ve günlük kontrol/24 saat yanıt hedefi kullanıcı tarafından doğrulandı.
 - [ ] Yetkili operatörün canlı `sparkReports` erişimi ve kontrollü bildirimin incelenmesi doğrulandı; kayıt saklama süreci kararlaştırıldı.
 - [ ] İmzalı iOS paketinin gizlilik manifesti, SDK bildirimleri ve izin yerelleştirmeleri incelendi.
@@ -33,13 +35,13 @@ Expo iOS prebuild, uygulamanın `PrivacyInfo.xcprivacy` dosyasını ve Türkçe,
 - [ ] İnceleme hesapları ve inceleme iletişim bilgileri özel alanlara girildi.
 - [ ] Paket App Store Connect’e yüklendi ve App Review’a gönderildi.
 
-EAS projesinin tüm derleme geçmişi ve iOS gönderim geçmişi canlı sorguda boş döndü. Bu oturumda imzalı derleme, nihai IPA manifest denetimi, Apple'a yükleme veya App Review gönderimi yapılmadı. Apple oturumu tarayıcı ortam hatası nedeniyle incelenemedi. Erişim/proje kimlikleri kesinleşmeden kaynak taslaklarını bu adımların tamamlanması olarak değerlendirmeyin. Özel hesaplar ve parolalar GitHub'a yazılmaz.
+EAS projesinin tüm derleme geçmişi ve iOS gönderim geçmişi canlı sorguda boş döndü. Bu oturumda imzalı derleme, nihai IPA manifest denetimi, Apple'a yükleme veya App Review gönderimi yapılmadı. Apple oturumu tarayıcı ortam hatası nedeniyle incelenemedi. Kullanıcının Google CLI girişi ve ardından EAS production imzalama için kontrolü devralacağı masaüstü terminali hazırlandı; bu devir henüz giriş/imza başarısı değildir. Erişim/proje kimlikleri kesinleşmeden kaynak taslaklarını bu adımların tamamlanması olarak değerlendirmeyin. Özel hesaplar ve parolalar GitHub'a yazılmaz.
 
 [Güncel erişim/yayın kaydı](RELEASE_PROGRESS_2026-12-07.md) · [App Store gönderim paketi](APP_STORE_SUBMISSION.md) · [Mağaza metinleri](APP_STORE_METADATA.md) · [App Privacy](APP_PRIVACY.md)
 
 ## GitHub'da doğrulanmış hazırlık
 
-`980293afd142c366255da5b65424029aed907477` için [GitHub Actions çalışması `47739502889`](https://github.com/sanlibrk/BizBize/actions/runs/47739502889) başarıyla tamamlandı; `application` ve `firebase` işleri geçti. Bu CI sonuçları sonraki yerel EAS owner/proje bağlantısı değişikliğini kapsamaz. Yerel bağlantı sonrasında `project:info`, lint, TypeScript ve release testleri ayrıca geçti. `ios:check` EAS kimliği/Expo oturumunu hazır buldu; Firebase, Spark ürün seçimi, canlı mod ve gerçek bundle ID hâlâ eksik. Canlı üretim/imzalama erişimi doğrulanmadı.
+`980293afd142c366255da5b65424029aed907477` için [GitHub Actions çalışması `47739502889`](https://github.com/sanlibrk/BizBize/actions/runs/47739502889) başarıyla tamamlandı; `application` ve `firebase` işleri geçti. Bu CI sonuçları sonraki yerel EAS owner/proje bağlantısı değişikliğini kapsamaz. Yerel bağlantı sonrasında `project:info`, lint, TypeScript ve release testleri ayrıca geçti. EAS bağlantısı aşamasındaki `ios:check` kimlik/oturumu hazır buldu. Sonrasında production istemci alanları tanımlandı ve canlı Auth temel testi geçti; Spark yönetici/plan/kural doğrulaması ve Apple imzalama hâlâ bekliyor. Yeni aday bundle ID ile prebuild, native yapılandırma, lint, TypeScript, 7 release testi ve `ios:check` ayrıca geçti; manuel Apple/plan/dağıtılmış kural doğrulaması henüz yapılmadı.
 
 ## Komut sırası
 
