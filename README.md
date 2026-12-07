@@ -30,7 +30,11 @@ Biz Bize, iki kişinin tek kullanımlık davet koduyla eşleştiği özel bir al
 
 ## Güncel teknik durum
 
-Bu dal iPhone için seçilen yayın adayıdır. Firebase Authentication ve Firestore ücretsiz Spark planında çalışır. Fotoğraf yükleme kullanılmaz. Canlı Firebase doğrulamasının kapsamı yayın günlüğünde yer alır. [Yayın günlüğü](https://github.com/sanlibrk/BizBize/blob/main/docs/SPARK_IOS_STATUS.md)
+Bu dal iPhone için seçilen yayın adayıdır. Firebase Authentication ve Firestore ücretsiz Spark planında çalışır. Fotoğraf yükleme kullanılmaz. Canlı Firebase doğrulamasının kapsamı yayın günlüğünde yer alır. [Yayın günlüğü](docs/RELEASE_PROGRESS_2026-12-07.md)
+
+**App Store kaydı:** BizBize Hasbihal `0.1.0 (2)`, kaynak `104543f`, 7 Aralık 2026’da incelemeye gönderildi. Bu durum mağaza yayını anlamına gelmez.
+
+[Ders raporu, PDF ve sunum](https://github.com/sanlibrk/BizBize/tree/main/docs/academic) · [Kanıt ve sınırlılıklar](docs/RELEASE_PROGRESS_2026-12-07.md)
 
 ## Hızlı başlangıç
 
