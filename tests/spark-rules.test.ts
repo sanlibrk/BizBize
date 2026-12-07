@@ -1,0 +1,73 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch } from 'firebase/firestore';
+
+test('Spark verified pair: four accounts, private notes and location controls', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 90000,
+}, async () => {
+  const env = await initializeTestEnvironment({ projectId: 'demo-biz-spark',
+    firestore: { rules: await readFile('firebase/firestore.spark.rules', 'utf8') } });
+  try {
+    const dbA = env.authenticatedContext('alice', { email_verified: true }).firestore();
+    const dbB = env.authenticatedContext('bob', { email_verified: true }).firestore();
+    const dbC = env.authenticatedContext('charlie', { email_verified: true }).firestore();
+    const dbUnverified = env.authenticatedContext('unverified', { email_verified: false }).firestore();
+    const old = '123456ABCDEF', pid = 'ABCDEF123456';
+    const p = (db: typeof dbA, pair = pid) => doc(db, 'sparkPairs', pair);
+    async function inviteAsAlice(pair: string, previous?: string) {
+      const batch = writeBatch(dbA);
+      if (previous) batch.update(p(dbA, previous), { status: 'closed' });
+      batch.set(p(dbA, pair), { members:['alice'], status:'pending', created_at:serverTimestamp(), expires_at:Timestamp.fromMillis(Date.now() + 3600000) });
+      batch.set(doc(dbA,'sparkUsers','alice'), { pair_id:pair });
+      await assertSucceeds(batch.commit());
+    }
+    await inviteAsAlice(old);
+    await inviteAsAlice(pid, old);
+    await assertFails(getDocs(collection(dbC, 'sparkPairs')));
+    await assertFails(getDoc(p(dbC, old)));
+    await assertFails(getDoc(p(dbUnverified)));
+    await assertSucceeds(getDoc(p(dbB)));
+    const join = writeBatch(dbB);
+    join.update(p(dbB), { members:['alice','bob'], status:'active' });
+    join.set(doc(dbB,'sparkUsers','bob'), { pair_id:pid });
+    await assertSucceeds(join.commit());
+    await assertFails(getDoc(p(dbC)));
+    await assertFails(setDoc(doc(dbC,'sparkUsers','charlie'), { pair_id:pid }));
+    const location = doc(p(dbA),'locations','alice'), consent = doc(p(dbA),'consents','alice');
+    const version = '12345678-1234-1234-1234-123456789012';
+    const timestamp = '2026-12-07T01:25:40.000Z';
+    const fix = { user_id:'alice', couple_id:pid, latitude:41.2, longitude:29.01, accuracy:15, captured_at:timestamp, updated_at:timestamp, sharing:true, version };
+    await assertFails(setDoc(location,fix));
+    await assertSucceeds(setDoc(consent, { enabled:true, version }));
+    await assertSucceeds(setDoc(location,fix));
+    await assertSucceeds(getDoc(doc(p(dbB),'locations','alice')));
+    await assertFails(getDoc(doc(p(dbC),'locations','alice')));
+    await assertFails(setDoc(consent, { enabled:false, version }));
+    const revoke = writeBatch(dbA); revoke.set(consent,{enabled:false,version}); revoke.delete(location);
+    await assertSucceeds(revoke.commit());
+    assert.equal((await getDoc(doc(p(dbB),'locations','alice'))).exists(),false);
+    await assertFails(setDoc(location,fix));
+
+    const noteFor = (db: typeof dbA) => doc(p(db),'notes', 'sample');
+    const note = { id:'sample', author_id:'alice', day:'2026-12-07', body:'A private synthetic note.', created_at:timestamp, updated_at:timestamp };
+    await assertFails(setDoc(noteFor(dbC),note));
+    await assertSucceeds(setDoc(noteFor(dbA),note));
+    assert.equal((await assertSucceeds(getDoc(noteFor(dbB)))).data()?.body, note.body);
+    await assertFails(setDoc(noteFor(dbB), { ...note, body:'not mine' }));
+    await assertFails(deleteDoc(noteFor(dbB)));
+    await assertFails(getDoc(noteFor(dbC)));
+    const report = doc(dbB,'sparkReports','synthetic');
+    const request = { reporter_id:'bob', pair_id:pid, kind:'memory', content_id:'sample', reason:'other', details:'synthetic', created_at:serverTimestamp() };
+    await assertFails(setDoc(report, {...request,reported_content:'fabricated'}));
+    await assertSucceeds(setDoc(report, {...request,reported_content:note.body}));
+    await assertFails(getDoc(report));
+    const block = writeBatch(dbB);
+    block.update(p(dbB), { status:'closed' });
+    block.set(doc(dbB,'sparkBlocks','bob','accounts','alice'), { created_at:serverTimestamp(), pair_id:pid });
+    await assertSucceeds(block.commit());
+    await assertFails(getDoc(noteFor(dbB)));
+    await assertSucceeds(deleteDoc(noteFor(dbA)));
+  } finally { await env.cleanup(); }
+});

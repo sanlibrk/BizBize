@@ -2,7 +2,6 @@
   "ios": {
     "CFBundleDisplayName": "Biz Bize",
     "NSLocationWhenInUseUsageDescription": "If you allow it, you can share your location with your partner or add a place to a memory.",
-    "NSLocationAlwaysAndWhenInUseUsageDescription": "If you enable background sharing, only your partner can see your last location even when the app is not open. You can stop sharing at any time.",
-    "NSPhotoLibraryUsageDescription": "We use the photo you select to add it to a memory shared only with your partner."
+    "NSLocationAlwaysAndWhenInUseUsageDescription": "If you enable background sharing, only your partner can see your last location even when the app is not open. You can stop sharing at any time."
   }
 }

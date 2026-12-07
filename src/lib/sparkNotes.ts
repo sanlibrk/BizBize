@@ -1,0 +1,247 @@
+import { deleteUser } from 'firebase/auth';
+import {
+  collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
+  orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
+  type DocumentData,
+} from 'firebase/firestore';
+import * as Crypto from 'expo-crypto';
+import { services } from './firebase';
+import { normalizeInviteCode, isValidInviteCode } from './invites';
+import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '../types';
+import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
+
+const db = () => services().firestore;
+const pairRef = (pid: string) => doc(db(), 'sparkPairs', pid);
+const userRef = (uid: string) => doc(db(), 'sparkUsers', uid);
+type Pair = { members: string[]; status: 'pending' | 'active' | 'closed'; expires_at: Timestamp };
+const now = () => new Date().toISOString();
+const uidOf = () => {
+  const user = services().auth.currentUser;
+  if (!user) throw new Error('Önce giriş yap.');
+  if (!user.emailVerified) throw new Error('Önce e-posta adresini doğrula.');
+  return user.uid;
+};
+async function myPair(uid = uidOf()) {
+  const pid = (await getDocFromServer(userRef(uid))).data()?.pair_id;
+  if (!pid) return null;
+  const ref = pairRef(pid);
+  const snap = await getDocFromServer(ref);
+  return snap.exists() ? { pid: pid as string, ref, pair: snap.data() as Pair } : null;
+}
+async function activePair() {
+  const state = await myPair();
+  if (!state || state.pair.status !== 'active') throw new Error('Önce partnerinle eşleş.');
+  return state;
+}
+
+const quotaMessage = 'Ücretsiz Firebase kotası doldu. Yeni kayıt gönderilmedi. Bir süre sonra tekrar dene.';
+let pausedUntil = 0;
+export function friendlySparkError(error: unknown) {
+  const code = (error as { code?: string } | null)?.code?.split('/').at(-1);
+  if (code === 'resource-exhausted') {
+    pausedUntil = Date.now() + 120000;
+    return new Error(quotaMessage, { cause: error });
+  }
+  return error;
+}
+async function sparkWrite<T>(fn: () => Promise<T>, essential = false): Promise<T> {
+  if (!essential && Date.now() < pausedUntil) throw new Error(quotaMessage);
+  try { return await fn(); } catch (error) { throw friendlySparkError(error); }
+}
+
+function shape(pid: string, pair: DocumentData): SharedData {
+  return { ...EMPTY_DATA, members: (pair.members as string[]).map((uid, i) => ({ user_id: uid, couple_id: pid, slot: i + 1 })) };
+}
+export async function loadSparkShared(uid: string): Promise<SharedData> {
+  const room = await myPair(uid);
+  if (!room || room.pair.status === 'closed') return { ...EMPTY_DATA };
+  const parts = shape(room.pid, room.pair);
+  if (room.pair.status === 'pending') return parts;
+  const [messages, locations] = await Promise.all([
+    getDocsFromServer(query(collection(room.ref, 'messages'), orderBy('created_at', 'desc'), limit(120))),
+    getDocsFromServer(collection(room.ref, 'locations')),
+  ]);
+  return { ...parts, messages: messages.docs.map(d => d.data() as Message).reverse(),
+    locations: locations.docs.map(d => d.data() as LiveLocation) };
+}
+export function watchSparkShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void) {
+  let pid: string | null | undefined, pairStop: (() => void) | undefined;
+  let sharedStops: (() => void)[] = [], state: SharedData = { ...EMPTY_DATA }, open = false, generation = 0;
+  const failed = (e: unknown) => {
+    const friendly = friendlySparkError(e);
+    onStatus(friendly instanceof Error && friendly.message === quotaMessage ? quotaMessage : 'Firebase bağlantısı yok · son veriler');
+  };
+  const update = (part: Partial<SharedData>) => { state = { ...state, ...part }; onData(state); };
+  const resetFeeds = () => { generation++; open = false; sharedStops.forEach(stop => stop()); sharedStops = []; };
+  const clear = () => { pairStop?.(); pairStop = undefined; resetFeeds(); update(EMPTY_DATA); };
+  const userStop = onSnapshot(userRef(uid), { includeMetadataChanges: true }, user => {
+    onStatus(user.metadata.fromCache ? 'Firebase · bağlantı kontrol ediliyor' : 'Firebase ile eşitlendi');
+    const next = user.data()?.pair_id ?? null;
+    if (next === pid) return;
+    clear(); pid = next;
+    if (!next) return;
+    const ref = pairRef(next);
+    pairStop = onSnapshot(ref, snap => {
+      if (pid !== next) return;
+      const room = snap.data() as Pair | undefined;
+      if (!room || room.status === 'closed') { resetFeeds(); update(EMPTY_DATA); return; }
+      update({ members: shape(next, room).members });
+      if (room.status !== 'active' || open) return;
+      open = true; const version = generation;
+      sharedStops = [
+        onSnapshot(query(collection(ref, 'messages'), orderBy('created_at', 'desc'), limit(120)), data => {
+          if (version === generation) update({ messages: data.docs.map(d => d.data() as Message).reverse() });
+        }, failed),
+        onSnapshot(collection(ref, 'locations'), data => {
+          if (version === generation) update({ locations: data.docs.map(d => d.data() as LiveLocation) });
+        }, failed),
+      ];
+    }, failed);
+  }, failed);
+  return () => { userStop(); pid = null; clear(); };
+}
+
+async function closePair(block = false) {
+  const uid = uidOf(), state = await myPair(uid);
+  if (!state || state.pair.status === 'closed') return;
+  const partner = state.pair.members.find(id => id !== uid);
+  if (block && !partner) throw new Error('Önce partnerinle eşleş.');
+  const batch = writeBatch(db());
+  batch.update(state.ref, { status: 'closed' });
+  batch.delete(doc(state.ref, 'locations', uid));
+  batch.delete(doc(state.ref, 'consents', uid));
+  if (block) batch.set(doc(db(), 'sparkBlocks', uid, 'accounts', partner!), { pair_id: state.pid, created_at: serverTimestamp() });
+  await batch.commit();
+}
+
+async function eraseAuthored(room: NonNullable<Awaited<ReturnType<typeof myPair>>>, uid: string) {
+  for (const name of ['notes', 'messages'] as const) {
+    for (;;) {
+      const snap = await getDocsFromServer(query(collection(room.ref, name), where('author_id','==',uid), limit(100)));
+      if (snap.empty) break;
+      const batch = writeBatch(db()); snap.docs.forEach(row => batch.delete(row.ref)); await batch.commit();
+      if (snap.size < 100) break;
+    }
+  }
+  const batch = writeBatch(db());
+  batch.delete(doc(room.ref, 'locations', uid));
+  batch.delete(doc(room.ref, 'consents', uid));
+  await batch.commit();
+}
+
+export async function sparkCall(name: string, args: Record<string, unknown>): Promise<unknown> {
+  return sparkWrite(async () => {
+    const uid = uidOf();
+    switch (name) {
+      case 'createInvite': {
+        const previous = await myPair(uid);
+        if (previous?.pair.status === 'active') throw new Error('Zaten eşleştin.');
+        if (previous?.pair.status === 'closed') await eraseAuthored(previous, uid);
+        const bytes = await Crypto.getRandomBytesAsync(6);
+        const code = Array.from(bytes, a => a.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const expires = Date.now() + 24 * 60 * 60 * 1000 - 15000;
+        const batch = writeBatch(db());
+        if (previous?.pair.status === 'pending') batch.update(previous.ref, { status: 'closed' });
+        batch.set(pairRef(code), { members:[uid], status:'pending', created_at: serverTimestamp(), expires_at: Timestamp.fromMillis(expires) });
+        batch.set(userRef(uid), { pair_id: code });
+        await batch.commit();
+        return { code, expires_at: new Date(expires).toISOString() };
+      }
+      case 'joinPair': {
+        const code = normalizeInviteCode(String(args.code ?? ''));
+        if (!isValidInviteCode(code)) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');
+        const previous = await myPair(uid);
+        if (previous?.pair.status === 'closed') await eraseAuthored(previous, uid);
+        if (previous?.pair.status === 'active' || previous?.pair.status === 'pending') throw new Error('Önce mevcut eşleşmeni veya davetini bitir.');
+        try {
+          return await runTransaction(db(), async tx => {
+            const ref = pairRef(code); const invite = (await tx.get(ref)).data() as Pair | undefined;
+            if (!invite || invite.status !== 'pending' || invite.expires_at.toMillis() <= Date.now()) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');
+            if (invite.members.includes(uid)) throw new Error('Kendi kodunla eşleşemezsin.');
+            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(userRef(uid), { pair_id:code });
+            return { couple_id: code };
+          });
+        } catch (error) {
+          if ((error as { code?: string }).code === 'permission-denied') throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');
+          throw error;
+        }
+      }
+      case 'disconnectPair': return closePair();
+      case 'blockPartner': return closePair(true);
+      case 'deleteAccount': {
+        const account = services().auth.currentUser!;
+        const token = await account.getIdTokenResult();
+        if (Date.now() - Date.parse(token.authTime) > 4 * 60 * 1000) throw new Error('Hesabını güvenle silmek için tekrar giriş yap ve hemen yeniden dene.');
+        await closePair();
+        const previous = await myPair(uid);
+        if (previous) await eraseAuthored(previous, uid);
+        await deleteDoc(userRef(uid));
+        await deleteUser(account);
+        return {};
+      }
+      case 'setLocationSharing': {
+        const room = await myPair(uid), enabled = args.enabled === true;
+        const version = Crypto.randomUUID();
+        if (!room || room.pair.status !== 'active') {
+          if (!enabled) return { version };
+          throw new Error('Önce partnerinle eşleş.');
+        }
+        const batch = writeBatch(db());
+        batch.set(doc(room.ref,'consents',uid), { enabled, version });
+        if (!enabled) batch.delete(doc(room.ref, 'locations', uid));
+        await batch.commit();
+        return { version };
+      }
+      case 'publishLocation': {
+        const room = await activePair();
+        if (args.couple_id !== room.pid) throw new Error('Eşleşme sona erdi.');
+        await setDoc(doc(room.ref, 'locations', uid), { user_id:uid, couple_id:room.pid,
+          latitude:args.latitude, longitude:args.longitude, accuracy:args.accuracy ?? null, captured_at:args.captured_at,
+          updated_at:now(), sharing:true, version:args.version }); return {};
+      }
+      case 'sendMessage': {
+        const room = await activePair();
+        await setDoc(doc(room.ref,'messages',String(args.id)), { id:args.id, author_id:uid, couple_id:room.pid,
+          kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now() }); return {};
+      }
+      case 'completeTask': {
+        const room = await activePair();
+        await updateDoc(doc(room.ref,'messages',String(args.id)), { completed_at:now() }); return {};
+      }
+      case 'reportContent': {
+        const room = await activePair();
+        const kind = args.kind === 'message' || args.kind === 'memory' ? args.kind : 'account';
+        const content_id = kind === 'account' ? '' : String(args.content_id ?? '');
+        let reported_content = '';
+        if (kind !== 'account') {
+          if (!content_id || content_id.includes('/')) throw new Error('Kayıt bulunamadı.');
+          const record = await getDocFromServer(doc(room.ref, kind === 'message' ? 'messages' : 'notes', content_id));
+          if (!record.exists()) throw new Error('Kayıt bulunamadı.');
+          reported_content = record.data().body;
+        }
+        await setDoc(doc(db(),'sparkReports',String(args.id)), { reporter_id:uid, pair_id:room.pid, kind,
+          content_id, reason:String(args.reason ?? ''), details:String(args.details ?? ''), reported_content, created_at:serverTimestamp() });
+        return {};
+      }
+      default: throw new Error('Bu özellik fotoğrafsız ücretsiz sürümde kullanılamaz.');
+    }
+  }, ['setLocationSharing','disconnectPair','blockPartner','deleteAccount'].includes(name) && args.enabled !== true);
+}
+
+export function watchDailyMemories(pid: string, update: (data: DailyMemory[]) => void, failure: (e: unknown) => void) {
+  return onSnapshot(query(collection(pairRef(pid), 'notes'), orderBy('day','desc'), limit(200)),
+    snap => update(snap.docs.map(row => row.data() as DailyMemory)), e => failure(friendlySparkError(e)));
+}
+export const addDailyMemory = (input: DailyMemoryInput) => sparkWrite(async () => {
+  const room = await activePair();
+  const id = Crypto.randomUUID(), stamped = now();
+  await setDoc(doc(room.ref, 'notes', id), { ...input, body:input.body.trim(), id, author_id:uidOf(), created_at:stamped, updated_at:stamped });
+});
+export const updateDailyMemory = (id: string, input: DailyMemoryInput) => sparkWrite(async () => {
+  const room = await activePair();
+  await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now() });
+});
+export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
+  const room = await activePair();
+  await deleteDoc(doc(room.ref, 'notes', id));
+});

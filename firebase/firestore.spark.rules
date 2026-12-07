@@ -1,0 +1,142 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.uid; }
+    function own(uid) { return verified() && uid == me(); }
+    function pairPath(pid) { return /databases/$(database)/documents/sparkPairs/$(pid); }
+    function userPath(uid) { return /databases/$(database)/documents/sparkUsers/$(uid); }
+    function consentPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/consents/$(uid); }
+    function locationPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/locations/$(uid); }
+    function blockPath(uid, other) { return /databases/$(database)/documents/sparkBlocks/$(uid)/accounts/$(other); }
+    function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }
+    function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }
+    function ownRecord(pid) { return member(pid) && resource.data.author_id == me(); }
+    function validPairId(pid) { return pid is string && pid.matches('^[A-F0-9]{12}$'); }
+    function activeLink(uid, pid) { return exists(pairPath(pid)) && get(pairPath(pid)).data.status in ['pending', 'active'] && uid in get(pairPath(pid)).data.members; }
+    function activeLinkAfter(uid, pid) { return getAfter(pairPath(pid)).data.status in ['pending', 'active'] && uid in getAfter(pairPath(pid)).data.members; }
+    function ownsAfter(uid, pid) {
+      return validPairId(pid) && getAfter(pairPath(pid)).data.status in ['pending', 'active']
+        && uid in getAfter(pairPath(pid)).data.members;
+    }
+    function iso(s) { return s is string && s.size() == 24 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{12}Z$'); }
+    function day(s) { return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+    function noteData(d, id) {
+      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at'])
+        && d.id == id && d.author_id == me() && day(d.day)
+        && d.body is string && d.body.size() > 0 && d.body.size() <= 600
+        && iso(d.created_at) && iso(d.updated_at);
+    }
+    // Keep the former Firebase edition's server-owned paths unchanged.
+    function legacyMember(cid) {
+      return verified() && exists(/databases/$(database)/documents/couples/$(cid))
+        && get(/databases/$(database)/documents/couples/$(cid)).data.status == 'active'
+        && me() in get(/databases/$(database)/documents/couples/$(cid)).data.members;
+    }
+    match /users/{uid} { allow get: if own(uid); }
+    match /couples/{cid} {
+      allow get: if legacyMember(cid);
+      match /{group}/{id} { allow read: if group in ['memories','messages','locations'] && legacyMember(cid); }
+    }
+    match /sparkUsers/{uid} {
+      allow get: if own(uid);
+      allow create, update: if own(uid) && request.resource.data.keys().hasOnly(['pair_id'])
+        && ownsAfter(uid, request.resource.data.pair_id)
+        && (!exists(userPath(uid)) || resource.data.pair_id == request.resource.data.pair_id || !activeLinkAfter(uid, resource.data.pair_id));
+      allow delete: if own(uid) && !activeLink(uid, resource.data.pair_id);
+    }
+    match /sparkPairs/{pid} {
+      // A verified invitee can resolve an exact, unlisted invite code.
+      allow get: if verified() && (me() in resource.data.members || (resource.data.status == 'pending' && resource.data.expires_at > request.time));
+      allow create: if verified() && validPairId(pid)
+        && request.resource.data.keys().hasOnly(['members','status','created_at','expires_at'])
+        && request.resource.data.members == [me()] && request.resource.data.status == 'pending'
+        && request.resource.data.created_at == request.time
+        && request.resource.data.expires_at is timestamp && request.resource.data.expires_at > request.time
+        && request.resource.data.expires_at <= request.time + duration.value(24, 'h')
+        && getAfter(userPath(me())).data.pair_id == pid;
+      allow update: if verified() && (
+        (resource.data.status == 'pending' && resource.data.expires_at > request.time
+          && resource.data.members.size() == 1 && !(me() in resource.data.members)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members','status'])
+          && request.resource.data.members == [resource.data.members[0], me()]
+          && request.resource.data.status == 'active' && getAfter(userPath(me())).data.pair_id == pid
+          && !exists(blockPath(me(), resource.data.members[0])) && !exists(blockPath(resource.data.members[0], me())))
+        || (me() in resource.data.members && resource.data.status in ['active','pending']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'closed'));
+      match /notes/{id} {
+        allow read: if paired(pid) || ownRecord(pid);
+        allow create: if paired(pid) && noteData(request.resource.data, id);
+        allow update: if paired(pid) && ownRecord(pid) && noteData(request.resource.data, id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day','body','updated_at']);
+        allow delete: if ownRecord(pid);
+      }
+      match /messages/{id} {
+        allow read: if paired(pid) || ownRecord(pid);
+        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at'])
+          && request.resource.data.id == id && request.resource.data.couple_id == pid
+          && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
+          && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
+          && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at);
+        allow update: if paired(pid) && resource.data.kind == 'task' && resource.data.completed_at == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_at'])
+          && iso(request.resource.data.completed_at);
+        allow delete: if ownRecord(pid);
+      }
+      match /consents/{uid} {
+        allow read: if own(uid) && member(pid);
+        allow delete: if own(uid) && member(pid) && !existsAfter(locationPath(pid, uid));
+        allow create, update: if own(uid) && paired(pid)
+          && request.resource.data.keys().hasOnly(['enabled','version'])
+          && request.resource.data.enabled is bool && (request.resource.data.enabled == true || !existsAfter(locationPath(pid, uid)))
+          && request.resource.data.version is string
+          && request.resource.data.version.size() == 36;
+      }
+      match /locations/{uid} {
+        allow read: if paired(pid) || (own(uid) && member(pid));
+        allow delete: if own(uid) && member(pid);
+        allow create, update: if own(uid) && paired(pid)
+          && request.resource.data.keys().hasOnly(['user_id','couple_id','latitude','longitude','accuracy','captured_at','updated_at','sharing','version'])
+          && request.resource.data.user_id == uid && request.resource.data.couple_id == pid && request.resource.data.sharing == true
+          && request.resource.data.latitude is number && request.resource.data.latitude >= -90 && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number && request.resource.data.longitude >= -180 && request.resource.data.longitude <= 180
+          && (request.resource.data.accuracy == null || (request.resource.data.accuracy is number && request.resource.data.accuracy >= 0))
+          && iso(request.resource.data.captured_at) && iso(request.resource.data.updated_at)
+          && getAfter(consentPath(pid, uid)).data.enabled == true
+          && request.resource.data.version == getAfter(consentPath(pid, uid)).data.version;
+      }
+    }
+    match /sparkBlocks/{uid}/accounts/{other} {
+      allow get: if own(uid);
+      allow create: if own(uid) && uid != other
+        && request.resource.data.keys().hasOnly(['pair_id','created_at'])
+        && request.resource.data.created_at == request.time
+        && validPairId(request.resource.data.pair_id)
+        && get(pairPath(request.resource.data.pair_id)).data.status == 'active'
+        && uid in get(pairPath(request.resource.data.pair_id)).data.members
+        && other in get(pairPath(request.resource.data.pair_id)).data.members
+        && getAfter(pairPath(request.resource.data.pair_id)).data.status == 'closed';
+    }
+    function validReport(d) {
+      let pid = d.pair_id;
+      let docId = d.content_id;
+      return (d.kind == 'account' && docId == '' && d.reported_content == '')
+        || (d.kind == 'message' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data.body)
+        || (d.kind == 'memory' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data.body);
+    }
+    match /sparkReports/{id} {
+      allow create: if verified() && request.resource.data.keys().hasOnly(['reporter_id','pair_id','kind','content_id','reason','details','reported_content','created_at'])
+        && request.resource.data.reporter_id == me() && request.resource.data.created_at == request.time
+        && validPairId(request.resource.data.pair_id) && paired(request.resource.data.pair_id)
+        && request.resource.data.kind in ['account','message','memory']
+        && request.resource.data.content_id is string && request.resource.data.content_id.size() <= 100
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 100
+        && request.resource.data.details is string && request.resource.data.details.size() <= 1000
+        && request.resource.data.reported_content is string && request.resource.data.reported_content.size() <= 2000
+        && validReport(request.resource.data);
+      // Reports can only be read by authorized project operators.
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

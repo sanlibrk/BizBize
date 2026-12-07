@@ -7,6 +7,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
 const emulators = process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1';
+export const isSparkNotes = process.env.EXPO_PUBLIC_FIREBASE_PRODUCT === 'spark-notes';
 const publicConfig = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
   authDomain: process.env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -14,7 +15,8 @@ const publicConfig = {
   storageBucket: process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET,
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
-const cloudConfigured = Object.values(publicConfig).every(value => !!value && !value.startsWith('YOUR_'));
+const cloudConfigured = Object.entries(publicConfig).every(([name, value]) =>
+  (isSparkNotes && name === 'storageBucket') || (!!value && !value.startsWith('YOUR_')));
 export const backendMode = emulators ? 'emulator' : cloudConfigured ? 'cloud' : 'preview';
 export const isConfigured = backendMode !== 'preview';
 const config = emulators ? {
@@ -49,19 +51,19 @@ function initialize() {
   // Keep singleton connections across Fast Refresh; emulator wiring must precede every SDK request.
   if (getApps().length) {
     const app = getApp();
-    return { app, auth: getAuth(app), firestore: initializeFirestore(app, { experimentalAutoDetectLongPolling: true }), storage: getStorage(app), functions: getFunctions(app, 'europe-west1') };
+    return { app, auth: getAuth(app), firestore: initializeFirestore(app, { experimentalAutoDetectLongPolling: true }), storage: isSparkNotes ? undefined : getStorage(app), functions: isSparkNotes ? undefined : getFunctions(app, 'europe-west1') };
   }
   const app = initializeApp(config);
   const auth = initializeAuth(app, { persistence: Platform.OS === 'web' ? browserLocalPersistence : getReactNativePersistence(secureStorage) });
   const firestore = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
-  const storage = getStorage(app), functions = getFunctions(app, 'europe-west1');
+  const storage = isSparkNotes ? undefined : getStorage(app), functions = isSparkNotes ? undefined : getFunctions(app, 'europe-west1');
   if (emulators) {
     const host = process.env.EXPO_PUBLIC_FIREBASE_EMULATOR_HOST || '127.0.0.1';
     if (!['127.0.0.1', 'localhost', '10.0.2.2'].includes(host)) throw new Error('Emülatör bağlantısı yalnızca yerel adreslerle kullanılabilir.');
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(firestore, host, 8085);
-    connectStorageEmulator(storage, host, 9199);
-    connectFunctionsEmulator(functions, host, 5001);
+    if (storage) connectStorageEmulator(storage, host, 9199);
+    if (functions) connectFunctionsEmulator(functions, host, 5001);
   }
   return { app, auth, firestore, storage, functions };
 }

@@ -22,7 +22,7 @@ export function releaseChecks(config, env) {
   const bundle = env.BIZBIZE_IOS_BUNDLE_IDENTIFIER || config.ios?.bundleIdentifier || '';
   const project = env.EAS_PROJECT_ID || config.extra?.eas?.projectId || '';
   return [
-    ['Firebase genel istemci yapılandırması', firebaseKeys.every(key => realValue(env[key])) && !/^demo-/.test(env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '')],
+    ['Firebase genel istemci yapılandırması', firebaseKeys.every(key => (env.EXPO_PUBLIC_FIREBASE_PRODUCT === 'spark-notes' && key.endsWith('_STORAGE_BUCKET')) || realValue(env[key])) && !/^demo-/.test(env.EXPO_PUBLIC_FIREBASE_PROJECT_ID || '')],
     ['Bulut modu (emülatör kapalı)', env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '0'],
     ['Kullanıcıya ait iOS bundle identifier', /^(?:[A-Za-z][A-Za-z0-9-]*\.)+[A-Za-z][A-Za-z0-9-]*$/.test(bundle) && !bundle.startsWith('com.example.')],
     ['EAS proje kimliği', /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(project)],

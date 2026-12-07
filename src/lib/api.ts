@@ -3,22 +3,28 @@ import { httpsCallable } from 'firebase/functions';
 import { getBytes, ref } from 'firebase/storage';
 import { decode, encode } from 'base64-arraybuffer';
 import * as Crypto from 'expo-crypto';
-import { services } from './firebase';
+import { isSparkNotes, services } from './firebase';
+import { loadSparkShared, sparkCall, watchSparkShared } from './sparkNotes';
 import { EMPTY_DATA, type Memory, type MemoryDraft, type SharedData } from '../types';
 
 export async function call<T = unknown>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-  const result = await httpsCallable<Record<string, unknown>, T & { error?: string }>(services().functions, name)(args);
+  if (isSparkNotes) return await sparkCall(name, args) as T;
+  const functions = services().functions;
+  if (!functions) throw new Error('Firebase bağlantısı henüz yapılandırılmadı. Yerel önizlemeyi kullanabilirsin.');
+  const result = await httpsCallable<Record<string, unknown>, T & { error?: string }>(functions, name)(args);
   if (result.data?.error) throw new Error(result.data.error);
   return result.data;
 }
 const photoCache = new Map<string, Promise<string>>();
 export function clearPhotoCache() { photoCache.clear(); }
 async function withPhotos(rows: Memory[]) {
+  const storage = services().storage;
+  if (!storage) return rows;
   const keep = new Set(rows.map(row => row.photo_path));
   for (const key of photoCache.keys()) if (!keep.has(key)) photoCache.delete(key);
   return Promise.all(rows.map(async memory => {
     if (!photoCache.has(memory.photo_path)) {
-      const request = getBytes(ref(services().storage, memory.photo_path), 10485760)
+      const request = getBytes(ref(storage, memory.photo_path), 10485760)
         .then(bytes => `data:image/jpeg;base64,${encode(bytes)}`)
         .catch(error => { photoCache.delete(memory.photo_path); throw error; });
       photoCache.set(memory.photo_path, request);
@@ -30,6 +36,7 @@ function members(cid: string, pair: DocumentData) {
   return (pair.members as string[]).map((uid, i) => ({ user_id: uid, couple_id: cid, slot: i + 1 }));
 }
 export async function loadShared(uid: string): Promise<SharedData> {
+  if (isSparkNotes) return loadSparkShared(uid);
   const db = services().firestore;
   const user = await getDocFromServer(doc(db, 'users', uid)), cid = user.data()?.couple_id;
   if (!cid) return { ...EMPTY_DATA };
@@ -44,6 +51,7 @@ export async function loadShared(uid: string): Promise<SharedData> {
     messages: messages.docs.map(d => d.data() as SharedData['messages'][number]).reverse(), locations: locations.docs.map(d => d.data() as SharedData['locations'][number]) };
 }
 export function watchShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void) {
+  if (isSparkNotes) return watchSparkShared(uid, onData, onStatus);
   const db = services().firestore;
   let current: SharedData = { ...EMPTY_DATA }, activeCid: string | null = null, generation = 0, memoryVersion = 0;
   let stops: (() => void)[] = [];

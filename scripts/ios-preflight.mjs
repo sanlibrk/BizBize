@@ -21,6 +21,7 @@ const buildServer = process.argv.includes('--build');
 const rows = [
   ['Yerel Expo bağımlılıkları', modules],
   ...releaseChecks(config, env),
+  ['Fotoğrafsız Firebase Spark sürümü', env.EXPO_PUBLIC_FIREBASE_PRODUCT === 'spark-notes'],
   ...(!buildServer ? [['iOS arka plan konum yapılandırması', nativeLocation], ['Expo oturumu veya EXPO_TOKEN', expoSession || !!env.EXPO_TOKEN]] : []),
 ];
 for (const [label, ok] of rows) console.log(`${ok ? 'HAZIR' : 'EKSİK'} · ${label}`);

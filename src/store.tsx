@@ -2,7 +2,10 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { onIdTokenChanged } from 'firebase/auth';
-import { firebase } from './lib/firebase';
+import { firebase, isSparkNotes } from './lib/firebase';
+import { addDailyMemory, deleteDailyMemory, updateDailyMemory, watchDailyMemories } from './lib/sparkNotes';
+import { errorSource } from './i18n/translate';
+import type { DailyMemory, DailyMemoryActions } from './lib/dailyMemoryTypes';
 import { signOutAccount } from './lib/auth';
 import { loadShared, call, saveMemory, watchShared, clearPhotoCache } from './lib/api';
 import { haltLocalTracking, resumeSharing, stopSharing } from './lib/location';
@@ -11,7 +14,7 @@ import { EMPTY_DATA, type MemoryDraft, type SharedData } from './types';
 
 const DEMO_KEY = 'yanyana.preview.v1';
 type Session = { user: { id: string; email: string | null; emailVerified: boolean } };
-type Store = {
+type Store = Partial<DailyMemoryActions> & {
   ready: boolean; session: Session | null; preview: boolean; data: SharedData; userId: string;
   coupleId?: string; sync: string; error: string; setError: (s: string) => void;
   openPreview: (empty?: boolean) => Promise<void>; exit: () => Promise<void>;
@@ -25,6 +28,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [preview, setPreview] = useState(false);
   const [data, setData] = useState<SharedData>(EMPTY_DATA);
+  const [dailyMemories, setDailyMemories] = useState<DailyMemory[]>([]);
   const [sync, setSync] = useState('Bağlanıyor');
   const [error, setError] = useState('');
   const epoch = useRef(0);
@@ -61,6 +65,13 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (preview || !session?.user.emailVerified) return;
     return watchShared(session.user.id, setData, setSync);
   }, [preview, session]);
+  useEffect(() => {
+    setDailyMemories([]);
+    if (!isSparkNotes || preview || !session?.user.emailVerified || !coupleId || data.members.length !== 2) return;
+    let current = true;
+    const stop = watchDailyMemories(coupleId, list => { if (current) setDailyMemories(list); }, err => { if (current) setError(errorSource(err)); });
+    return () => { current = false; stop(); };
+  }, [preview, session?.user.id, session?.user.emailVerified, coupleId, data.members.length]);
   useEffect(() => {
     if (preview || !session || !coupleId) return;
     void resumeSharing({ userId: session.user.id, coupleId }, () => void refresh()).catch(() => setError('Konum yeniden başlatılamadı. Paylaşım ayarını kontrol et.'));
@@ -129,7 +140,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     await call('deleteAccount');
     await signOutAccount(); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
   };
-  return <Context.Provider value={{ ready, session, preview, data, userId, coupleId, sync, error, setError, openPreview, exit, refresh, send, complete, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ready, session, preview, data, userId, coupleId, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory } : {}), openPreview, exit, refresh, send, complete, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
 }
 export function useApp() { const value = useContext(Context); if (!value) throw new Error('Provider missing'); return value; }
 

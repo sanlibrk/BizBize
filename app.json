@@ -49,7 +49,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Seçtiğin fotoğrafı yalnızca partnerinle ortak anınıza eklemek için kullanıyoruz.",
+          "photosPermission": false,
           "cameraPermission": false,
           "microphonePermission": false
         }
