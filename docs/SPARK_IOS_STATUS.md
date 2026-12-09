@@ -1,6 +1,6 @@
 # Biz Bize · iPhone Firebase Spark yayın günlüğü
 
-**7 Aralık 2026 · App Review’a gönderildi; onay ve yayın bekliyor**
+**Son doğrulanmış App Store Connect durumu (7 Aralık 2026): App Review’a gönderildi (`Waiting for Review`). Onay veya mağaza yayını doğrulanmadı.**
 
 | Alan | Fotoğrafsız iPhone sürümü |
 | --- | --- |
@@ -23,6 +23,6 @@
 
 ## Apple gönderimi ve ders dosyaları
 
-- App Store sürümü **BizBize Hasbihal 0.1.0 (2)**, kaynak `104543f`. 7 Aralık 2026 tarihinde **Waiting for Review** görülerek gönderim doğrulandı. Onay ve mağazada yayın ayrı aşamalardır; yayın manuel olarak ayarlandı.
+- App Store sürümü **BizBize Hasbihal 0.1.0 (2)**, [derlenen kaynak `104543f`](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c). 7 Aralık 2026 tarihinde **Waiting for Review** görülerek gönderim doğrulandı. Onay ve mağazada yayın ayrı aşamalardır; yayın manuel olarak ayarlandı.
 - [iPhone 17 Pro simülatör çekimleri](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) üç dil için 1206 × 2622 boyutunda ayrı JPG üretti. Bunlar gerçek uygulama arayüzü ve sentetik önizleme verileridir; fiziksel iPhone kabul testi değildir.
 - [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) · [Akademik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [Sınıf sunumu](academic/BizBize_Sinif_Sunumu.pdf)
