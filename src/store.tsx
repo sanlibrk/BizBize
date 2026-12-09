@@ -108,7 +108,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (preview) setData(d => ({ ...d, messages: [...d.messages, { id: Crypto.randomUUID(), couple_id: DEMO_COUPLE,
       author_id: DEMO_USER, kind: task ? 'task' : 'text', body: text, completed_at: null, memory_id: null, created_at: new Date().toISOString() }] }));
     else {
-      await call('sendMessage', { id: Crypto.randomUUID(), kind: task ? 'task' : 'text', body: text });
+      await call('sendMessage', { id: Crypto.randomUUID(), kind: task ? 'task' : 'text', body: text, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
       await refresh();
     }
   };
