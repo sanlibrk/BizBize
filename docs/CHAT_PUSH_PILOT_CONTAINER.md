@@ -21,7 +21,7 @@ docker run --rm --network none bizbize-push-pilot:local
 
 ## Yetkiler ve test projesi hazır olduktan sonra ayrı çalışma
 
-Önce test projesinde bu daldaki Spark kuralları ve indeksler doğrulanır; ayrı test projesi haricinde deploy yapılmaz. Mount edilen dosyada sadece test Firebase hesabı bulunur. `pilot.env` yereldir ve depoya eklenmez:
+Önce test projesinde bu daldaki Spark kuralları ve indeksler doğrulanır; ayrı test projesi haricinde deploy yapılmaz. Mount edilen dosyada sadece test Firebase hesabı bulunur. Dosya salt okunur ve yalnız yetkili host hesabı ile konteynerdeki `node` kullanıcısı (UID 1000) tarafından okunabilir olmalıdır; aksi hâlde süreç güvenli olarak başlamaz. IAM rolleri yalnız test projesinde Firestore ve Auth kapsamıyla sınırlandırılır; örneğin `roles/datastore.user` ve `roles/firebaseauth.viewer` yeterlilik için ayrı doğrulanır. `pilot.env` yereldir ve depoya eklenmez:
 
 ```dotenv
 BIZBIZE_RUN_PRIVATE_PUSH_RELAY=true
