@@ -260,3 +260,11 @@ export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
   const room = await activePair();
   await deleteDoc(doc(room.ref, 'notes', id));
 });
+
+/** Keep unresolved tasks visible independently of the bounded chat history. */
+export function watchSparkOpenTasks(pid: string, receive: (tasks: Message[]) => void, fail: (error: unknown) => void) {
+  const active = query(collection(pairRef(pid), 'messages'), where('kind', '==', 'task'), where('completed_at', '==', null));
+  return onSnapshot(active, { includeMetadataChanges: true }, snapshot => {
+    if (!snapshot.metadata.fromCache) receive(snapshot.docs.map(item => item.data() as Message));
+  }, fail);
+}

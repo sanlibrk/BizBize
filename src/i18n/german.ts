@@ -1,6 +1,12 @@
 import type { english } from './catalog';
 
 export const german = {
+  "Sabitlenen görev": "Angeheftete Aufgabe",
+  "Açık görevler ({0})": "Offene Aufgaben ({0})",
+  "Görev ayrıntısını kapat": "Aufgabendetails schließen",
+  "Paylaşım kapalı": "Freigabe aus",
+  "Konum paylaşım ayarı güncelleniyor…": "Standortfreigabe wird aktualisiert…",
+  "Konum paylaşım durumu doğrulanamadı.": "Status der Standortfreigabe konnte nicht bestätigt werden.",
   "Engellemek ortak alanı iki kişi için kapatır ve aynı hesapla tekrar eşleşmeyi önler. Bildirim göndermek ayrı bir işlemdir.": "Wenn du jemanden blockierst, wird euer gemeinsamer Bereich geschlossen. Mit demselben Konto kannst du dich nicht erneut verbinden. Inhalte kannst du separat melden.",
   "Bildirim, gerekçe ve açıklamayla birlikte ilgili hesap ve metni özel inceleme kuyruğuna iletir. Konum kopyalanmaz.": "Deine Meldung enthält den Grund, deine Beschreibung, das betreffende Konto und den gemeldeten Text. Nur das Prüfungsteam kann sie einsehen. Dein Standort wird nicht übernommen.",
   "Ortak anı, sohbet ve konum alanına erişim iki kişi için de kapanır. Bu işlem geri alınamaz.": "Beide Menschen verlieren den Zugang zu gemeinsamen Erinnerungen, Chat und Standort. Das kann nicht rückgängig gemacht werden.",

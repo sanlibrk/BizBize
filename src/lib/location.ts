@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { Platform } from 'react-native';
+import type { DeviceSharingMode } from './locationSelection';
 import { call } from './api';
 import { translate, type Language } from '../i18n/translate';
 
@@ -92,3 +93,16 @@ export async function resumeSharing(context: Context, refresh: () => void) {
     fix => { void publish(fix, currentGeneration).catch(() => refresh()); });
 }
 
+/** Read this installation's tracking state without asking permissions or changing consent. */
+export async function inspectSharingMode(context: Context, cloudVersion?: string): Promise<DeviceSharingMode> {
+  const raw = await AsyncStorage.getItem(CONTEXT_KEY);
+  if (!raw) return 'idle';
+  const saved = JSON.parse(raw) as Context;
+  if (saved.userId !== context.userId || saved.coupleId !== context.coupleId || !saved.version) return 'idle';
+  if (cloudVersion && saved.version !== cloudVersion) return 'idle';
+  const permission = await Location.getForegroundPermissionsAsync();
+  if (permission.status !== 'granted') return 'idle';
+  if (Platform.OS !== 'web' && await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK)
+      && (await Location.getBackgroundPermissionsAsync()).status === 'granted') return 'background';
+  return foreground ? 'foreground' : 'idle';
+}

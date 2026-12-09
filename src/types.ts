@@ -9,7 +9,7 @@ export type Message = {
 };
 export type LiveLocation = Coordinate & {
   user_id: string; couple_id: string; accuracy: number | null;
-  captured_at: string; updated_at: string; sharing: boolean;
+  captured_at: string; updated_at: string; sharing: boolean; version?: string;
 };
 export type Member = { user_id: string; couple_id: string; slot: number };
 export type SharedData = { members: Member[]; memories: Memory[]; messages: Message[]; locations: LiveLocation[] };

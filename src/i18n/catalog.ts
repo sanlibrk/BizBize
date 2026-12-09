@@ -1,5 +1,11 @@
 // Turkish source copy is the canonical key. Do not send user-authored text here.
 export const english = {
+  "Sabitlenen görev": "Pinned task",
+  "Açık görevler ({0})": "Open tasks ({0})",
+  "Görev ayrıntısını kapat": "Close task details",
+  "Paylaşım kapalı": "Sharing off",
+  "Konum paylaşım ayarı güncelleniyor…": "Updating location sharing…",
+  "Konum paylaşım durumu doğrulanamadı.": "Location sharing status could not be confirmed.",
   "Engellemek ortak alanı iki kişi için kapatır ve aynı hesapla tekrar eşleşmeyi önler. Bildirim göndermek ayrı bir işlemdir.": "Blocking closes the shared space for both people and prevents pairing with the same account again. Reporting is a separate action.",
   "Bildirim, gerekçe ve açıklamayla birlikte ilgili hesap ve metni özel inceleme kuyruğuna iletir. Konum kopyalanmaz.": "Your report sends the reason, details, and relevant account and text to a private review queue. Location is not copied.",
   "Ortak anı, sohbet ve konum alanına erişim iki kişi için de kapanır. Bu işlem geri alınamaz.": "Both people lose access to shared memories, chat, and location. This cannot be undone.",
