@@ -163,6 +163,10 @@ Kişisel, ücretsiz ve reklamsız ilk sürüm için [Vercel Hobby + Neon Free pi
 
 [Güvenlik modeli](docs/SECURITY.md) · [Bağımlılık taraması](docs/DEPENDENCY_AUDIT.md) · [Moderasyon](docs/MODERATION.md) · [Yayın kontrol listesi](docs/RELEASE_CHECKLIST.md)
 
+## Planlanan geliştirme
+
+- [Uygulama açık değilken gelen mesaj bildirimi](https://github.com/sanlibrk/BizBize/issues/9): sonraki sürüm hedefidir; mevcut derlemede hazır değildir.
+
 ## Okuma yolları
 
 - **Projeyi değerlendiren kişi:** [Mühendislik vaka çalışması](docs/CASE_STUDY.md) → [İki sürümün erişim rehberi](docs/VERSIONS.md).
