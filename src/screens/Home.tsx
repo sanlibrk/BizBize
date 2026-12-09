@@ -3,7 +3,7 @@ import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Map, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { backendMode, isSparkNotes } from '../lib/firebase';
 import SharedMap from '../components/SharedMap';
@@ -52,7 +52,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     </View>}
     {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} />}
     {tab === 'album' && <DailyMemories userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
-    <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: Map }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.pink }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? C.white : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>
+    <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: MapIcon }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.pink }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? C.white : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>
   </View>;
 }
 function LocationCard({ me = false, location, preview, onPress }: { me?: boolean; location?: LiveLocation; preview: boolean; onPress: () => void }) {
