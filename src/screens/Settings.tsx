@@ -1,4 +1,5 @@
 import { errorSource } from '../i18n/translate';
+import { ChatPushSettings } from '../components/ChatPushSettings';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
@@ -26,6 +27,8 @@ export default function Settings({ close }: { close: () => void }) {
   };
   return <ScrollView contentContainerStyle={{ padding: 24, gap: 20 }}><CloseRow title={t("Sana ait kontroller")} close={busy ? () => {} : close} />
     <LanguageSelector />
+    {!app.preview && app.session?.user.emailVerified && app.coupleId && app.data.members.length === 2 &&
+      <ChatPushSettings key={JSON.stringify([app.userId, app.coupleId])} uid={app.userId} pairId={app.coupleId} />}
     {app.preview && <View style={card}><Body style={{ color: C.pink }}>{t("Yerel önizleme")}</Body><Body muted>{t("Buradaki kişiler ve konumlar örnektir. Konum izni istenmez, bir partnere veri gönderilmez.")}</Body></View>}
     <View style={card}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Radio size={20} color={C.green} /><Heading size={23}>{t("Konum paylaşımı")}</Heading></View>
       <Body>{app.preview ? t("Örnek konumlar · canlı değil") : locationState(own) === 'off' ? t("Paylaşımın kapalı") : locationState(own) === 'stale' ? t("Konumun eski · bağlantını kontrol et") : t("Son konumun partnerinle paylaşılıyor")}</Body>

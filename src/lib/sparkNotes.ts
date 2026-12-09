@@ -6,6 +6,7 @@ import {
   type DocumentData,
 } from 'firebase/firestore';
 import * as Crypto from 'expo-crypto';
+import Constants from 'expo-constants';
 import { services } from './firebase';
 import { normalizeInviteCode, isValidInviteCode } from './invites';
 import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '../types';
@@ -212,7 +213,9 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         const room = await activePair();
         if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
         await setDoc(doc(room.ref,'messages',String(args.id)), { id:args.id, author_id:uid, couple_id:room.pid,
-          kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now() }); return {};
+          kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
+          ...(args.kind === 'text' && Constants.expoConfig?.extra?.bizBizeChatPush === true ? { push_queued_at: serverTimestamp() } : {}),
+        }); return {};
       }
       case 'completeTask': {
         const room = await activePair();

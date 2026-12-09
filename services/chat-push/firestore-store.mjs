@@ -48,7 +48,7 @@ export function makeFirestoreChatPushStore(db, auth) {
       senderAccount: { id: author, enabled: authorSnap.exists, pairId: authorSnap.data()?.pair_id },
       recipientAccount: { id: partner, enabled: partnerSnap.exists, pairId: partnerSnap.data()?.pair_id },
       blocked: outboundBlock.exists || inboundBlock.exists,
-      device: device ? {
+      device: device?.pair_id === pairId ? {
         owner: device.owner, platform: device.platform, optIn: device.optIn,
         sessionActive: device.sessionActive, optedInAtMs: timestamp(device.optedInAt),
         expiresAtMs: timestamp(device.expiresAt), token: device.token, language: device.language,

@@ -74,11 +74,13 @@ service cloud.firestore {
       }
       match /messages/{id} {
         allow read: if paired(pid) || ownRecord(pid);
-        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at'])
+        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at'])
           && request.resource.data.id == id && request.resource.data.couple_id == pid
           && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
           && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
-          && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at);
+          && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at)
+          && (!('push_queued_at' in request.resource.data) || (request.resource.data.kind == 'text'
+            && request.resource.data.push_queued_at == request.time));
         allow update: if paired(pid) && resource.data.kind == 'task' && resource.data.completed_at == null
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_at'])
           && iso(request.resource.data.completed_at);
@@ -106,6 +108,24 @@ service cloud.firestore {
           && getAfter(consentPath(pid, uid)).data.enabled == true
           && request.resource.data.version == getAfter(consentPath(pid, uid)).data.version;
       }
+    }
+    function validPushDevice(uid, d) {
+      return d.keys().hasOnly(['owner','pair_id','registration_id','platform','optIn','sessionActive','token','language','optedInAt','expiresAt'])
+        && d.owner == uid && validPairId(d.pair_id) && paired(d.pair_id) && get(userPath(uid)).data.pair_id == d.pair_id
+        && d.registration_id is string && d.registration_id.matches('^[a-f0-9-]{36}$')
+        && d.platform == 'ios' && d.optIn == true && d.sessionActive == true && d.language in ['tr','en','de']
+        && d.token is string && d.token.matches('^(ExponentPushToken|ExpoPushToken)\\[[a-zA-Z0-9_-]{10,200}\\]$')
+        && d.expiresAt is timestamp && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(7, 'd');
+    }
+    match /sparkPushDevices/{uid} {
+      allow get, delete: if own(uid);
+      allow create: if own(uid) && validPushDevice(uid, request.resource.data)
+        && request.resource.data.optedInAt == request.time;
+      allow update: if own(uid) && validPushDevice(uid, request.resource.data)
+        && (request.resource.data.optedInAt == request.time
+          || (request.resource.data.optedInAt == resource.data.optedInAt
+            && request.resource.data.registration_id == resource.data.registration_id
+            && request.resource.data.pair_id == resource.data.pair_id));
     }
     match /sparkBlocks/{uid}/accounts/{other} {
       allow get: if own(uid);

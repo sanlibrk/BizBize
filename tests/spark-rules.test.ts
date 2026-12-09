@@ -63,10 +63,32 @@ test('Spark verified pair: four accounts, private notes and location controls', 
     await assertFails(setDoc(report, {...request,reported_content:'fabricated'}));
     await assertSucceeds(setDoc(report, {...request,reported_content:note.body}));
     await assertFails(getDoc(report));
+    const receiving = doc(dbB,'sparkPushDevices','bob');
+    const publish = {
+      owner:'bob', pair_id:pid, registration_id:'01234567-89ab-4cde-8f01-23456789abcd', platform:'ios',
+      optIn:true, sessionActive:true, token:'ExpoPushToken[fixture_123456789]', language:'de',
+      optedInAt:serverTimestamp(), expiresAt:Timestamp.fromMillis(Date.now() + 60_000),
+    };
+    await assertSucceeds(setDoc(receiving,publish));
+    assert.equal((await assertSucceeds(getDoc(receiving))).data()?.owner,'bob');
+    await assertFails(getDoc(doc(dbA,'sparkPushDevices','bob')));
+    await assertFails(setDoc(doc(dbA,'sparkPushDevices','bob'),publish));
+    await assertFails(getDocs(collection(dbB,'sparkPushDevices')));
+    await assertFails(setDoc(receiving,{...publish,pair_id:old}));
+    await assertFails(setDoc(receiving,{...publish,token:'not-token'}));
+    const msgId = 'aaaa4567-89ab-4cde-8f01-23456789abcd';
+    const msg = doc(p(dbA),'messages',msgId);
+    const data = {id:msgId, couple_id:pid, author_id:'alice', kind:'text', body:'Synthetic message.',
+      completed_at:null, memory_id:null, created_at:timestamp};
+    await assertFails(setDoc(msg,{...data,push_queued_at:Timestamp.fromMillis(0)}));
+    await assertFails(setDoc(msg,{...data,kind:'task',push_queued_at:serverTimestamp()}));
+    await assertSucceeds(setDoc(msg,{...data,push_queued_at:serverTimestamp()}));
     const block = writeBatch(dbB);
     block.update(p(dbB), { status:'closed' });
     block.set(doc(dbB,'sparkBlocks','bob','accounts','alice'), { created_at:serverTimestamp(), pair_id:pid });
     await assertSucceeds(block.commit());
+    await assertFails(setDoc(receiving,publish));
+    await assertSucceeds(deleteDoc(receiving));
     await assertFails(getDoc(noteFor(dbB)));
     const ownNotes = query(collection(p(dbA), 'notes'), where('author_id', '==', 'alice'));
     const owned = await assertSucceeds(getDocs(ownNotes));

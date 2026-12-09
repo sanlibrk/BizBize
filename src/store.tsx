@@ -7,6 +7,7 @@ import { addDailyMemory, deleteDailyMemory, updateDailyMemory, watchDailyMemorie
 import { errorSource } from './i18n/translate';
 import type { DailyMemory, DailyMemoryActions } from './lib/dailyMemoryTypes';
 import { signOutAccount } from './lib/auth';
+import { disableChatPush } from './lib/chatPushDevice';
 import { loadShared, call, saveMemory, watchShared, clearPhotoCache } from './lib/api';
 import { haltLocalTracking, resumeSharing, stopSharing } from './lib/location';
 import { makeDemo, DEMO_USER, DEMO_COUPLE } from './demo';
@@ -96,7 +97,10 @@ export function Provider({ children }: { children: React.ReactNode }) {
   };
   const exit = async () => {
     if (!preview) {
-      if (session?.user.emailVerified) await stopSharing();
+      if (session?.user.emailVerified) {
+        await disableChatPush(session.user.id).catch(() => { throw new Error('Bağlantı yok · son veriler'); });
+        await stopSharing();
+      }
       else await haltLocalTracking();
       await signOutAccount(); clearPhotoCache();
     }

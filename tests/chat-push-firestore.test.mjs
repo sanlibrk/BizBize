@@ -36,7 +36,7 @@ function setup() {
   put(pairingPath, {status:'active', members:['user1','user2']});
   put('sparkUsers/user1', {pair_id:pairId});
   put('sparkUsers/user2', {pair_id:pairId});
-  put('sparkPushDevices/user2', {owner:'user2', token:'ExpoPushToken[test_123456789]', platform:'ios', optIn:true,
+  put('sparkPushDevices/user2', {owner:'user2', pair_id:pairId, token:'ExpoPushToken[test_123456789]', platform:'ios', optIn:true,
     sessionActive:true, optedInAt:stamp(now - 5_000), expiresAt:stamp(now + 60_000), language:'en'});
   const add = (n, create = now - 500) => {
     const messageId = recordId(n);
