@@ -41,6 +41,12 @@ export function makeFirestoreChatPushStore(db, auth) {
       db.doc('sparkPushDevices/' + partner),
     );
     const device = deviceSnap.data();
+    // A reinstall/account switch can temporarily leave the same Expo token on two profiles.
+    // A shared endpoint cannot establish who sees an alert; suppress rather than guess.
+    const sameToken = device?.pair_id === pairId && typeof device.token === 'string'
+      ? (await tx.get(db.collection('sparkPushDevices').where('token', '==', device.token).limit(2))).docs
+      : [];
+    const uniqueEndpoint = sameToken.length === 1 && sameToken[0].ref.path === deviceSnap.ref.path;
     return {
       message: { id: message.id, coupleId: message.couple_id, kind: message.kind,
         authorId: author, committedAtMs: timestamp(messageSnap.createTime) },
@@ -48,12 +54,12 @@ export function makeFirestoreChatPushStore(db, auth) {
       senderAccount: { id: author, enabled: authorSnap.exists, pairId: authorSnap.data()?.pair_id },
       recipientAccount: { id: partner, enabled: partnerSnap.exists, pairId: partnerSnap.data()?.pair_id },
       blocked: outboundBlock.exists || inboundBlock.exists,
-      device: device?.pair_id === pairId ? {
+      device: uniqueEndpoint ? {
         owner: device.owner, platform: device.platform, optIn: device.optIn,
         sessionActive: device.sessionActive, optedInAtMs: timestamp(device.optedInAt),
         expiresAtMs: timestamp(device.expiresAt), token: device.token, language: device.language,
       } : undefined,
-      revision: revisionOf([pairSnap, messageSnap, authorSnap, partnerSnap, outboundBlock, inboundBlock, deviceSnap]),
+      revision: revisionOf([pairSnap, messageSnap, authorSnap, partnerSnap, outboundBlock, inboundBlock, deviceSnap, ...sameToken]),
     };
   };
 

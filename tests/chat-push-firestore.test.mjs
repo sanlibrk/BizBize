@@ -21,10 +21,13 @@ function setup() {
   };
   const db = {
     doc,
+    collection: name => ({where: (_field,_condition,value) => ({limit: count => ({name, value, count})})}),
     runTransaction: async fn => {
       const next = work.then(async () => {
         const writes = [];
-        const result = await fn({ getAll: async (...refs) => refs.map(snap), get: async ref => snap(ref),
+        const result = await fn({ getAll: async (...refs) => refs.map(snap), get: async ref => ref.name ? {docs: Array.from(rows, ([path, item]) => [path,item])
+          .filter(([path,item]) => path.startsWith(ref.name + '/') && item.value.token === ref.value)
+          .slice(0,ref.count).map(([path]) => snap(doc(path)))} : snap(ref),
           set: (ref, value) => writes.push([ref.path, value]) });
         writes.forEach(([path,value]) => put(path,value));
         return result;
@@ -93,4 +96,12 @@ test('retained profiles of disabled Auth accounts do not cause delivery', async 
   f.disabled.add('user2');
   assert.equal(await f.send(f.add(1)), 'skipped');
   assert.equal(f.sends.length, 0);
+});
+
+test('duplicate device token is suppressed rather than risking a wrong-account alert', async () => {
+  const f = setup();
+  const original = f.rows.get('sparkPushDevices/user2').value;
+  f.put('sparkPushDevices/another', {...original, owner:'another'});
+  assert.equal(await f.send(f.add(1)), 'skipped');
+  assert.equal(f.sends.length,0);
 });
