@@ -1,0 +1,30 @@
+name: Smoke test offline chat-push pilot container
+on:
+  push:
+    branches: [ci/ios-chat-push-pilot-container]
+permissions:
+  contents: read
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -f deploy/chat-push-pilot/Dockerfile -t bizbize-push-pilot:ci .
+      - name: Fail closed without credentials and with a production id
+        run: |
+          test "$(docker inspect --format '{{.Config.User}}' bizbize-push-pilot:ci)" = node
+          test "$(docker inspect --format '{{json .Config.ExposedPorts}}' bizbize-push-pilot:ci)" = null
+          set +e
+          out=$(docker run --rm --network none bizbize-push-pilot:ci 2>&1)
+          code=$?
+          set -e
+          test "$code" = 1
+          test "$(printf '%s' "$out")" = 'Push pilot not started: explicitly enable it and mount a separate pilot project service identity.'
+          set +e
+          docker run --rm --network none -e BIZBIZE_RUN_PRIVATE_PUSH_RELAY=true -e BIZBIZE_PUSH_FIREBASE_PROJECT=biz-bize-65c02 -e BIZBIZE_PUSH_EXPO_ACCESS_TOKEN=synthetic bizbize-push-pilot:ci
+          code=$?
+          set -e
+          test "$code" = 1

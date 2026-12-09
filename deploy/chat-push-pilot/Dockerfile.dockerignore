@@ -1,0 +1,12 @@
+# Keep secrets, history, release files, native profiles and app sources outside the build context.
+**
+!firebase/
+!firebase/functions/
+!firebase/functions/package.json
+!firebase/functions/package-lock.json
+!services/
+!services/chat-push/
+!services/chat-push/*.mjs
+!deploy/
+!deploy/chat-push-pilot/
+!deploy/chat-push-pilot/entrypoint.mjs
