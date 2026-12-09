@@ -48,7 +48,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
       </View>
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
-    {tab === 'chat' && <Chat />}
+    {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} />}
     {tab === 'album' && <DailyMemories userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
     <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: Map }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.pale }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? C.pink : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>
   </View>;
@@ -63,7 +63,26 @@ function Chat() {
   const router = useRouter();
   const app = useApp(); const [body, setBody] = useState(''); const [task, setTask] = useState(false); const [busy, setBusy] = useState(false); const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const atBottom = useRef(true);
-  const send = async () => { setBusy(true); try { atBottom.current = true; await app.send(body, task); setBody(''); setTask(false); scroll.current?.scrollToEnd({ animated: true }); } catch (e) { app.setError(errorSource(e, 'Mesaj gönderilemedi.')); } finally { setBusy(false); } };
+  const pending = useRef(false), draftVersion = useRef(0), mounted = useRef(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  const send = async () => {
+    if (pending.current || !body.trim()) return;
+    pending.current = true;
+    setBusy(true);
+    const sentVersion = draftVersion.current;
+    try {
+      atBottom.current = true;
+      await app.send(body, task);
+      if (!mounted.current) return;
+      if (draftVersion.current === sentVersion) { setBody(''); setTask(false); }
+      scroll.current?.scrollToEnd({ animated: true });
+    } catch (e) {
+      if (mounted.current) app.setError(errorSource(e, 'Mesaj gönderilemedi.'));
+    } finally {
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  };
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: C.cream }}>
     <ScrollView ref={scroll} onContentSizeChange={() => { if (atBottom.current) scroll.current?.scrollToEnd({ animated: false }); }}
       onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 90; }}
@@ -77,7 +96,7 @@ function Chat() {
         {message.kind === 'task' && !message.completed_at && <View style={{ marginTop: 13, gap: 8 }}><Button title={t("Tamamladım")} secondary icon={Check} onPress={() => void app.complete(message.id).catch(e => app.setError(errorSource(e)))} /></View>}
       </View>{!me && !app.preview && <Pressable accessibilityRole="button" accessibilityLabel={t("Mesajı bildir")} onPress={() => router.push({ pathname: '/report', params: { kind: 'message', id: message.id } })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: C.muted, fontSize: 11 }}>{t("Mesajı bildir")}</Text></Pressable>}<Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{dateLabel(message.created_at, language)} · {new Date(message.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</Text></View>;
     })}
-  </ScrollView><View style={s.composer}>{task && <Text style={{ color: C.pink, fontSize: 10, marginBottom: 8 }}>{t("Bir görev gönderiyorsun · partnerin tamamlayabilir")}</Text>}<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Pressable accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")} onPress={() => setTask(t => !t)} style={[s.taskToggle, task && { backgroundColor: C.pale }]}><ListTodo size={21} color={C.pink} strokeWidth={1.6} /></Pressable><TextInput accessibilityLabel={task ? t("Görev metni") : t("Mesaj")} style={s.messageInput} placeholder={task ? t("Birlikte yapılacak küçük bir şey…") : t("İçinden geçen bir şey…")} placeholderTextColor={C.muted} value={body} maxLength={2000} onChangeText={setBody} multiline /><Pressable accessibilityRole="button" accessibilityLabel={t("Gönder")} disabled={busy || !body.trim()} onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}><Send size={18} color="#fff" strokeWidth={1.6} /></Pressable></View></View></KeyboardAvoidingView>;
+  </ScrollView><View style={s.composer}>{task && <Text style={{ color: C.pink, fontSize: 10, marginBottom: 8 }}>{t("Bir görev gönderiyorsun · partnerin tamamlayabilir")}</Text>}<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Pressable accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")} onPress={() => { draftVersion.current++; setTask(t => !t); }} style={[s.taskToggle, task && { backgroundColor: C.pale }]}><ListTodo size={21} color={C.pink} strokeWidth={1.6} /></Pressable><TextInput accessibilityLabel={task ? t("Görev metni") : t("Mesaj")} style={s.messageInput} placeholder={task ? t("Birlikte yapılacak küçük bir şey…") : t("İçinden geçen bir şey…")} placeholderTextColor={C.muted} value={body} maxLength={2000} onChangeText={value => { draftVersion.current++; setBody(value); }} multiline /><Pressable accessibilityRole="button" accessibilityLabel={t("Gönder")} accessibilityState={{ disabled: busy || !body.trim(), busy }} disabled={busy || !body.trim()} onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}><Send size={18} color="#fff" strokeWidth={1.6} /></Pressable></View></View></KeyboardAvoidingView>;
 }
 const s = StyleSheet.create({ header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: '#FFFEFBF0', paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubble: { paddingVertical: 9, paddingHorizontal: 12, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { padding: 15, paddingBottom: 17, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 35, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, maxHeight: 110, minHeight: 42, padding: 11, backgroundColor: C.cream, borderRadius: 15, fontSize: 13, color: C.ink }, send: { width: 41, height: 41, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pink } });
 
