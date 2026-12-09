@@ -1,0 +1,29 @@
+name: Generate Expo notifications dependency lock
+on:
+  push:
+    branches: [ci/ios-expo-notifications-lock]
+permissions:
+  contents: read
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund 'expo-notifications@~58.1.11'
+      - name: Print machine-generated JSON lock delta
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const child = require('node:child_process');
+          const old = JSON.parse(child.execFileSync('git', ['show','HEAD:package-lock.json']));
+          const now = JSON.parse(fs.readFileSync('package-lock.json'));
+          const changes = Object.fromEntries(Object.entries(now.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(old.packages[k])));
+          console.log('LOCK_DELTA:' + JSON.stringify({changes, deleted: Object.keys(old.packages).filter(k=>!(k in now.packages))}));
+          NODE
+      - run: npm ci --ignore-scripts --no-audit --no-fund
