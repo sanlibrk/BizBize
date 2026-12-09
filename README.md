@@ -18,6 +18,16 @@ Firebase ve bağımsız PostgreSQL backend uygulamalarını karşılaştıran bi
 
 </div>
 
+## Sürümler bir bakışta
+
+| Sürüm | Kaynak | Dağıtım durumu |
+| --- | --- | --- |
+| **0.2.0 · Expo / React Native** | [`main`](https://github.com/sanlibrk/BizBize/tree/main), Fastify + PostgreSQL | Aktif geliştirme; canlı dağıtım doğrulanmadı. |
+| **0.2.0+1 · Flutter Android** | [`main/android-flutter`](android-flutter/), aynı Fastify + PostgreSQL API’si | Deneme APK’sı mevcut; Google Play yayını doğrulanmadı. |
+| **0.1.0 (2) · BizBize Hasbihal (iPhone)** | [Fotoğrafsız Firebase Spark yayın dalı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes), [derlenen kaynak `104543f`](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c) | 7 Aralık 2026’da App Review’a gönderildi; onay veya mağaza yayını doğrulanmadı. |
+
+Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a gönderilen 0.1.0 (2) paketi fotoğrafsızdır ve PostgreSQL’e bağlanmaz.
+
 ## Ders sunumu ve iOS yayın dosyası
 
 **BizBize Hasbihal** adıyla gönderilen iPhone sürümünün fikirden App Review’a uzanan süreci ayrı bir mühendislik vaka çalışması olarak belgelendi. Proje, kullanıcı ihtiyacını gereksinimlere; tasarım kararlarını kaynak koda; test sonuçlarını yeniden incelenebilir kanıtlara bağlar.
@@ -149,7 +159,7 @@ Güncel sürüm ortak veriyi varsayılan Docker profilinde ön planda yaklaşık
 
 Kişisel, ücretsiz ve reklamsız ilk sürüm için [Vercel Hobby + Neon Free pilot rehberi](docs/FREE_PILOT_DEPLOY.md) ve ayrı sunucusuz giriş dosyası eklendi. Bu bir canlı dağıtım veya sınırsız ücretsiz hizmet beyanı değildir.
 
-**Bu bölüm ana daldaki PostgreSQL sürümünü anlatır:** yerel geliştirme ve otomatik kontroller vardır, canlı dağıtımı doğrulanmış değildir. Ayrı Firebase Spark iOS sürümü Apple incelemesine gönderildi; henüz mağazada yayınlanmadı. Üretimde HTTPS, gerçek e-posta sağlayıcısı, yedekleme/geri yükleme, izleme ve insan moderasyonu yapılandırılmalıdır. Barındırma hizmetinin uygun HTTPS adresi kullanılabilir; bağımsız alan adı satın almak her pilot kurulum için zorunlu değildir. Ücretsiz kotalar ve öğrenci kredileri kalıcı ücretsiz hizmet garantisi vermez.
+**Bu bölüm ana daldaki PostgreSQL sürümünü anlatır:** yerel geliştirme ve otomatik kontroller vardır, canlı dağıtımı doğrulanmış değildir. Ayrı Firebase Spark iOS sürümü Apple incelemesine gönderildi; mağaza yayını doğrulanmadı. Üretimde HTTPS, gerçek e-posta sağlayıcısı, yedekleme/geri yükleme, izleme ve insan moderasyonu yapılandırılmalıdır. Barındırma hizmetinin uygun HTTPS adresi kullanılabilir; bağımsız alan adı satın almak her pilot kurulum için zorunlu değildir. Ücretsiz kotalar ve öğrenci kredileri kalıcı ücretsiz hizmet garantisi vermez.
 
 [Güvenlik modeli](docs/SECURITY.md) · [Bağımlılık taraması](docs/DEPENDENCY_AUDIT.md) · [Moderasyon](docs/MODERATION.md) · [Yayın kontrol listesi](docs/RELEASE_CHECKLIST.md)
 
