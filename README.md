@@ -2,12 +2,11 @@
 
 <img src="assets/icon.png" alt="Biz Bize uygulama simgesi" width="96" />
 
-# Biz Bize
+# BizBize Hasbihal
 
-**İki kişilik bir dünya, iki farklı backend mimarisi.**
+**İkinize özel sohbet, görevler, tarihli anılar ve isteğe bağlı konum paylaşımı.**
 
-Fotoğraflı anılar, sohbet, ortak görevler ve izinli konum paylaşımı sunan mobil uygulama;
-Firebase ve bağımsız PostgreSQL backend uygulamalarını karşılaştıran bir yazılım mühendisliği çalışması.
+App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 
 **Proje sahibi ve geliştirici: Burak Şanlı**
 
@@ -18,7 +17,22 @@ Firebase ve bağımsız PostgreSQL backend uygulamalarını karşılaştıran bi
 
 </div>
 
-## Sürümler bir bakışta
+## App Store’a gönderilen iPhone sürümü
+
+İki kişi, tek kullanımlık davet koduyla eşleşir. E-posta doğrulaması ve eşleşme tamamlandığında uygulama **Sohbet** ekranında açılır. Herkese açık akış veya rastgele eşleştirme yoktur.
+
+| Ekran | Bu iPhone sürümünde |
+| --- | --- |
+| **Konum** | Yalnızca izin verdiğinizde partneriniz son paylaşılan konumunuzu görebilir. Paylaşım kapalı başlar ve istediğiniz an durdurulabilir. |
+| **Sohbet** | Özel mesajlaşma, görev gönderme ve görev tamamlama. |
+| **Anılar** | Tarihli kısa metin notları ve isteğe bağlı takvim. Fotoğraf yükleme yoktur. |
+| **Hesap ve diller** | E-posta doğrulama, parola sıfırlama, hesap silme ve uygulama içinden Türkçe, İngilizce veya Almanca seçimi. |
+
+**Sürüm 0.1.0 (2).** [Derlenen kaynak](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c) Firebase Authentication ve Firestore kullanır. Apple’a 7 Aralık 2026’da gönderildi; son doğrulanan durum `Waiting for Review`. Onay veya mağaza yayını doğrulanmadı.
+
+[Mağaza ekran görüntülerinin üç dilde üretildiği doğrulama kaydı](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) · [Mağaza metinleri](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/APP_STORE_METADATA.md) · [iPhone yayın dalı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) · [Yayın durumu ve kanıtlar](docs/SPARK_IOS_STATUS.md)
+
+## Geliştirme kaynakları ve sürüm ayrımı
 
 | Sürüm | Kaynak | Dağıtım durumu |
 | --- | --- | --- |
@@ -40,9 +54,9 @@ Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a g�
 
 **Sürüm kesiti:** `104543f` → imzalı iOS `0.1.0 (2)` → App Store Connect `Waiting for Review` (7 Aralık 2026). İncelemeye gönderim, Apple onayı veya mağazada yayına çıkma değildir. Bu başvuru ana dalın PostgreSQL paketi ya da Android paketi için değildir.
 
-## Projenin odağı
+## Geliştirme ve mühendislik vaka çalışması
 
-Biz Bize, iki doğrulanmış kullanıcının davet koduyla eşleştiği özel bir ortak alan sunar. Harita, mesajlar ve albüm; aynı çiftin anıları, görevleri ve isteğe bağlı son konumu etrafında birleşir. Herkese açık akış veya rastgele eşleştirme bulunmaz.
+Bu bölüm Apple’a gönderilmiş üründen ayrı olan geliştirme kaynaklarını anlatır. PostgreSQL ana dalındaki albüm ve fotoğraf işlevleri, 0.1.0 (2) iPhone paketinde bulunmaz.
 
 Çalışmanın mühendislik odağı, aynı ürünün iki farklı backend yaklaşımıyla uygulanmasıdır: yönetilen kimlik/veri servisleriyle kurulan **Firebase sürümü** ve kimlikten veri silmeye kadar iş kurallarını uygulamanın üstlendiği **Fastify + PostgreSQL sürümü**. İki yaklaşımın kaynak kodu, güven sınırları, tutarlılık mekanizmaları ve işletim sorumlulukları birlikte incelenebilir.
 
