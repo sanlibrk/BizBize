@@ -44,9 +44,11 @@ function setup() {
       kind:'text', body:'PRIVATE', created_at:'untrusted'}, create);
     return {pairId, messageId};
   };
-  const store = makeFirestoreChatPushStore(db);
+  const disabled = new Set();
+  const auth = {getUsers: async ids => ({users: ids.map(({uid}) => ({uid, disabled: disabled.has(uid), emailVerified:true}))})};
+  const store = makeFirestoreChatPushStore(db, auth);
   const send = makeChatPushSender({store, clock:() => now, transport:{send: async x => sends.push(x)}});
-  return {put, add, store, send, sends, rows};
+  return {put, add, store, send, sends, rows, disabled};
 }
 test('Firestore source uses committed document metadata, never forwards message text, and atomically dedupes', async () => {
   const f = setup(), event = f.add(1);
@@ -84,4 +86,11 @@ test('recipient burst and daily acceptance budget fail closed without impacting 
   const e = f.add(3);
   assert.equal(await f.send(e),'skipped');
   assert.equal(f.rows.has(pairingPath + '/messages/' + e.messageId),true);
+});
+
+test('retained profiles of disabled Auth accounts do not cause delivery', async () => {
+  const f = setup();
+  f.disabled.add('user2');
+  assert.equal(await f.send(f.add(1)), 'skipped');
+  assert.equal(f.sends.length, 0);
 });

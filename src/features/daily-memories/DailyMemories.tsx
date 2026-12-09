@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View, Platform } from 'react-native';
 import { BookHeart, CalendarDays, ChevronLeft, ChevronRight, Heart, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { Body, Button, C, Empty, Field, Heading, IconButton } from '../../components/ui';
 import { useTranslation } from '../../i18n/provider';
@@ -65,7 +65,7 @@ export default function DailyMemories({ userId, preview, cloud }: {
   const beginEdit = (entry: DailyMemory) => {
     setPendingDelete(null); setNotice(''); setDraft({ id: entry.id, day: entry.day, body: entry.body });
   };
-  return <ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.intro}>
       <View style={s.introIcon}><Heart size={20} color={C.pink} /></View>
       <View style={s.introCopy}>

@@ -23,4 +23,8 @@
 
 ## Ayrı sohbet düzeltmesi
 
-Gecikmeli gönderim tamamlandığında sonradan yazılan taslak artık silinmez. Hızlı çift dokunuş tek istek başlatır. Hesap/eşleşme değişince sohbet taslağı ekranda taşınmaz. Spark yazısı, gönder tuşuna basıldığı ekrandaki eşleşme artık geçerli değilse yeni eşleşmeye aktarılmaz. Bu değişiklik push altyapısından bağımsızdır. Eski sohbetlerde daha geriye gezinme ve erimiş davet kodunu yenileme akışının bir fiziksel testte ayrıca değerlendirilmesi önerilir. Fiziksel iPhone’da yavaş ağ ve peş peşe yazma senaryoları yeni imzalı paketle denenmelidir.
+Gecikmeli gönderim tamamlandığında sonradan yazılan taslak artık silinmez. Hızlı çift dokunuş tek istek başlatır. Hesap/eşleşme değişince sohbet taslağı ekranda taşınmaz. Spark yazısı, gönder tuşuna basıldığı ekrandaki eşleşme artık geçerli değilse yeni eşleşmeye aktarılmaz. Bu değişiklik push altyapısından bağımsızdır. Eski sohbetlerde daha geriye gezinme ve süresi dolmuş davet kodunu yenileme akışının bir fiziksel testte ayrıca değerlendirilmesi önerilir. Fiziksel iPhone’da yavaş ağ ve peş peşe yazma senaryoları yeni imzalı paketle denenmelidir.
+
+### Klavyeyi kaydırarak kapatma (iPhone)
+
+Sohbet, giriş/kayıt, eşleşme, anı notu, içerik bildirimi ve şifre ekranlarında iOS'un yerleşik etkileşimli klavye kaydırması kullanılır. Android'in kaydırma davranışı ve mevcut dokunma ayarı değişmez. Kısa/boş sohbette de aşağı sürüklenebilmesi için dikey esneme açık. Klavye açıkken sohbet kutusunun hemen altındaki mevcut boşluk da klavye kenarından başlatılan aşağı hareketi yakalayan ayrı bir yerleşik iOS kaydırma alanıdır. Alanın boyutu sabittir; mesaj metninin içini veya göndere dokunmayı engellemez. Fiziksel kabul: bir taslak yaz, konuşma alanından klavyeyi aşağı sürükle; metnin kaldığını, tekrar yazılabildiğini ve Gönder'in normal çalıştığını doğrula.

@@ -15,7 +15,13 @@ function sameEvent(pairId, messageId) {
   return typeof pairId === 'string' && typeof messageId === 'string' && SAFE_PAIR.test(pairId) && SAFE_MESSAGE.test(messageId);
 }
 
-export function makeFirestoreChatPushStore(db) {
+export function makeFirestoreChatPushStore(db, auth) {
+  if (typeof auth?.getUsers !== 'function') throw new TypeError('Admin Auth verification is required');
+  const activeUsers = async (...uids) => {
+    if (uids.length !== 2 || !uids.every(identity)) return new Set();
+    const result = await auth.getUsers(uids.map(uid => ({ uid })));
+    return new Set(result.users.filter(user => user.disabled === false && user.emailVerified === true).map(user => user.uid));
+  };
   const readEvent = async (tx, {pairId, messageId}) => {
     if (!sameEvent(pairId, messageId)) return null;
     const pairRef = db.doc('sparkPairs/' + pairId);
@@ -52,35 +58,47 @@ export function makeFirestoreChatPushStore(db) {
   };
 
   return {
-    readCanonical: event => db.runTransaction(tx => readEvent(tx, event), { readOnly: true }),
-    reserveIfEligible: args => db.runTransaction(async tx => {
-      const stateRef = db.doc(STATE);
-      const event = await readEvent(tx, args);
-      if (!event || event.revision !== args.revision || event.blocked !== false ||
-          event.senderAccount.id !== args.senderId || event.recipientAccount.id !== args.recipientId ||
-          !event.senderAccount.enabled || !event.recipientAccount.enabled ||
-          event.senderAccount.pairId !== args.pairId || event.recipientAccount.pairId !== args.pairId ||
-          !event.device?.sessionActive || !event.device?.optIn ||
-          event.device.expiresAtMs <= args.now || args.expiresAt <= args.now) return false;
+    readCanonical: async input => {
+      const result = await db.runTransaction(tx => readEvent(tx, input), { readOnly: true });
+      if (!result) return null;
+      const { senderAccount, recipientAccount } = result;
+      const enabled = await activeUsers(senderAccount.id, recipientAccount.id);
+      senderAccount.enabled &&= enabled.has(senderAccount.id);
+      recipientAccount.enabled &&= enabled.has(recipientAccount.id);
+      return result;
+    },
+    reserveIfEligible: async args => {
+      const enabled = await activeUsers(args.senderId, args.recipientId);
+      if (!enabled.has(args.senderId) || !enabled.has(args.recipientId)) return false;
+      return db.runTransaction(async tx => {
+        const stateRef = db.doc(STATE);
+        const event = await readEvent(tx, args);
+        if (!event || event.revision !== args.revision || event.blocked !== false ||
+            event.senderAccount.id !== args.senderId || event.recipientAccount.id !== args.recipientId ||
+            !event.senderAccount.enabled || !event.recipientAccount.enabled ||
+            event.senderAccount.pairId !== args.pairId || event.recipientAccount.pairId !== args.pairId ||
+            !event.device?.sessionActive || !event.device?.optIn ||
+            event.device.expiresAtMs <= args.now || args.expiresAt <= args.now) return false;
 
-      const snapshot = await tx.get(stateRef);
-      const state = snapshot.data() ?? { day: '', dayTotal: 0, recent: [] };
-      if (!Array.isArray(state.recent) || state.recent.length > 45 || !Number.isSafeInteger(state.dayTotal) ||
-          state.dayTotal < 0 || typeof state.day !== 'string' ||
-          state.recent.some(x => !Number.isSafeInteger(x?.at) || typeof x?.key !== 'string' || typeof x?.recipient !== 'string')) return false;
-      const day = new Date(args.now).toISOString().slice(0,10);
-      if (state.day > day) return false;
-      const dayTotal = state.day === day ? state.dayTotal : 0;
-      if (dayTotal >= MAX_DAY_ACCEPTS) return false;
+        const snapshot = await tx.get(stateRef);
+        const state = snapshot.data() ?? { day: '', dayTotal: 0, recent: [] };
+        if (!Array.isArray(state.recent) || state.recent.length > 45 || !Number.isSafeInteger(state.dayTotal) ||
+            state.dayTotal < 0 || typeof state.day !== 'string' ||
+            state.recent.some(x => !Number.isSafeInteger(x?.at) || typeof x?.key !== 'string' || typeof x?.recipient !== 'string')) return false;
+        const day = new Date(args.now).toISOString().slice(0,10);
+        if (state.day > day) return false;
+        const dayTotal = state.day === day ? state.dayTotal : 0;
+        if (dayTotal >= MAX_DAY_ACCEPTS) return false;
 
-      const recent = state.recent.filter(x => x.at >= args.now - 120_000);
-      if (recent.some(x => x.key === args.eventKey ||
-          (x.recipient === args.quietKey && x.at > args.now - Math.max(15_000, args.minIntervalMs))) ||
-          recent.filter(x => x.at > args.now - 60_000).length >= Math.min(10, args.limitPerMinute)) return false;
-      tx.set(stateRef, { day, dayTotal: dayTotal + 1, recent: [
-        ...recent, { key: args.eventKey, recipient: args.quietKey, at: args.now },
-      ] });
-      return true;
-    }),
+        const recent = state.recent.filter(x => x.at >= args.now - 120_000);
+        if (recent.some(x => x.key === args.eventKey ||
+            (x.recipient === args.quietKey && x.at > args.now - Math.max(15_000, args.minIntervalMs))) ||
+            recent.filter(x => x.at > args.now - 60_000).length >= Math.min(10, args.limitPerMinute)) return false;
+        tx.set(stateRef, { day, dayTotal: dayTotal + 1, recent: [
+          ...recent, { key: args.eventKey, recipient: args.quietKey, at: args.now },
+        ] });
+        return true;
+      });
+    },
   };
 }

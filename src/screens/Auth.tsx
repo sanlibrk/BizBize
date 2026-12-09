@@ -37,7 +37,7 @@ export default function Auth() {
     } catch (e) { setNotice(authMessage(e)); }
     finally { setBusy(false); }
   };
-  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}><ScrollView contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
+  return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}><ScrollView contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.brand}><Logo /><View style={s.pill}><Text style={s.pillText}>{t("SADECE İKİNİZE")}</Text></View></View>
     <LanguageSelector />
     {mode === 'welcome' ? <>
