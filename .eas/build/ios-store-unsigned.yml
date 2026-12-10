@@ -15,13 +15,12 @@ build:
           test -n "${EXPO_PUBLIC_FIREBASE_APP_ID:-}"
           test -n "${EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN:-}"
     - eas/prebuild
-    - eas/configure_ios_version:
-        inputs:
-          build_number: '3'
     - run:
         name: Compile the unsigned physical iPhone release archive
         command: |
           set -euo pipefail
+          ruby -rxcodeproj -e 'p = Xcodeproj::Project.open(Dir["ios/*.xcodeproj"].first); p.targets.select { |t| t.product_type == "com.apple.product-type.application" }.each { |t| t.build_configurations.each { |c| c.build_settings["CURRENT_PROJECT_VERSION"] = "3" } }; p.save'
+          find ios -maxdepth 3 -name Info.plist -not -path '*/Pods/*' -exec /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 3" {} \;
           pod install --project-directory=ios
           workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
           test -n "$workspace"
