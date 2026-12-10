@@ -2,6 +2,19 @@
 
 **Son doğrulanan durum, 10 Aralık 2026 18.58 TSİ:** Apple, **BizBize Hasbihal 0.1.0 (5)** başvurusunu inceleme sırasına aldı (Waiting for Review). Eski 0.1.0 (2) başvurusu çekildi. 5 için Apple onayı sonrasında otomatik yayın seçili. Bu tarihte onay ve Türkiye App Store’da indirilebilirlik doğrulanmadı.
 
+## 0.1.1 (7): Yerel aday ve canlı bildirim kanıtı
+
+**0.1.1 (7)** kaynağı doğrulanmış sürüm adayıdır. Sohbet yazma alanı ve Anılar klavye davranışı düzeltildi. Atanan görevlerde alıcı tamamlar/reddeder; gönderen geri çeker. Ortak görev ayrı iki onayla kapanır; tamamlanan görev tercihen tek bir tarihli anıya dönüştürülebilir. Partner mesajı uzun basma menüsünden bildirilebilir, sağa kaydırmayla aynı çifte ait bir mesajı alıntılayarak yanıtlanabilir. Alıntıda mesajın kendisi yinelenmez.
+
+**Bildirim sunucusu ve Expo bağlantısı doğrulandı. iPhone’a teslim doğrulanmadı.** Taze sentetik olay Worker tarafından yaklaşık 20 saniyede alındı; izinli test cihazı bulunmadığı için gönderim yapılmadı. Expo’nun kimlikli boş isteğe HTTP 200 vermesi Expo gönderim bileti veya APNs teslim onayı değildir.
+
+İki cihazlık Ad Hoc profil hazır, imzalı 7 arşivi henüz yok. **7 Apple’a yüklenmedi ve incelemeye gönderilmedi. 5’in mevcut başvurusu korundu.**
+
+- 00.05 TSİ: Üretim Worker’ı taze sentetik olayı yaklaşık 20 saniye içinde aldı. Uygun/izinli test cihazı yoktu, sıfır bildirim gönderimi bekleniyordu.
+- 00.10 TSİ: Expo, kimlikli boş denemeye HTTP 200 verdi. Cihaz listesi boştu; Expo gönderim bileti veya APNs teslim kaydı yoktu.
+- 00.36 TSİ: Örnek gerçek mesaj, alıcı uygulamayı açınca göründü. 00.35–00.38 arasında kuyruk kaydı bulunmadı; göndericide eski sürüm kullanıldığı doğrulandı. Bu gözlem bildirim teslimi değildir.
+- Son kaynak: `6a69318810fee2bebe66b7d57aeb1f0398f6ca7d`. Metro iOS Hermes çıktısı 7,3 MB; son düzeltmenin 8 hedefli geometri/jest kontrolü geçti. Önceki ayrı Firestore emülatör koşusunda dört senaryo geçti. Sonraki adımlar iOS arşivi, imza, fiziksel doğrulama ve ayrı Apple işlemleridir.
+
 ## 10 Aralık 2026: 4 numaralı paketten 5’e
 
 | Adım | Doğrulanan sonuç |
@@ -11,7 +24,7 @@
 | Başvuru değişimi | 2’nin otomatik yayını kapatıldı ve eski başvuru çekildi. Sürüme 5 bağlandı, otomatik yayın seçildi. Apple tek öğeli başvuruyu inceleme sırasına aldı. |
 | TestFlight | Paket 5 yalnız geliştiricinin bulunduğu iç test grubuna eklendi. Davet teslimi, kurulum ve fiziksel test doğrulanmadı. |
 | Dağıtım | Çin ana karası hariç 174 bölge seçili. AB için ticari olmayan geliştirici beyanı kaydedildi. Bölge ayarı mağaza yayını değildir. |
-| Bildirim | Apple bildirim anahtarı Expo’ya bağlandı. Özel Cloudflare Worker kapalı olarak kuruldu. Firebase–Expo canlı bağlantısı ve iPhone’a teslim doğrulanmadı. Apple inceleme notuna bildirimin etkin olmadığı yazıldı. |
+| Bildirim | Apple bildirim anahtarı Expo’ya bağlandı. Özel Cloudflare Worker bu tarihsel kesitte kapalı olarak kuruldu. Firebase–Expo canlı bağlantısı ve iPhone’a teslim doğrulanmadı. Apple inceleme notuna bildirimin etkin olmadığı yazıldı. |
 
 ### 10 Aralık doğrulama kesiti
 

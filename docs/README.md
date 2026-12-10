@@ -4,10 +4,10 @@ Bu dizin, aynı mobil ürünün Firebase ve kendi backend uygulamalarını karş
 
 ## Mobil Uygulama Geliştirme dersi
 
-**iPhone yayın durumu, 10 Aralık 2026:** `0.1.0 (5)` Apple inceleme sırasında. Eski 2 numaralı başvuru çekildi; Apple onayı sonrası otomatik yayın seçili. Bulut bildirim sunucusu etkin değil. 0.1.1 (6) için imzasız arşiv üretildi ancak Apple’a yüklenmedi.
+**Yayın:** 5’in Apple başvurusu korundu; 7 yerel kaynak adayı ve Apple’a yüklenmedi. Sunucu ve Expo bağlantısı doğrulandı; fiziksel iPhone teslimi doğrulanmadı. [Ayrıntılı yayın günlüğü](SPARK_IOS_STATUS.md).
 
-- [Akademik teknik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](academic/BizBize_Akademik_Rapor.pdf) · [Word](academic/BizBize_Akademik_Rapor.docx)
-- [Güncel sınıf sunumu (20 slayt, PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşma metni PDF](academic/BizBize_Konusma_Metni.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](academic/BIZBIZE_SUNUM_KAYNAGI.json)
+- [Akademik teknik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](academic/BizBize_Akademik_Rapor.pdf)
+- [Güncel sınıf sunumu (24 slayt, PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşma metni PDF](academic/BizBize_Konusma_Metni.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](academic/BIZBIZE_SUNUM_KAYNAGI.json)
 - [Spark iOS yayın günlüğü](SPARK_IOS_STATUS.md): App Review’a gönderilen iOS sürümü, yöntem ve kanıt sınırları.
 
 ## Çalışmayı değerlendirmek için

@@ -14,7 +14,7 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-527A72)](LICENSE)
 
 <p>
-  <a href="docs/academic/BizBize_Sinif_Sunumu.pdf"><img src="docs/academic/sunum-rozeti.svg" width="252" alt="20 slaytlık sınıf sunumu PDF dosyasını aç" /></a>
+  <a href="docs/academic/BizBize_Sinif_Sunumu.pdf"><img src="docs/academic/sunum-rozeti.svg" width="252" alt="24 slaytlık sınıf sunumu PDF dosyasını aç" /></a>
   <a href="docs/academic/BizBize_Akademik_Rapor.pdf"><img src="docs/academic/rapor-rozeti.svg" width="252" alt="Teknik vaka raporu PDF dosyasını aç" /></a>
 </p>
 
@@ -26,15 +26,19 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 
 Davetle eşleşen iki doğrulanmış hesap, ortak sohbeti ve bitmemiş görevleri görür. Tarihli anılar metin olarak tutulur; takvim istenince açılır. Konum paylaşımı başlangıçta kapalıdır ve kullanıcı durdurduğunda son ölçüm kaldırılır. iPhone mağaza profili React Native, Expo, Firebase Authentication ve Firestore ile çalışır; fotoğraf yüklemez.
 
-### iPhone yayın durumu, 10 Aralık 2026
+### iPhone yayın ve Build 7 durumu
 
-**0.1.0 (5)** Apple’da `Waiting for Review`. Eski 2 numaralı başvuru çekildi. Apple 5’i onaylarsa otomatik yayın başlayacak; mağaza yayını henüz doğrulanmadı. Bildirim istemcisi pakette yapılandırıldı, ancak Cloudflare Worker etkin değil ve fiziksel iPhone teslimi doğrulanmadı.
+**0.1.0 (5)**: Son doğrulanan Apple durumu `Waiting for Review` (10 Aralık 2026, 18.58 TSİ). Eski 2 çekildi; 5 için Apple onayından sonra otomatik yayın seçildi. Mağaza yayını doğrulanmadı. **0.1.1 (6)** ayrı imzasız Expo arşividir ve Apple’a yüklenmedi.
 
-**0.1.1 (6)** için ayrı imzasız Expo arşivi oluşturuldu. Arşiv kimliği, sürümü, derleme numarası ve bildirim seçeneği doğrulandı. 6 Apple’a yüklenmedi, incelemede değil ve yayımlanmadı.
+**0.1.1 (7)** kaynağı doğrulanmış sürüm adayıdır. Son kesit 6a69318: Metro iOS Hermes çıktısı 7,3 MB; 8 hedefli geometri ve jest kontrolü geçti. Kaynak kanıtı, imzalı native arşiv veya Apple’a yükleme kanıtı değildir. Sohbet yazma alanı ve Anılar klavye davranışı düzeltildi. Atanan görevlerde alıcı tamamlar/reddeder; gönderen geri çeker. Ortak görev ayrı iki onayla kapanır; tamamlanan görev tercihen tek bir tarihli anıya dönüştürülebilir. Partner mesajı uzun basma menüsünden bildirilebilir, sağa kaydırmayla aynı çifte ait bir mesajı alıntılayarak yanıtlanabilir. Alıntıda mesajın kendisi yinelenmez.
+
+**Bildirim sunucusu ve Expo bağlantısı doğrulandı. iPhone’a teslim doğrulanmadı.** Taze sentetik olay Worker tarafından yaklaşık 20 saniyede alındı; izinli test cihazı bulunmadığı için gönderim yapılmadı. Expo’nun kimlikli boş isteğe HTTP 200 vermesi Expo gönderim bileti veya APNs teslim onayı değildir.
+
+İki cihazlık Ad Hoc profil hazır, imzalı 7 arşivi henüz yok. **7 Apple’a yüklenmedi ve incelemeye gönderilmedi. 5’in mevcut başvurusu korundu.**
 
 ### Ders dosyaları
 
-[20 slaytlık sunum PDF](docs/academic/BizBize_Sinif_Sunumu.pdf), gerçek arayüz görselleri ve iOS kaynak kodundan alıntılarla daveti, rıza iptalini, bildirim hattını ve Apple başvurusunu anlatır. [Teknik rapor PDF](docs/academic/BizBize_Akademik_Rapor.pdf) yöntem ve kanıtın sınırlarını ayrıntılandırır. [Rapora metin olarak eriş](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) veya [konuşma metnini aç](docs/academic/BizBize_Konusma_Metni.pdf).
+[24 slaytlık sunum PDF](docs/academic/BizBize_Sinif_Sunumu.pdf), gerçek arayüz görselleri ve iOS kaynak kodundan alıntılarla daveti, rıza iptalini, bildirim hattını ve Apple başvurusunu anlatır. [Teknik rapor PDF](docs/academic/BizBize_Akademik_Rapor.pdf) yöntem ve kanıtın sınırlarını ayrıntılandırır. [Rapora metin olarak eriş](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) veya [konuşma metnini aç](docs/academic/BizBize_Konusma_Metni.pdf).
 
 ## Geliştirme ve mühendislik vaka çalışması
 

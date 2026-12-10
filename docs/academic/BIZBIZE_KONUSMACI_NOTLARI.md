@@ -1,6 +1,6 @@
 # BizBize Hasbihal: Konuşma metni
 
-Burak Şanlı. 20 slayt. Metin doğrudan okunabilir; başlıklar ve numaralar geçiş işaretidir. Yaklaşık 10–12 dakika, kısa ekran ve kod durakları dahil.
+Burak Şanlı. 24 slayt. Metin doğrudan okunabilir; başlıklar ve numaralar geçiş işaretidir. Yaklaşık 12–14 dakika, kısa ekran ve kod durakları dahil.
 
 [Sınıf sunumu PDF](BizBize_Sinif_Sunumu.pdf) · [Okuma metni PDF](BizBize_Konusma_Metni.pdf) · [Teknik rapor PDF](BizBize_Akademik_Rapor.pdf)
 
@@ -50,50 +50,70 @@ Konumda iki önemli karar var. Birincisi, açık rıza olmadan paylaşım başla
 
 [Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203)
 
-## Slayt 10. Gündelik kullanımda üç düzeltme
+## Slayt 10. Sohbet ve Anılar’da klavye aynı sorun değil
 
-Günlük kullanımda küçük görünen iyileştirmeler de vardı. iPhone’da yazı yazarken klavyeyi kaydırarak kapatma davranışını ele aldım. Sohbet ekranında bitmemiş görevlerin önce görünmesini istedim ama sohbet geçmişini yeniden sıralamak istemedim. Anılarda da takvimi sürekli ekranda tutmak yerine kullanıcı istediğinde açılır hâle getirdim. Konum ekranındaki seçili durum, önceki isteği değil gerçekten doğrulanan paylaşım biçimini yansıtıyor.
+Sohbette ekran kökü, başlık ve büyüyen yazma alanının klavyeyle aynı yerleşim içinde kalmasını sağlar. Kısa aşağı hareketi yalnız hareket başladıktan sonra yakalanır; dokunma anındaki gönder ve görev düğmeleri engellenmez. Anılar’da yerel imleç davranışını korudum. İlk odakta notun pencere ve içerik konumunu ölçüp gerekiyorsa kaydırmayı düzelttim. Başlıktan kısa aşağı çekme klavyeyi kapatıyor ama notun iç kaydırmasına karışmıyor. Bunlar Build 7 kaynak değişiklikleri. Ürünün kendi simülatör ekranları bu iki yeni klavye hareketinin gerçek cihazda başarılı olduğunu kanıtlamaz.
 
-## Slayt 11. Açık görev üstte; geçmiş yerinde
+Kaynak: yerel Build 7 adayı, src/features/daily-memories/DailyMemories.tsx 39-47.
+
+## Slayt 11. Atanan görev ile ortak görev ayrıldı
+
+Atanan görevde gönderen geri çekebilir; alıcı ise tamamlar veya reddeder. Ortak görevde iki kişinin ayrı onayı gerekir. İlk onay yalnız listeye katılır; tamamlanma zamanı ikinci farklı katılımcıdan sonra yazılır. Bir kişi aynı görevi iki kez onaylayamaz. Önceki görevler kapsam alanı olmasa bile atanmış görev olarak okunur. Arayüzdeki düğme listesi kolaylık sağlıyor; işlemi yürütmek için etkin çift tekrar denetleniyor.
+
+## Slayt 12. İkinci onay tamamlar; anı isteğe bağlı
+
+İki onay geldikten sonra otomatik bir anı yazmıyorum. Kullanıcı isterse tamamlanmış görevi bir kez anıya dönüştürebilir. Kod, görev ID’sinden deterministik bir anı kimliği üretip işlem içinde görevi yeniden okuyor; zaten anı bağlıysa ikinci bir belge oluşturmuyor. Daha sonra görevdeki bağlantıyla anı belgesini birlikte yazıyor. Reddedilmiş ya da geri çekilmiş kayıt, tamamlanmış görev gibi dönüştürülmez.
+
+Kaynak: yerel Build 7 adayı, src/lib/sparkNotes.ts 264-274.
+
+## Slayt 13. Uzun bas: bildir. Sağa kaydır: alıntıla.
+
+Sürekli görünen rapor düğmesini kaldırdım. Partnerin mesajına uzun basınca veya VoiceOver eylemiyle rapor formuna geçilebiliyor; anında rapor gönderilmiyor. Sağa yeterince belirgin hareket mesajı alıntılamayı başlatıyor; dikey kaydırma aynı şey değil. Yalnız mesajın kimliği kaydediliyor. Özgün mesaj aynı etkin çiftte yoksa ya da silinmişse yerine açık bir uyarı gösteriliyor, yanıtın kendisi duruyor.
+
+Kaynak: yerel Build 7 adayı, src/lib/chatReply.ts 3-11.
+
+## Slayt 14. Açık görev üstte; geçmiş yerinde
 
 Görev düzenlemesini kaynakta göstereyim. Mesaj listesindeki açık görevlerle tamamlanma işlemi sürmekte olanları bir araya getiriyorum. Aynı görev kimliği iki yerde varsa bir Map içinde tek kayda dönüşüyor. Daha sonra açık görevleri tarih sırasına koyuyorum. Önemli olan bu listeyi ana sohbet geçmişinden ayrı türetmek. Yani görev görünür kalırken mesaj zaman çizgisine müdahale etmiyorum. Bu bir görünürlük kararı; veritabanını iki kez yazmak değil.
 
 [Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12)
 
-## Slayt 12. Üç dil, aynı veri
+## Slayt 15. Üç dil, aynı veri
 
 Bu üç görüntü gerçek iOS simülatöründe üretilen ekranlar. Türkçe, İngilizce ve Almanca arayüzü ayrı ayrı hazırladım. Kullanıcı içeriği dil değişince çevrilmiyor; gördüğünüz sentetik mesajın aynı kalmasının nedeni bu. Apple izin açıklamaları ve mağaza metinleri ise ayrı katmanlar. Görüntüler arayüzün simülatörde açıldığını gösterir; bunlardan fiziksel telefon kurulumu veya arka planda bildirim teslimi sonucu çıkarmıyorum.
 
-## Slayt 13. Mesaj kaydı, kilit ekranı bildirimi değildir
+## Slayt 16. Mesaj kaydı, kilit ekranı bildirimi değildir
 
 Sohbet açıkken Firestore’daki değişiklik uygulamada görülebilir. Ama uygulama kapalıyken iPhone’a uyarı göndermek farklı bir akış. Mesaja bağlı sınırlı bir olay kuyruğa giriyor; gönderici, alıcının eşleşmesini ve iznini değerlendiriyor; uygun durumda Expo, Apple’ın bildirim servisine yöneliyor. Kuyruğa mesaj gövdesini veya konumu koymadım. Hedef kilit ekranında özel mesajı açığa çıkarmadan genel bir uyarı göstermek. Bu tasarım ile gerçek teslimi ayrı tutuyorum.
 
-## Slayt 14. İstemci hazır, sunucu kapalı
+## Slayt 17. Sunucu ve Expo bağlantısı doğrulandı
 
-Buradaki kodun ilk satırları projenin neden bildirim gönderdiğiyle ilgili en önemli sınırı koyuyor. Yayın bayrağı açık olmalı, doğru Firebase projesi seçilmeli ve servis bağlantıları mevcut olmalı. Build 5’e bildirim istemcisini ekledim, Apple bildirim anahtarını Expo’ya bağladım ve Cloudflare sunucusunu özel, kapalı bir dağıtım olarak hazırladım. Firebase’den kilitli iPhone’a kadar gerçek teslimi doğrulamadım. Bu yüzden bugün çalışan bildirim özelliği diye sunmuyorum.
+Gece yapılan ayrı sunucu kontrolünde Worker, taze sentetik olayı yaklaşık yirmi saniyede aldı. Opt-in yapan test cihazı yoktu, bu yüzden sıfır gönderim bekleniyordu. Expo’nun resmî servisi kimlikli boş isteğe HTTP 200 verdi; bu bir gönderim bileti veya APNs onayı değil. Sonraki gerçek mesaj yalnız uygulama açılınca görüldü, ilgili dakikalarda kuyruk kaydı bulunmadı ve gönderici eski sürümdeydi. Sonuç: sunucu ve Expo bağlantısı doğrulandı, iPhone’a teslim doğrulanmadı.
 
-[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16)
+## Slayt 18. Yerel doğrulama neyi kapsıyor?
 
-## Slayt 15. Üç koşu, üç farklı kapsam
+Önceki Node yayın koşusunda 70, TypeScript koşusunda 30 başarı ve beş atlama var. Son rapor ve alıntı güncellemesinden sonra ayrı Firestore emülatör koşusundaki dört senaryo geçti. Rapor ve alıntıdan sonraki Expo iOS JS dışa aktarımı da hazır. Bu koşuları toplayıp tek yüzde vermiyorum; yerel JS paketi Apple’ın teslim aldığı imzalı paket değildir.
 
-Bu rakamları bir başarı yüzdesi gibi toplamıyorum. Yetmiş Node testi yayın ve bildirim koduna, yirmi beş başarılı TypeScript senaryosu istemci mantığına ait; o koşuda dört senaryo atlandı. Üç başarılı Firestore senaryosu ise farklı bir emülatör koşusu. Bir kuralın emülatörde beklenen cevabı vermesi önemli, fakat canlı cihaz davranışı değildir. Kimlik, veri kuralı, simülatörde arayüz ve Apple’ın teknik kabulü farklı kanıtlar.
+## Slayt 19. Build 7 kaynağı doğrulandı
 
-## Slayt 16. 2’den 5’e: asıl sorun imzaydı
+Build 7’nin kaynak kesiti altı-a-altı-dokuz-üç-bir-sekiz. Son klavye düzeltmesinin sekiz hedefli geometri ve jest kontrolü geçti. Metro, 7,3 megabaytlık iOS Hermes çıktısı üretti. Ad Hoc profil doğrulandı ama profil, imzalı arşiv veya Apple’a yükleme kanıtı değil. Fiziksel klavye, kaydırma veya bildirimin cihaza teslimi bunlarla doğrulanmadı. Build 7’nin Apple’a yüklenmesi bu kesitte doğrulanmadı; Build 5’in mevcut inceleme başvurusu korundu.
+
+## Slayt 20. 2’den 5’e: asıl sorun imzaydı
 
 İlk iPhone başvurusunu 7 Aralık’ta 2 numaralı paketle yaptım. Sonraki güncellemelerde 4 numaralı paket üretildi ama Apple işleme aşamasında imza hatası bildirdi. Yani derleme hattının çıktı vermesi yeterli değildi. Uygulama kimliğini, dağıtım sertifikasını ve App Store profilini aynı arşiv üzerinde doğru eşleştiren native Xcode imzasıyla 5’i hazırladım. Apple 5’i işleyip seçilebilir gösterdiğinde teknik engel çözülmüş oldu. Bu hâlâ inceleme kararı değildi.
 
-## Slayt 17. İncelemeye giden tek paket: 5
+## Slayt 21. Apple’daki 5, yereldeki 7 aynı şey değil
 
-Eski paketin yanlışlıkla otomatik çıkmaması için önce ayarı kapattım, sonra 2 numaralı başvuruyu geri çektim. Yalnızca 5’i yeni başvuruya bağlayıp Apple onayından sonra otomatik yayın seçtim. Son doğruladığım panel sonucu Waiting for Review. 0.1.1 sürümünün 6 numaralı imzasız arşivi Expo’da üretildi. Sürüm, derleme numarası, iOS uygulama kimliği ve bildirim seçeneği arşivde doğrulandı. Apple’a yüklenmedi; incelemede veya yayında değil. Yani bu tarihte mağaza için kanıtladığım sonuç, 5’in inceleme sırasına alınması.
+Eski 2 numaralı başvuruyu çekip 5’i Apple’a gönderdim. 5 için onaydan sonra otomatik yayın seçilmişti. Bu revizyonda o başvuruya dokunulmadı. 6 ayrı bir imzasız arşivdi. 7 ise yeni klavye, görev, rapor ve alıntı düzenlemelerini tek yerel adayda topluyor. Bu kesitte 7 için Apple yüklemesi veya inceleme kaydı doğrulanmadı; 5’in yerini almış gibi anlatmıyorum.
 
-## Slayt 18. App Store, TestFlight ve bölge ayrı kararlar
+## Slayt 22. App Store, TestFlight ve bölge ayrı kararlar
 
 Dağıtım ayarında Çin ana karası hariç yüz yetmiş dört bölge seçildi. AB tarafında ticari olmayan geliştirici beyanı kaydedildi. Bu ayarlar mağazada bugün indirme yapılabildiğini göstermez. TestFlight’ta 5 yalnız geliştiricinin bulunduğu iç gruba eklendi. Orada da gruba erişimin eklenmesi ile davetin teslimi ve fiziksel telefonda kurulum farklı şeyler. Sunumda her cümlenin arkasında hangi kaydın olduğunu ayrı tutmamın nedeni bu.
 
-## Slayt 19. Gösterdiğim şey: karar ve kanıt
+## Slayt 23. Gösterdiğim şey: karar ve kanıt
 
 Sonuç olarak BizBize’de yalnızca güzel bir sohbet ekranı hedeflemedim. Eşleşmeyi tek işlemde korudum, kuralları arayüzden bağımsız uyguladım, konum durdurulunca son ölçümü sildim ve ürünün mağaza başvurusunu izlenebilir bıraktım. Şu anda açık kalan noktalar, uzaktan bildirimin gerçek telefona teslimi ile Apple onayı ve mağazadan ilk kamuya açık indirme. Dilerseniz koddan davet işlemini veya sınıf için hazırladığım yerel örnek dünyayı tekrar açabilirim. Dinlediğiniz için teşekkür ederim.
 
-## Slayt 20. Kaynağı açıp kontrol edebilirsiniz
+## Slayt 24. Kaynağı açıp kontrol edebilirsiniz
 
-Soru gelirse buradan kaynakları açabilirim. Kod örneklerinin tamamı 5 numaralı paketin ilişkilendirildiği GitHub kaynak kesitine gidiyor. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım.
+Soru gelirse buradan kaynakları açabilirim. Build 5 alıntıları ilgili GitHub kaynak satırlarına gidiyor. Yeni düzenlemeler yerel Build 7 kod kesiti olarak etiketlendi. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım.

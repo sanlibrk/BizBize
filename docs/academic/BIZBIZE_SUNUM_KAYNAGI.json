@@ -6,7 +6,7 @@
     "title": "BizBize\nHasbihal",
     "subtitle": "Özel bir mobil alanı tasarlamak, sınamak ve Apple’a teslim etmek",
     "labels": [
-      "Burak Şanlı • Mobil Uygulama Geliştirme • 10 Aralık 2026"
+      "Burak Şanlı • Mobil Uygulama Geliştirme • Build 7 teknik kesiti"
     ],
     "script": "Merhaba hocam, ben Burak Şanlı. Bugün BizBize Hasbihal’i yalnızca ekranlar üzerinden değil, uygulamanın arkasında verdiğim kararlar üzerinden anlatacağım. İki kişi eşleştiğinde veriye kimin eriştiğini, ağ yavaşladığında arayüzün nasıl davrandığını ve uygulama kapalıyken bildirim göndermek için neden ayrı bir sunucu gerektiğini göstereceğim. Son bölümde de iPhone paketinin Apple’a kadar hangi adımlardan geçtiğini anlatacağım. Ekranlarda gerçek kullanıcı verisi yok."
   },
@@ -68,6 +68,7 @@
         80
       ],
       "ranges": "12-13,77-80",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/firebase/firestore.spark.rules#L12-L80",
       "excerpt": "    function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }\n    function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }\n        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at'])\n          && request.resource.data.id == id && request.resource.data.couple_id == pid\n          && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']\n          && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000"
     }
@@ -97,6 +98,7 @@
         16
       ],
       "ranges": "10-16",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/chatCommit.ts#L10-L16",
       "excerpt": "  try {\n    await enqueueWithMessage();\n  } catch (error) {\n    const code = (error as {code?: unknown} | null)?.code;\n    if (code !== 'permission-denied' || !stillCurrent()) throw error;\n    await sendWithoutPush();\n  }"
     }
@@ -126,6 +128,7 @@
         184
       ],
       "ranges": "178-184",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L178-L184",
       "excerpt": "          return await runTransaction(db(), async tx => {\n            const ref = pairRef(code); const invite = (await tx.get(ref)).data() as Pair | undefined;\n            if (!invite || invite.status !== 'pending' || invite.expires_at.toMillis() <= Date.now()) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');\n            if (invite.members.includes(uid)) throw new Error('Kendi kodunla eşleşemezsin.');\n            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(userRef(uid), { pair_id:code });\n            return { couple_id: code };\n          });"
     }
@@ -159,6 +162,7 @@
         26
       ],
       "ranges": "16-26",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pairStartup.ts#L16-L26",
       "excerpt": "  if (!input.ready) return 'auth-loading';\n  if (input.preview) return 'chat';\n  if (input.verified === undefined) return 'sign-in';\n  if (!input.verified) return 'verify-email';\n  if (input.pair.status === 'paired') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 2 ? 'chat' : 'pair-loading';\n  }\n  if (input.pair.status === 'pending') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 1 ? 'pairing' : 'pair-loading';\n  }\n  return input.pair.status === 'unpaired' && !input.loadedPair && input.loadedMemberCount === 0 ? 'pairing' : 'pair-loading';"
     }
@@ -193,6 +197,7 @@
         203
       ],
       "ranges": "192-203",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203",
       "excerpt": "      case 'setLocationSharing': {\n        const room = await myPair(uid), enabled = args.enabled === true;\n        const version = Crypto.randomUUID();\n        if (!room || room.pair.status !== 'active') {\n          if (!enabled) return { version };\n          throw new Error('Önce partnerinle eşleş.');\n        }\n        const batch = writeBatch(db());\n        batch.set(doc(room.ref,'consents',uid), { enabled, version });\n        if (!enabled) batch.delete(doc(room.ref, 'locations', uid));\n        await batch.commit();\n        return { version };"
     }
@@ -200,18 +205,116 @@
   {
     "number": 10,
     "section": "ARAYÜZ",
-    "type": "editorial",
-    "title": "Gündelik kullanımda üç düzeltme",
-    "subtitle": "Yazışma akışı, görev görünürlüğü ve tarih seçimi",
+    "type": "code",
+    "title": "Sohbet ve Anılar’da klavye aynı sorun değil",
+    "subtitle": "Sohbette yerleşim kaydırılır; Anılar’da odaklanan not görünür tutulur",
     "labels": [
-      "Klavye: iOS’ta kaydırarak kapatma",
-      "Görev: açık iş üstte kalıyor",
-      "Takvim: istenince açılıyor, seçili günün anıları görülüyor"
+      "İlk odak: pencere ve içerik konumunu ölç; yalnız gerekirse kaydır.",
+      "LOCAL:src/features/daily-memories/DailyMemories.tsx:39-47"
     ],
-    "script": "Günlük kullanımda küçük görünen iyileştirmeler de vardı. iPhone’da yazı yazarken klavyeyi kaydırarak kapatma davranışını ele aldım. Sohbet ekranında bitmemiş görevlerin önce görünmesini istedim ama sohbet geçmişini yeniden sıralamak istemedim. Anılarda da takvimi sürekli ekranda tutmak yerine kullanıcı istediğinde açılır hâle getirdim. Konum ekranındaki seçili durum, önceki isteği değil gerçekten doğrulanan paylaşım biçimini yansıtıyor."
+    "script": "Sohbette ekran kökü, başlık ve büyüyen yazma alanının klavyeyle aynı yerleşim içinde kalmasını sağlar. Kısa aşağı hareketi yalnız hareket başladıktan sonra yakalanır; dokunma anındaki gönder ve görev düğmeleri engellenmez. Anılar’da yerel imleç davranışını korudum. İlk odakta notun pencere ve içerik konumunu ölçüp gerekiyorsa kaydırmayı düzelttim. Başlıktan kısa aşağı çekme klavyeyi kapatıyor ama notun iç kaydırmasına karışmıyor. Bunlar Build 7 kaynak değişiklikleri. Ürünün kendi simülatör ekranları bu iki yeni klavye hareketinin gerçek cihazda başarılı olduğunu kanıtlamaz.",
+    "source": {
+      "path": "src/features/daily-memories/DailyMemories.tsx",
+      "start": 39,
+      "end": 47,
+      "numbers": [
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47
+      ],
+      "ranges": "39-47",
+      "local": true,
+      "url": null,
+      "excerpt": "    viewport.measureInWindow((_x, viewportWindowTop) => {\n      input.measureLayout(content, (_left, inputContentTop, _width, inputHeight) => {\n        input.measureInWindow((_inputX, inputWindowTop) => {\n          if (input !== noteInput.current || list !== scroll.current || !input.isFocused()\n              || Keyboard.metrics()?.screenY !== keyboard.screenY) return;\n          const y = noteKeyboardScrollTarget({\n            inputContentTop, inputWindowTop, inputHeight, viewportWindowTop, keyboardWindowTop: keyboard.screenY,\n          });\n          if (y !== undefined) list.scrollTo({ y, animated: false });"
+    }
   },
   {
     "number": 11,
+    "section": "ARAYÜZ",
+    "type": "editorial",
+    "title": "Atanan görev ile ortak görev ayrıldı",
+    "subtitle": "Yetki görev türünden, açık durumdan ve üyeliğe bağlı rolden türetiliyor",
+    "labels": [
+      "Atanan: alıcı tamamlar veya reddeder; gönderen açık görevi geri çeker.",
+      "Ortak: iki katılımcı birer onay verir; ilk onay görevi açık bırakır.",
+      "Reddetme ve geri çekme geçmişi korur; kapalı görev artık sabitlenmez."
+    ],
+    "script": "Atanan görevde gönderen geri çekebilir; alıcı ise tamamlar veya reddeder. Ortak görevde iki kişinin ayrı onayı gerekir. İlk onay yalnız listeye katılır; tamamlanma zamanı ikinci farklı katılımcıdan sonra yazılır. Bir kişi aynı görevi iki kez onaylayamaz. Önceki görevler kapsam alanı olmasa bile atanmış görev olarak okunur. Arayüzdeki düğme listesi kolaylık sağlıyor; işlemi yürütmek için etkin çift tekrar denetleniyor."
+  },
+  {
+    "number": 12,
+    "section": "ARAYÜZ",
+    "type": "code",
+    "title": "İkinci onay tamamlar; anı isteğe bağlı",
+    "subtitle": "Görev kapanışı ve anı üretimi iki ayrı kullanıcı kararı",
+    "labels": [
+      "Tek kimlik: task- + görev kimliği. İki istekte bile tek anı hedeflenir.",
+      "LOCAL:src/lib/sparkNotes.ts:264-274"
+    ],
+    "script": "İki onay geldikten sonra otomatik bir anı yazmıyorum. Kullanıcı isterse tamamlanmış görevi bir kez anıya dönüştürebilir. Kod, görev ID’sinden deterministik bir anı kimliği üretip işlem içinde görevi yeniden okuyor; zaten anı bağlıysa ikinci bir belge oluşturmuyor. Daha sonra görevdeki bağlantıyla anı belgesini birlikte yazıyor. Reddedilmiş ya da geri çekilmiş kayıt, tamamlanmış görev gibi dönüştürülmez.",
+    "source": {
+      "path": "src/lib/sparkNotes.ts",
+      "start": 264,
+      "end": 274,
+      "numbers": [
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274
+      ],
+      "ranges": "264-274",
+      "local": true,
+      "url": null,
+      "excerpt": "        const id = args.id, memoryId = 'task-' + id;\n        const task = doc(room.ref, 'messages', id), note = doc(room.ref, 'notes', memoryId);\n        return runTransaction(db(), async tx => {\n          const source = (await tx.get(task)).data();\n          if (!source || source.kind !== 'task' || !source.completed_at || source.task_resolution) throw new Error('Yalnız tamamlanan görevler anıya dönüştürülebilir.');\n          if (source.memory_id) return { created: false };\n          if (!textAllowed(source.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');\n          const stamped = now();\n          tx.update(task, { memory_id: memoryId });\n          tx.set(note, { id:memoryId, source_task_id:id, author_id:uid, body:source.body,\n            day:civilDate(new Date(source.completed_at)), created_at:stamped, updated_at:stamped });"
+    }
+  },
+  {
+    "number": 13,
+    "section": "ARAYÜZ",
+    "type": "code",
+    "title": "Uzun bas: bildir. Sağa kaydır: alıntıla.",
+    "subtitle": "Yalnız aynı etkin çiftin mesaj kimliği iliştirilir; metin tekrar yazılmaz",
+    "labels": [
+      "Bildirim: partnerin satır menüsü veya VoiceOver. Alıntı: yatayı dikey kaydırmadan ayır.",
+      "LOCAL:src/lib/chatReply.ts:3-11"
+    ],
+    "script": "Sürekli görünen rapor düğmesini kaldırdım. Partnerin mesajına uzun basınca veya VoiceOver eylemiyle rapor formuna geçilebiliyor; anında rapor gönderilmiyor. Sağa yeterince belirgin hareket mesajı alıntılamayı başlatıyor; dikey kaydırma aynı şey değil. Yalnız mesajın kimliği kaydediliyor. Özgün mesaj aynı etkin çiftte yoksa ya da silinmişse yerine açık bir uyarı gösteriliyor, yanıtın kendisi duruyor.",
+    "source": {
+      "path": "src/lib/chatReply.ts",
+      "start": 3,
+      "end": 11,
+      "numbers": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "ranges": "3-11",
+      "local": true,
+      "url": null,
+      "excerpt": "type ReplyGesture = { dx: number; dy: number; numberActiveTouches: number };\nexport function isChatReplySwipe({ dx, dy, numberActiveTouches }: ReplyGesture, release = false): boolean {\n  return (release ? numberActiveTouches <= 1 : numberActiveTouches === 1) && dx >= (release ? 58 : 22) && dx >= Math.abs(dy) * 2.3;\n}\nexport function validChatReplyId(value: unknown): value is string {\n  return typeof value === 'string' && /^[a-zA-Z0-9_-]{1,100}$/.test(value);\n}\nexport function chatQuoteExcerpt(body: string): string {\n  return body.trim().replace(/\\s+/g, ' ').slice(0, 150);"
+    }
+  },
+  {
+    "number": 14,
     "section": "ARAYÜZ",
     "type": "code",
     "title": "Açık görev üstte; geçmiş yerinde",
@@ -237,12 +340,13 @@
         12
       ],
       "ranges": "4-12",
+      "local": false,
       "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12",
       "excerpt": "export function selectPinnedTasks(messages: readonly Message[], completing: readonly Message[] = []): Message[] {\n  const open = new Map<string, Message>();\n  for (const message of [...messages, ...completing]) {\n    if (message.kind === 'task' && message.completed_at == null) open.set(message.id, message);\n  }\n  return [...open.values()].sort(\n    (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),\n  );\n}"
     }
   },
   {
-    "number": 12,
+    "number": 15,
     "section": "ARAYÜZ",
     "type": "screens",
     "title": "Üç dil, aynı veri",
@@ -253,65 +357,60 @@
     "script": "Bu üç görüntü gerçek iOS simülatöründe üretilen ekranlar. Türkçe, İngilizce ve Almanca arayüzü ayrı ayrı hazırladım. Kullanıcı içeriği dil değişince çevrilmiyor; gördüğünüz sentetik mesajın aynı kalmasının nedeni bu. Apple izin açıklamaları ve mağaza metinleri ise ayrı katmanlar. Görüntüler arayüzün simülatörde açıldığını gösterir; bunlardan fiziksel telefon kurulumu veya arka planda bildirim teslimi sonucu çıkarmıyorum."
   },
   {
-    "number": 13,
+    "number": 16,
     "section": "BİLDİRİM",
     "type": "map",
     "title": "Mesaj kaydı, kilit ekranı bildirimi değildir",
-    "subtitle": "Uygulama kapalıyken iPhone’a ulaşmak için ayrı yol tasarlandı",
+    "subtitle": "Kuyruk ve gönderici doğrulanır; cihaz teslimi ayrı ölçülür",
     "labels": [
       "Firestore kuyruğu: kimlik + zaman → Cloudflare Worker: üyelik, engel, alıcı ve izin → Expo / APNs: genel bildirim → iPhone: teslimi ayrıca kanıtlanır"
     ],
     "script": "Sohbet açıkken Firestore’daki değişiklik uygulamada görülebilir. Ama uygulama kapalıyken iPhone’a uyarı göndermek farklı bir akış. Mesaja bağlı sınırlı bir olay kuyruğa giriyor; gönderici, alıcının eşleşmesini ve iznini değerlendiriyor; uygun durumda Expo, Apple’ın bildirim servisine yöneliyor. Kuyruğa mesaj gövdesini veya konumu koymadım. Hedef kilit ekranında özel mesajı açığa çıkarmadan genel bir uyarı göstermek. Bu tasarım ile gerçek teslimi ayrı tutuyorum."
   },
   {
-    "number": 14,
+    "number": 17,
     "section": "BİLDİRİM",
-    "type": "code",
-    "title": "İstemci hazır, sunucu kapalı",
-    "subtitle": "5 numaralı pakette bildirim istemcisi var; canlı teslim etkin değil",
+    "type": "editorial",
+    "title": "Sunucu ve Expo bağlantısı doğrulandı",
+    "subtitle": "Sentetik olay ve boş API kontrolü cihaz teslimi sayılmaz",
     "labels": [
-      "Kapı açılmadan, proje eşleşmeden ve bağlantılar olmadan Worker çalışmaz.",
-      "services/chat-push/cloudflare-worker-release.mjs:8-16"
+      "00.05 TSİ: Worker yeni sentetik olayı yaklaşık 20 saniyede aldı; uygun cihaz yoktu.",
+      "00.10 TSİ: Expo kimlikli boş kontrolde HTTP 200 verdi; gönderim bileti veya APNs onayı yok.",
+      "00.36 TSİ: Eski gönderici build’inde mesaj yalnız açınca görüldü; kuyruk kaydı yok."
     ],
-    "script": "Buradaki kodun ilk satırları projenin neden bildirim gönderdiğiyle ilgili en önemli sınırı koyuyor. Yayın bayrağı açık olmalı, doğru Firebase projesi seçilmeli ve servis bağlantıları mevcut olmalı. Build 5’e bildirim istemcisini ekledim, Apple bildirim anahtarını Expo’ya bağladım ve Cloudflare sunucusunu özel, kapalı bir dağıtım olarak hazırladım. Firebase’den kilitli iPhone’a kadar gerçek teslimi doğrulamadım. Bu yüzden bugün çalışan bildirim özelliği diye sunmuyorum.",
-    "source": {
-      "path": "services/chat-push/cloudflare-worker-release.mjs",
-      "start": 8,
-      "end": 16,
-      "numbers": [
-        8,
-        9,
-        10,
-        11,
-        12,
-        13,
-        14,
-        15,
-        16
-      ],
-      "ranges": "8-16",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16",
-      "excerpt": "const enabled = env => env.BIZ_PUSH_RELEASE_ENABLED === 'true' &&\n  env.RELEASE_FIREBASE_PROJECT === RELEASE_PROJECT &&\n  Boolean(env.RELEASE_EXPO_PUSH_ACCESS_TOKEN && env.RELEASE_FIREBASE_CLIENT);\nconst objectId = 'bizbize-chat-push-release-v1';\n\nexport class ChatPushRelease extends DurableObject {\n  constructor(ctx, env) {\n    super(ctx, env);\n    if (!enabled(env)) return;"
-    }
+    "script": "Gece yapılan ayrı sunucu kontrolünde Worker, taze sentetik olayı yaklaşık yirmi saniyede aldı. Opt-in yapan test cihazı yoktu, bu yüzden sıfır gönderim bekleniyordu. Expo’nun resmî servisi kimlikli boş isteğe HTTP 200 verdi; bu bir gönderim bileti veya APNs onayı değil. Sonraki gerçek mesaj yalnız uygulama açılınca görüldü, ilgili dakikalarda kuyruk kaydı bulunmadı ve gönderici eski sürümdeydi. Sonuç: sunucu ve Expo bağlantısı doğrulandı, iPhone’a teslim doğrulanmadı."
   },
   {
-    "number": 15,
+    "number": 18,
     "section": "KANIT",
     "type": "evidence",
-    "title": "Üç koşu, üç farklı kapsam",
-    "subtitle": "Test sonuçları aynı paydaya toplanamaz",
+    "title": "Yerel doğrulama neyi kapsıyor?",
+    "subtitle": "Koşular ayrı kapsamlar; fiziksel iPhone veya Apple kabulü değil",
     "labels": [
       "70 / 70",
-      "Node yayın ve bildirim testleri",
-      "25 geçti",
-      "TypeScript; 4 senaryo atlandı",
-      "3 / 3",
-      "Ayrı Firestore kural emülatörü"
+      "Yerel yayın/bildirim testleri",
+      "30 / 35",
+      "Önceki TS koşusunda 5 atlandı",
+      "4 / 4",
+      "Son Firestore emülatör koşusu"
     ],
-    "script": "Bu rakamları bir başarı yüzdesi gibi toplamıyorum. Yetmiş Node testi yayın ve bildirim koduna, yirmi beş başarılı TypeScript senaryosu istemci mantığına ait; o koşuda dört senaryo atlandı. Üç başarılı Firestore senaryosu ise farklı bir emülatör koşusu. Bir kuralın emülatörde beklenen cevabı vermesi önemli, fakat canlı cihaz davranışı değildir. Kimlik, veri kuralı, simülatörde arayüz ve Apple’ın teknik kabulü farklı kanıtlar."
+    "script": "Önceki Node yayın koşusunda 70, TypeScript koşusunda 30 başarı ve beş atlama var. Son rapor ve alıntı güncellemesinden sonra ayrı Firestore emülatör koşusundaki dört senaryo geçti. Rapor ve alıntıdan sonraki Expo iOS JS dışa aktarımı da hazır. Bu koşuları toplayıp tek yüzde vermiyorum; yerel JS paketi Apple’ın teslim aldığı imzalı paket değildir."
   },
   {
-    "number": 16,
+    "number": 19,
+    "section": "KANIT",
+    "type": "editorial",
+    "title": "Build 7 kaynağı doğrulandı",
+    "subtitle": "Dağıtım profili, imzalı uygulama ve Apple gönderimi ayrı adımlar",
+    "labels": [
+      "0.1.1 (7), 6a69318: 7,3 MB Hermes iOS paketi; 8 hedefli kontrol.",
+      "İki cihazlık Ad Hoc profil doğrulandı; imzalı arşiv ayrı aşamadır.",
+      "7 için Apple yüklemesi doğrulanmadı; 5’in başvurusu korundu."
+    ],
+    "script": "Build 7’nin kaynak kesiti altı-a-altı-dokuz-üç-bir-sekiz. Son klavye düzeltmesinin sekiz hedefli geometri ve jest kontrolü geçti. Metro, 7,3 megabaytlık iOS Hermes çıktısı üretti. Ad Hoc profil doğrulandı ama profil, imzalı arşiv veya Apple’a yükleme kanıtı değil. Fiziksel klavye, kaydırma veya bildirimin cihaza teslimi bunlarla doğrulanmadı. Build 7’nin Apple’a yüklenmesi bu kesitte doğrulanmadı; Build 5’in mevcut inceleme başvurusu korundu."
+  },
+  {
+    "number": 20,
     "section": "YAYIN",
     "type": "timeline",
     "title": "2’den 5’e: asıl sorun imzaydı",
@@ -324,20 +423,20 @@
     "script": "İlk iPhone başvurusunu 7 Aralık’ta 2 numaralı paketle yaptım. Sonraki güncellemelerde 4 numaralı paket üretildi ama Apple işleme aşamasında imza hatası bildirdi. Yani derleme hattının çıktı vermesi yeterli değildi. Uygulama kimliğini, dağıtım sertifikasını ve App Store profilini aynı arşiv üzerinde doğru eşleştiren native Xcode imzasıyla 5’i hazırladım. Apple 5’i işleyip seçilebilir gösterdiğinde teknik engel çözülmüş oldu. Bu hâlâ inceleme kararı değildi."
   },
   {
-    "number": 17,
+    "number": 21,
     "section": "YAYIN",
     "type": "timeline",
-    "title": "İncelemeye giden tek paket: 5",
-    "subtitle": "10 Aralık 2026, 18.58 TSİ; Apple onayı ve mağaza yayını ayrı",
+    "title": "Apple’daki 5, yereldeki 7 aynı şey değil",
+    "subtitle": "Son doğrulanan Apple inceleme kaydı: 10 Aralık 2026, 18.58 TSİ",
     "labels": [
-      "ESKİ 2: Başvuru çekildi",
-      "YENİ 5: Waiting for Review; onay sonrası otomatik yayın",
-      "0.1.1 (6): İmzasız arşiv üretildi; Apple’a yüklenmedi"
+      "APPLE 5: Önceki inceleme başvurusu korundu; onay sonrası otomatik yayın",
+      "EXPO 6: Ayrı imzasız arşiv; Apple’a yüklenmedi",
+      "KAYNAK 7: Kod doğrulandı; Apple yüklemesi doğrulanmadı"
     ],
-    "script": "Eski paketin yanlışlıkla otomatik çıkmaması için önce ayarı kapattım, sonra 2 numaralı başvuruyu geri çektim. Yalnızca 5’i yeni başvuruya bağlayıp Apple onayından sonra otomatik yayın seçtim. Son doğruladığım panel sonucu Waiting for Review. 0.1.1 sürümünün 6 numaralı imzasız arşivi Expo’da üretildi. Sürüm, derleme numarası, iOS uygulama kimliği ve bildirim seçeneği arşivde doğrulandı. Apple’a yüklenmedi; incelemede veya yayında değil. Yani bu tarihte mağaza için kanıtladığım sonuç, 5’in inceleme sırasına alınması."
+    "script": "Eski 2 numaralı başvuruyu çekip 5’i Apple’a gönderdim. 5 için onaydan sonra otomatik yayın seçilmişti. Bu revizyonda o başvuruya dokunulmadı. 6 ayrı bir imzasız arşivdi. 7 ise yeni klavye, görev, rapor ve alıntı düzenlemelerini tek yerel adayda topluyor. Bu kesitte 7 için Apple yüklemesi veya inceleme kaydı doğrulanmadı; 5’in yerini almış gibi anlatmıyorum."
   },
   {
-    "number": 18,
+    "number": 22,
     "section": "YAYIN",
     "type": "editorial",
     "title": "App Store, TestFlight ve bölge ayrı kararlar",
@@ -350,7 +449,7 @@
     "script": "Dağıtım ayarında Çin ana karası hariç yüz yetmiş dört bölge seçildi. AB tarafında ticari olmayan geliştirici beyanı kaydedildi. Bu ayarlar mağazada bugün indirme yapılabildiğini göstermez. TestFlight’ta 5 yalnız geliştiricinin bulunduğu iç gruba eklendi. Orada da gruba erişimin eklenmesi ile davetin teslimi ve fiziksel telefonda kurulum farklı şeyler. Sunumda her cümlenin arkasında hangi kaydın olduğunu ayrı tutmamın nedeni bu."
   },
   {
-    "number": 19,
+    "number": 23,
     "section": "SONUÇ",
     "type": "close",
     "title": "Gösterdiğim şey: karar ve kanıt",
@@ -362,7 +461,7 @@
     "script": "Sonuç olarak BizBize’de yalnızca güzel bir sohbet ekranı hedeflemedim. Eşleşmeyi tek işlemde korudum, kuralları arayüzden bağımsız uyguladım, konum durdurulunca son ölçümü sildim ve ürünün mağaza başvurusunu izlenebilir bıraktım. Şu anda açık kalan noktalar, uzaktan bildirimin gerçek telefona teslimi ile Apple onayı ve mağazadan ilk kamuya açık indirme. Dilerseniz koddan davet işlemini veya sınıf için hazırladığım yerel örnek dünyayı tekrar açabilirim. Dinlediğiniz için teşekkür ederim."
   },
   {
-    "number": 20,
+    "number": 24,
     "section": "KAYNAK",
     "type": "refs",
     "title": "Kaynağı açıp kontrol edebilirsiniz",
@@ -373,6 +472,6 @@
       "BizBize Spark iOS günlüğü ve akademik PDF raporu",
       "Apple: incelemeye gönderim ve sürüm durumları"
     ],
-    "script": "Soru gelirse buradan kaynakları açabilirim. Kod örneklerinin tamamı 5 numaralı paketin ilişkilendirildiği GitHub kaynak kesitine gidiyor. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım."
+    "script": "Soru gelirse buradan kaynakları açabilirim. Build 5 alıntıları ilgili GitHub kaynak satırlarına gidiyor. Yeni düzenlemeler yerel Build 7 kod kesiti olarak etiketlendi. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım."
   }
 ]

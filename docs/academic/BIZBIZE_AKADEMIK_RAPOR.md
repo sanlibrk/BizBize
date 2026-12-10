@@ -2,9 +2,10 @@
 
 **Mobil Uygulama Geliştirme · Akademik Proje Raporu**  
 **Hazırlayan:** Burak Şanlı  
-**Rapor tarihi:** 10 Aralık 2026, akşam kesiti  
-**İncelenen sürümler:** App Review 0.1.0 (5); ayrı imzasız arşiv 0.1.1 (6); tarihsel ilk başvuru (2).  
-**Durum:** 5 numaralı paket Apple inceleme sırasında (**Waiting for Review**). Apple onaylarsa otomatik yayımlanacak. Mağaza yayını doğrulanmadı; bildirim sunucusu etkin değil. 0.1.1 (6) imzasız Expo arşivi hazır ancak Apple’a yüklenmedi.
+**Rapor kesiti:** Build 7 yerel kaynak hazırlığı ve gece sunucu doğrulaması  
+**İncelenen sürümler:** Apple başvurusu iOS 0.1.0 (5), imzasız Expo arşivi 0.1.1 (6), yerel 0.1.1 (7) kaynak adayı.
+
+**Sonuç:** 5’in Apple başvurusu korundu; 7 Apple’a yüklenmedi. Bildirim sunucusu ve Expo bağlantısı doğrulandı; fiziksel iPhone’a teslim doğrulanmadı.
 
 ## Öz
 
@@ -12,7 +13,15 @@ BizBize Hasbihal, iki kişinin davet koduyla eşleşerek özel sohbet, ortak gö
 
 **Anahtar kelimeler:** mobil uygulama, React Native, Expo, Firebase Spark, erişim denetimi, mahremiyet, App Store Connect.
 
-## Yönetici özeti: 7 ve 10 Aralık kesitleri
+## Build 7: Yerel sürüm adayı ve teslim sınırı
+
+**0.1.1 (7)** kaynağı doğrulanmış sürüm adayıdır. Son kesit 6a69318: Metro iOS Hermes çıktısı 7,3 MB; 8 hedefli geometri ve jest kontrolü geçti. Kaynak kanıtı, imzalı native arşiv veya Apple’a yükleme kanıtı değildir. Sohbet yazma alanı ve Anılar klavye davranışı düzeltildi. Atanan görevlerde alıcı tamamlar/reddeder; gönderen geri çeker. Ortak görev ayrı iki onayla kapanır; tamamlanan görev tercihen tek bir tarihli anıya dönüştürülebilir. Partner mesajı uzun basma menüsünden bildirilebilir, sağa kaydırmayla aynı çifte ait bir mesajı alıntılayarak yanıtlanabilir. Alıntıda mesajın kendisi yinelenmez.
+
+**Bildirim sunucusu ve Expo bağlantısı doğrulandı. iPhone’a teslim doğrulanmadı.** Taze sentetik olay Worker tarafından yaklaşık 20 saniyede alındı; izinli test cihazı bulunmadığı için gönderim yapılmadı. Expo’nun kimlikli boş isteğe HTTP 200 vermesi Expo gönderim bileti veya APNs teslim onayı değildir.
+
+İki cihazlık Ad Hoc profil hazır, imzalı 7 arşivi henüz yok. **7 Apple’a yüklenmedi ve incelemeye gönderilmedi. 5’in mevcut başvurusu korundu.**
+
+## Yönetici özeti: Tarihsel Apple başvuruları
 
 Çalışmanın temel sonucu, fotoğrafsız Spark iPhone profilini ayrı bir kaynak hattında geliştirip kanıtıyla Apple’a teslim etmektir. 7 Aralık’ta 2 numaralı paket ilk incelemeye girdi. 10 Aralık’ta 4 numaralı dağıtım paketinin imzası Apple işleme aşamasında reddedildi. Native Xcode arşiv ve Apple Distribution imzasıyla hazırlanan 5 teknik işlemeyi geçti. Önce 2’nin otomatik yayını kapatıldı, ardından başvurusu çekilerek yalnız 5 yeni taslağa bağlandı. Apple gönderimde tek sürüm gösterdi; son durum Waiting for Review. Otomatik yayın kararı sadece Apple’ın onayı sonrasında işler.
 
@@ -173,6 +182,26 @@ Mağaza görseli ile fiziksel telefon kurulumu paralel yürütüldü. TestFlight
 ### 7.4. Bildirim için eldeki ve eksik kanıt
 
 Paket 5’te istemci tarafındaki Apple bildirim bileşeni yapılandırılmıştır. İzin verilirse iOS cihaz kaydı oluşturma ve geçerli oturumla yenileme akışı kaynak içinde bulunur. Sunucu tarafında Apple bildirim anahtarı Expo’ya bağlandı ve özel Worker, çalışma bayrağı kapalı olarak Cloudflare’a yerleştirildi. Başarıyla oluşturulmuş arşiv veya anahtar, gönderim hattının etkin çalıştığına dair kanıt değildir. Prodüksiyon Firebase/Expo bağlantısının etkinleştirilmesi ile fiziksel iPhone’a teslim doğrulanmamıştır.
+
+### 7.5. Build 7’nin işlevsel kapsamı
+
+**Klavye.** Sohbet, iOS klavye açıkken yazma alanını dinamik ekran yerleşimiyle görünür kılar. Kısa aşağı sürükleme yalnız hareketten sonra yakalanır; böylece ilk dokunma gönder ve görev eylemlerine ayrılır. Anılar’da iOS’un doğal imleç görünürlüğü korunur. İlk odakta ve klavye açıldığında alanın pencere ve kaydırma içeriğindeki konumları ölçülür; yalnız gerektiğinde kaydırma düzeltilir. Düzenleyici başlığından aşağı çekmek klavyeyi kapatır; notun iç kaydırması yakalanmaz. Fiziksel iPhone ve gerçek jest doğrulaması ayrı kabul kriteridir.
+
+**Atanan görev.** Atayan açık görevi geri çekebilir. Alıcı tamamlayabilir veya reddedebilir. Reddedilmiş ve geri çekilmiş görev tarihçede kalır, sabitleme ve işlem listesinden çıkar. Sadece istemci düğmelerine güvenilmez; etkin çift, görev durumu ve rol yazımdan önce doğrulanır.
+
+**Ortak görev.** Görev başta açıktır. İlk katılımcının onayı yalnız onay listesine yazılır. İkinci farklı katılımcının onayından sonra tamamlanma zamanı kaydedilir. Tamamlanmış görevin anıya dönüştürülmesi ayrı isteğe bağlı işlem; görev kimliğinden türetilen tek anı kimliği ve aynı transaction içindeki ilişki güncellemesi, ikinci bir anı üretimini önler. Reddedilmiş ve geri çekilmiş görevler dönüştürülemez.
+
+**Sohbet eylemleri.** Mesaj raporu, diğer üyenin balonuna uzun basarak veya VoiceOver eyleminden açılır; kullanıcı mevcut formda gönderimini onaylar. Sağa yatay hareket metin alıntısı başlatır. Kaynak metin tekrar depolanmaz; yalnız aynı etkin çifte ait bir mesaj kimliği iliştirilir. Özgün mesaj bulunamazsa yanıt görünür, alıntı alanında açık bir uyarı çıkar. Eski istemcilerin alıntısız mesaj yazımı korunur.
+
+### 7.6. Sunucu ve iPhone kanıtlarının ayrımı
+
+| Kontrol | Gözlem | Gösterdiği ve göstermediği |
+|---|---|---|
+| 00.05 TSİ, taze sentetik olay | Üretim Worker’ı yaklaşık 20 saniyede olayı aldı. İzinli test cihazı yoktu. | Olayı alma ve işleme yolu gözlendi; sıfır gönderim bekleniyordu. |
+| 00.10 TSİ, kimlikli boş Expo isteği | HTTP 200. Cihaz yok. | Sunucu Expo’ya erişti. Gönderim bileti, APNs onayı, cihaz teslimi yok. |
+| 00.36 TSİ, gerçek mesaj | Mesaj yalnız uygulama açılınca göründü. 00.35–00.38 aralığında kuyruk kaydı yok; gönderici eski sürümdeydi. | Mesaj verisi açılışta görüldü. Arka plan bildirimi doğrulanmadı. |
+
+Son rapor ve alıntı değişiklikleri için Firestore emülatöründe dört senaryo geçti; Expo iOS JavaScript dışa aktarımı üretildi. Ayrı yetmiş yayın testi ve 30 başarılı / 5 atlanan TypeScript senaryosu önceki koşuya aittir. Bu sonuçlar imzalı iOS dağıtım arşivi ya da fiziksel cihaz kabulü değildir. Ad Hoc profil iki test cihazına yöneliktir, App Store yükleme profili yerine geçmez. Uygulama arşivi oluşturulmadan ve imzalanmadan bu profil tek başına telefona kurulum sağlamaz.
 
 ## 8. Sınırlılıklar ve sonraki revizyonlar
 
