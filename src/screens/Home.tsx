@@ -1,6 +1,6 @@
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, X } from 'lucide-react-native';
@@ -27,9 +27,13 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
   const setFocus = (point: Coordinate) => router.setParams({ lat: String(point.latitude), lng: String(point.longitude), focusKey: String(Date.now()) });
   const setSheet = (_screen: string) => router.push('/settings');
   const setTab = (next: 'map' | 'chat' | 'album') => router.replace(`/${next}`);
-  const [, tick] = useState(0);
-  useEffect(() => { const timer = setInterval(() => tick(t => t + 1), 15000); return () => clearInterval(timer); }, []);
   const sharing = app.data.locations.some(location => location.sharing);
+  const [, tick] = useState(0);
+  useEffect(() => {
+    if (tab !== 'map' || !sharing) return;
+    const timer = setInterval(() => tick(current => current + 1), 15000);
+    return () => clearInterval(timer);
+  }, [tab, sharing]);
   return <View style={{ flex: 1 }}>
     <View style={s.header}>
       <View style={s.headerMark}><Heart size={20} color={C.pink} strokeWidth={2} /></View>
@@ -63,7 +67,7 @@ function LocationCard({ me = false, location, preview, onPress }: { me?: boolean
 const composerBottomPadding = 17;
 
 function Chat() {
-  const { t, language, locale } = useTranslation();
+  const { t } = useTranslation();
   const router = useRouter();
   const app = useApp(); const [body, setBody] = useState(''); const [task, setTask] = useState(false); const [busy, setBusy] = useState(false); const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const atBottom = useRef(true);
@@ -88,7 +92,8 @@ function Chat() {
     if (!isSparkNotes || app.preview || !conversation || !paired) return;
     return watchSparkOpenTasks(conversation, setTaskSnapshot, () => setTaskSnapshot(undefined));
   }, [app.preview, conversation, paired]);
-  const pins = selectPinnedTasks(taskSnapshot ?? app.data.messages, Object.values(completing));
+  const taskSource = taskSnapshot ?? app.data.messages;
+  const pins = useMemo(() => selectPinnedTasks(taskSource, Object.values(completing)), [taskSource, completing]);
   const firstPin = pins[0];
   const detail = pins.find(item => item.id === detailId);
   const openTask = (item: Message) => {
@@ -100,14 +105,15 @@ function Chat() {
       scroll.current.scrollTo({ y, animated: true });
     } else setDetailId(item.id);
   };
-  const completeTask = async (item: Message) => {
+  const { complete, setError } = app;
+  const completeTask = useCallback(async (item: Message) => {
     if (pendingTasks.current.has(item.id)) return;
     pendingTasks.current.add(item.id);
     setCompleting(current => ({ ...current, [item.id]: item }));
     try {
-      await app.complete(item.id);
+      await complete(item.id);
     } catch (e) {
-      if (mounted.current) app.setError(errorSource(e));
+      if (mounted.current) setError(errorSource(e));
     } finally {
       pendingTasks.current.delete(item.id);
       if (mounted.current) setCompleting(current => {
@@ -116,7 +122,13 @@ function Chat() {
         return next;
       });
     }
-  };
+  }, [complete, setError]);
+  const measureTask = useCallback((id: string, y: number) => { taskOffsets.current.set(id, y); }, []);
+  const report = useCallback((id: string) => router.push({ pathname: '/report', params: { kind: 'message', id } }), [router]);
+  const rows = useMemo(() => app.data.messages.map(message => <ChatRow key={message.id}
+    {...message} me={message.author_id === app.userId} canReport={!app.preview}
+    completing={Boolean(completing[message.id])} onComplete={completeTask} onMeasure={measureTask} onReport={report} />),
+  [app.data.messages, app.preview, app.userId, completeTask, completing, measureTask, report]);
   const send = async () => {
     if (pending.current || !body.trim()) return;
     pending.current = true;
@@ -170,14 +182,7 @@ function Chat() {
       onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 90; }}
       scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8, flexGrow: 1 }}>
     {app.data.messages.length === 0 && <Empty title={t("İlk merhabayı sen söyle")} text={t("Bir mesaj gönder veya birlikte yapacağınız küçük bir görev paylaş.")} icon={MessageCircle} />}
-    {app.data.messages.map(message => {
-      const me = message.author_id === app.userId;
-      return <View key={message.id} onLayout={message.kind === 'task' ? event => taskOffsets.current.set(message.id, event.nativeEvent.layout.y) : undefined} style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 5 }}><View style={[s.bubble, { backgroundColor: me ? C.pale : C.white, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
-        {message.kind === 'task' && <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 9 }}>{message.completed_at ? <Check size={14} color={C.green} /> : <ListTodo size={14} color={C.pink} />}<Text style={{ color: message.completed_at ? C.green : C.pink, letterSpacing: 1, fontSize: 9, fontWeight: '600' }}>{message.completed_at ? t("TAMAMLANDI") : t("KÜÇÜK BİR GÖREV")}</Text></View>}
-        <Body>{message.body}</Body>
-        {message.kind === 'task' && !message.completed_at && <View style={{ marginTop: 13, gap: 8 }}><Button title={t("Tamamladım")} secondary icon={Check} busy={!!completing[message.id]} onPress={() => void completeTask(message)} /></View>}
-      </View>{!me && !app.preview && <Pressable accessibilityRole="button" accessibilityLabel={t("Mesajı bildir")} onPress={() => router.push({ pathname: '/report', params: { kind: 'message', id: message.id } })} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: C.muted, fontSize: 11 }}>{t("Mesajı bildir")}</Text></Pressable>}<Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{dateLabel(message.created_at, language)} · {new Date(message.created_at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</Text></View>;
-    })}
+    {rows}
   </ScrollView><View style={s.composer}>{task && <Text style={{ color: C.pink, fontSize: 10, marginBottom: 8 }}>{t("Bir görev gönderiyorsun · partnerin tamamlayabilir")}</Text>}<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Pressable accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")} accessibilityState={{ selected: task }} onPress={() => { draftVersion.current++; setTask(t => !t); }} style={[s.taskToggle, task && { backgroundColor: C.pink }]}><ListTodo size={21} color={task ? C.white : C.pink} strokeWidth={1.6} /></Pressable><TextInput accessibilityLabel={task ? t("Görev metni") : t("Mesaj")} style={s.messageInput} placeholder={task ? t("Birlikte yapılacak küçük bir şey…") : t("İçinden geçen bir şey…")} placeholderTextColor={C.muted} value={body} maxLength={2000} onChangeText={value => { draftVersion.current++; setBody(value); }} multiline /><Pressable accessibilityRole="button" accessibilityLabel={t("Gönder")} accessibilityState={{ disabled: busy || !body.trim(), busy }} disabled={busy || !body.trim()} onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}><Send size={18} color="#fff" strokeWidth={1.6} /></Pressable></View>
     {/* Interactive gesture only in the original composer padding; never reserve more layout space. */}
     {keyboardVisible && <ScrollView style={s.composerBottomGesture}
@@ -187,6 +192,39 @@ function Chat() {
     </ScrollView>}
   </View></KeyboardAvoidingView>;
 }
+type ChatRowProps = Message & {
+  me: boolean; canReport: boolean; completing: boolean;
+  onComplete: (message: Message) => Promise<void>;
+  onMeasure: (id: string, y: number) => void;
+  onReport: (id: string) => void;
+};
+
+// Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
+const ChatRow = memo(function ChatRow({
+  me, canReport, completing, onComplete, onMeasure, onReport, ...message
+}: ChatRowProps) {
+  const { t, language, locale } = useTranslation();
+  const isTask = message.kind === 'task';
+  const eventDate = message.created_at;
+  const stamp = useMemo(() => `${dateLabel(eventDate, language)} · ${new Date(eventDate).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`,
+    [eventDate, language, locale]);
+  return <View onLayout={isTask ? event => onMeasure(message.id, event.nativeEvent.layout.y) : undefined}
+    style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 5 }}>
+    <View style={[s.bubble, { backgroundColor: me ? C.pale : C.white, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
+      {isTask && <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 9 }}>
+        {message.completed_at ? <Check size={14} color={C.green} /> : <ListTodo size={14} color={C.pink} />}
+        <Text style={{ color: message.completed_at ? C.green : C.pink, letterSpacing: 1, fontSize: 9, fontWeight: '600' }}>{message.completed_at ? t("TAMAMLANDI") : t("KÜÇÜK BİR GÖREV")}</Text>
+      </View>}
+      <Body>{message.body}</Body>
+      {isTask && !message.completed_at && <View style={{ marginTop: 13, gap: 8 }}>
+        <Button title={t("Tamamladım")} secondary icon={Check} busy={completing} onPress={() => void onComplete(message)} />
+      </View>}
+    </View>
+    {!me && canReport && <Pressable accessibilityRole="button" accessibilityLabel={t("Mesajı bildir")} onPress={() => onReport(message.id)}
+      style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}><Text style={{ color: C.muted, fontSize: 11 }}>{t("Mesajı bildir")}</Text></Pressable>}
+    <Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{stamp}</Text>
+  </View>;
+});
 const s = StyleSheet.create({
   pinned: { flexShrink: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line, backgroundColor: C.white },
   pinRow: { flexDirection: 'row', alignItems: 'center' },

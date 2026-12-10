@@ -11,12 +11,15 @@ import { disableChatPush } from './lib/chatPushDevice';
 import { loadShared, call, saveMemory, watchShared, clearPhotoCache } from './lib/api';
 import { haltLocalTracking, resumeSharing, stopSharing } from './lib/location';
 import { makeDemo, DEMO_USER, DEMO_COUPLE } from './demo';
+import { watchPairStartup } from './lib/watchPairStartup';
+import { startupRoute, type PairStartup, type StartupRoute } from './lib/pairStartup';
 import { EMPTY_DATA, type MemoryDraft, type SharedData } from './types';
 
 const DEMO_KEY = 'yanyana.preview.v1';
 type Session = { user: { id: string; email: string | null; emailVerified: boolean } };
 type Store = Partial<DailyMemoryActions> & {
   ready: boolean; session: Session | null; preview: boolean; data: SharedData; userId: string;
+  startup: StartupRoute; pairCheckUnavailable: boolean; pairCheckAttempt: number; retryPairStartup: () => void;
   coupleId?: string; sync: string; error: string; setError: (s: string) => void;
   openPreview: (empty?: boolean) => Promise<void>; exit: () => Promise<void>;
   refresh: () => Promise<void>; send: (body: string, task: boolean) => Promise<void>;
@@ -28,6 +31,8 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(!firebase);
   const [session, setSession] = useState<Session | null>(null);
   const [preview, setPreview] = useState(false);
+  const [pairCheckAttempt, setPairCheckAttempt] = useState(0);
+  const [pairCheck, setPairCheck] = useState<{ uid: string; attempt: number; result: PairStartup }>();
   const [data, setData] = useState<SharedData>(EMPTY_DATA);
   const [memorySnapshot, setMemorySnapshot] = useState<{ scope: string; list: DailyMemory[] }>();
   const [sync, setSync] = useState('Bağlanıyor');
@@ -42,9 +47,15 @@ export function Provider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!firebase) return;
     return onIdTokenChanged(firebase.auth, user => {
-      if (user?.uid !== currentUser.current) { epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); setMemorySnapshot(undefined); }
+      if (user?.uid !== currentUser.current) { epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); setMemorySnapshot(undefined); setPairCheck(undefined); }
       currentUser.current = user?.uid;
-      setSession(user ? { user: { id: user.uid, email: user.email, emailVerified: user.emailVerified } } : null); setReady(true);
+      if (!user?.emailVerified) setPairCheck(undefined);
+      setSession(old => {
+        if (!user) return null;
+        if (old?.user.id === user.uid && old.user.email === user.email && old.user.emailVerified === user.emailVerified) return old;
+        return { user: { id: user.uid, email: user.email, emailVerified: user.emailVerified } };
+      });
+      setReady(true);
     }, () => { setError('Firebase oturumu yüklenemedi.'); setReady(true); });
   }, []);
   const refresh = useCallback(async () => {
@@ -66,6 +77,19 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (preview || !session?.user.emailVerified) return;
     return watchShared(session.user.id, setData, setSync);
   }, [preview, session]);
+  const verifiedUid = !preview && session?.user.emailVerified ? session.user.id : undefined;
+  useEffect(() => {
+    if (!verifiedUid) return;
+    return watchPairStartup(verifiedUid, result => setPairCheck({ uid: verifiedUid, attempt: pairCheckAttempt, result }));
+  }, [verifiedUid, pairCheckAttempt]);
+  const pair: PairStartup = pairCheck && pairCheck.uid === verifiedUid && pairCheck.attempt === pairCheckAttempt
+    ? pairCheck.result : { status: 'checking' };
+  const startup = startupRoute({ ready, preview, verified: session?.user.emailVerified, pair,
+    loadedPair: coupleId, loadedMemberCount: data.members.length });
+  const retryPairStartup = () => {
+    setPairCheckAttempt(value => value + 1);
+    void refresh();
+  };
   const memoryScope = isSparkNotes && !preview && session?.user.emailVerified && coupleId && data.members.length === 2
     ? JSON.stringify([session.user.id, coupleId])
     : undefined;
@@ -116,10 +140,10 @@ export function Provider({ children }: { children: React.ReactNode }) {
       await refresh();
     }
   };
-  const complete = async (id: string) => {
+  const complete = useCallback(async (id: string) => {
     if (preview) setData(d => ({ ...d, messages: d.messages.map(m => m.id === id ? { ...m, completed_at: new Date().toISOString() } : m) }));
     else { await call('completeTask', { id }); await refresh(); }
-  };
+  }, [preview, refresh]);
   const addMemory = async (draft: MemoryDraft, taskId?: string) => {
     if (!coupleId) throw new Error('Önce partnerinle eşleş.');
     if (preview) {
@@ -149,7 +173,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     await call('deleteAccount');
     await signOutAccount(); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
   };
-  return <Context.Provider value={{ ready, session, preview, data, userId, coupleId, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory } : {}), openPreview, exit, refresh, send, complete, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory } : {}), openPreview, exit, refresh, send, complete, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
 }
 export function useApp() { const value = useContext(Context); if (!value) throw new Error('Provider missing'); return value; }
 

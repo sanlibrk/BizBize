@@ -6,11 +6,13 @@ import { C } from '../components/ui';
 import Auth from '../screens/Auth';
 import Pairing from '../screens/Pairing';
 import VerifyEmail from '../screens/VerifyEmail';
+import PairStartupLoading from '../components/PairStartupLoading';
 export default function Index() {
   const app = useApp();
-  if (!app.ready) return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={C.pink} /></View>;
-  if (!app.session && !app.preview) return <Auth />;
-  if (!app.preview && !app.session?.user.emailVerified) return <VerifyEmail />;
-  if (!app.preview && app.data.members.length !== 2) return <Pairing />;
+  if (app.startup === 'auth-loading') return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={C.pink} /></View>;
+  if (app.startup === 'sign-in') return <Auth />;
+  if (app.startup === 'verify-email') return <VerifyEmail />;
+  if (app.startup === 'pair-loading') return <PairStartupLoading key={app.pairCheckAttempt} unavailable={app.pairCheckUnavailable} retry={app.retryPairStartup} />;
+  if (app.startup === 'pairing') return <Pairing />;
   return <Redirect href="/chat" />;
 }
