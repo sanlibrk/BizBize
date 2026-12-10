@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from '../i18n/provider';
+import { Check } from 'lucide-react-native';
 import { C } from './ui';
 
 export function LanguageSelector() {
@@ -16,11 +17,11 @@ export function LanguageSelector() {
           accessibilityLanguage={id}
           onPress={() => setLanguage(id)}
           style={{
-            paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: 14,
+            paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 6, borderRadius: 14,
             borderWidth: 1, borderColor: language === id ? C.pink : C.line,
-            backgroundColor: language === id ? C.pale : C.white,
+            backgroundColor: language === id ? C.pink : C.white,
           }}
-        ><Text style={{ color: C.ink, fontWeight: language === id ? '700' : '400' }}>{label}</Text></Pressable>
+        >{language === id && <Check size={14} color={C.white} />}<Text style={{ color: language === id ? C.white : C.ink, fontWeight: language === id ? '700' : '400' }}>{label}</Text></Pressable>
       )}
     </View>
   </View>;

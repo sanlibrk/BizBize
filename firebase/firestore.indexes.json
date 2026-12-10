@@ -2,5 +2,5 @@
   "indexes": [
     { "collectionGroup": "memories", "queryScope": "COLLECTION", "fields": [{ "fieldPath": "happened_on", "order": "DESCENDING" }, { "fieldPath": "created_at", "order": "DESCENDING" }] }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [{ "collectionGroup": "messages", "fieldPath": "push_queued_at", "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }] }]
 }

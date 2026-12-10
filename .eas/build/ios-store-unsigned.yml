@@ -1,0 +1,38 @@
+build:
+  name: Archive unsigned BizBize for local signing
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - run:
+        name: Verify the approved Firebase and notification settings
+        command: |
+          set -euo pipefail
+          test "${EXPO_PUBLIC_FIREBASE_PROJECT_ID:-}" = biz-bize-65c02
+          test "${EXPO_PUBLIC_FIREBASE_PRODUCT:-}" = spark-notes
+          test "${EXPO_PUBLIC_FIREBASE_USE_EMULATORS:-}" = 0
+          test "${BIZBIZE_IOS_CHAT_PUSH:-}" = false
+          test -n "${EXPO_PUBLIC_FIREBASE_API_KEY:-}"
+          test -n "${EXPO_PUBLIC_FIREBASE_APP_ID:-}"
+          test -n "${EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN:-}"
+    - eas/prebuild
+    - run:
+        name: Compile the unsigned physical iPhone release archive
+        command: |
+          set -euo pipefail
+          ruby -rxcodeproj -e 'p = Xcodeproj::Project.open(Dir["ios/*.xcodeproj"].first); p.targets.select { |t| t.product_type == "com.apple.product-type.application" }.each { |t| t.build_configurations.each { |c| c.build_settings["CURRENT_PROJECT_VERSION"] = "3" } }; p.save'
+          find ios -maxdepth 3 -name Info.plist -not -path '*/Pods/*' -exec /usr/libexec/PlistBuddy -c "Set :CFBundleVersion 3" {} \;
+          pod install --project-directory=ios
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(xcodebuild -list -json -workspace "$workspace" | ruby -rjson -e 'puts JSON.parse(STDIN.read).fetch("workspace").fetch("schemes").find { |s| s.gsub(/[^a-z]/i, "").casecmp?("BizBize") }')"
+          test -n "$scheme"
+          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=3
+          plist="$(find /tmp/BizBize.xcarchive/Products/Applications -maxdepth 2 -name Info.plist -print -quit)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.sanlibrk.bizbize
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.0
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 3
+          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.0-3-unsigned.zip
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: /tmp/BizBize-0.1.0-3-unsigned.zip

@@ -6,6 +6,7 @@ import {
   type DocumentData,
 } from 'firebase/firestore';
 import * as Crypto from 'expo-crypto';
+import Constants from 'expo-constants';
 import { services } from './firebase';
 import { normalizeInviteCode, isValidInviteCode } from './invites';
 import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '../types';
@@ -210,8 +211,11 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
       case 'sendMessage': {
         if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
+        if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
         await setDoc(doc(room.ref,'messages',String(args.id)), { id:args.id, author_id:uid, couple_id:room.pid,
-          kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now() }); return {};
+          kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
+          ...(args.kind === 'text' && Constants.expoConfig?.extra?.bizBizeChatPush === true ? { push_queued_at: serverTimestamp() } : {}),
+        }); return {};
       }
       case 'completeTask': {
         const room = await activePair();
@@ -256,3 +260,11 @@ export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
   const room = await activePair();
   await deleteDoc(doc(room.ref, 'notes', id));
 });
+
+/** Keep unresolved tasks visible independently of the bounded chat history. */
+export function watchSparkOpenTasks(pid: string, receive: (tasks: Message[]) => void, fail: (error: unknown) => void) {
+  const active = query(collection(pairRef(pid), 'messages'), where('kind', '==', 'task'), where('completed_at', '==', null));
+  return onSnapshot(active, { includeMetadataChanges: true }, snapshot => {
+    if (!snapshot.metadata.fromCache) receive(snapshot.docs.map(item => item.data() as Message));
+  }, fail);
+}

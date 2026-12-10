@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Stack, useRouter } from 'expo-router';
 import { Provider, useApp } from '../store';
 import { C } from '../components/ui';
+import { ChatPushLifecycle } from '../components/ChatPushLifecycle';
 import { applyEmailAction } from '../lib/auth';
 import { firebase } from '../lib/firebase';
 import { LanguageProvider } from '../i18n/provider';
@@ -37,7 +38,7 @@ function Routes() {
     <Stack.Screen name="legal" options={{ presentation: 'modal' }} />
     <Stack.Screen name="report" options={{ presentation: 'modal' }} />
     <Stack.Screen name="password" options={{ presentation: 'modal' }} />
-  </Stack></SafeAreaView></View>;
+  </Stack><ChatPushLifecycle /></SafeAreaView></View>;
 }
 export default function Layout() { return <SafeAreaProvider><LanguageProvider><Provider><Routes /></Provider></LanguageProvider></SafeAreaProvider>; }
 const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#F2EAF0' }, frame: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });

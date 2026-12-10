@@ -1,0 +1,69 @@
+name: iPhone keyboard gesture
+on:
+  pull_request:
+    branches: [ios/firebase-spark-notes]
+    paths: ['src/screens/Home.tsx', 'tests/ios-preview-keyboard.swift', '.github/workflows/ios-preview-keyboard.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-26
+    timeout-minutes: 55
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
+      BIZBIZE_IOS_CHAT_PUSH: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install --project-directory=ios
+      - name: Add the simulator-only UI test target
+        run: |
+          ruby -r xcodeproj <<'RUBY'
+          path = Dir['ios/*.xcodeproj'].first or abort 'No app project generated'
+          project = Xcodeproj::Project.open(path)
+          app = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' } or abort 'No iOS app target'
+          ui = project.new_target(:ui_test_bundle, 'BizBizeGestureUITests', :ios, nil)
+          ui.add_dependency(app)
+          ui.build_configurations.each do |config|
+            config.build_settings.merge!({
+              'PRODUCT_NAME' => 'BizBizeGestureUITests',
+              'PRODUCT_BUNDLE_IDENTIFIER' => 'com.sanlibrk.bizbize.gesturetests',
+              'GENERATE_INFOPLIST_FILE' => 'YES',
+              'SWIFT_VERSION' => '5.0',
+              'TEST_TARGET_NAME' => app.name
+            })
+          end
+          ref = project.main_group.new_file('../tests/ios-preview-keyboard.swift')
+          ui.source_build_phase.add_file_reference(ref)
+          project.save
+          scheme = Xcodeproj::XCScheme.new
+          scheme.configure_with_targets(app, ui)
+          scheme.test_action.build_configuration = 'Release'
+          scheme.save_as(path, 'BizBizeGesture', true)
+          RUBY
+      - name: Verify swipe, reopen and draft preservation in iPhone preview
+        run: |
+          set -eo pipefail
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; ds=[x for a in json.load(sys.stdin)["devices"].values() for x in a if x["name"]=="iPhone 17"]; print(ds[-1]["udid"] if ds else "")')"
+          test -n "$device"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcodebuild test -workspace "$workspace" -scheme BizBizeGesture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeGesture.xcresult" CODE_SIGNING_ALLOWED=NO
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: BizBize-gesture-simulator-result
+          path: ${{ runner.temp }}/BizBizeGesture.xcresult
+          if-no-files-found: ignore
+          retention-days: 3

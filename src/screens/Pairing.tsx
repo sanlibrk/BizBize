@@ -2,7 +2,7 @@ import { errorSource } from '../i18n/translate';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useState } from 'react';
-import { View, Text, ScrollView, Share } from 'react-native';
+import { View, Text, ScrollView, Share, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, HeartHandshake, Link, LogOut, RefreshCw } from 'lucide-react-native';
 import { Button, C, Field, Heading, Body, Eyebrow, Logo } from '../components/ui';
@@ -35,7 +35,7 @@ export default function Pairing() {
     setConfirmReset(false);
     await app.refresh();
   });
-  return <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 28, gap: 24 }} keyboardShouldPersistTaps="handled"><Logo />
+  return <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 28, gap: 24 }} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled"><Logo />
     <View style={{ backgroundColor: C.pale, alignSelf: 'center', padding: 28, borderRadius: 60, marginTop: 28 }}><HeartHandshake size={42} strokeWidth={1.2} color={C.pink} /></View>
     <LanguageSelector />
     <Eyebrow>{t("İKİ KİŞİ, BİR DÜNYA")}</Eyebrow><Heading size={36}>{t("Birbirinizi bulun.")}</Heading><Body muted>{t("Biriniz davet kodu oluştursun, diğeriniz kodu girsin. Ortak alanınız yalnızca ikinize açılır.")}</Body>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch, query, where } from 'firebase/firestore';
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, Timestamp, writeBatch, query, where, orderBy, limit, updateDoc } from 'firebase/firestore';
 
 test('Spark verified pair: four accounts, private notes and location controls', {
   skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 90000,
@@ -63,10 +63,56 @@ test('Spark verified pair: four accounts, private notes and location controls', 
     await assertFails(setDoc(report, {...request,reported_content:'fabricated'}));
     await assertSucceeds(setDoc(report, {...request,reported_content:note.body}));
     await assertFails(getDoc(report));
+    const receiving = doc(dbB,'sparkPushDevices','bob');
+    const publish = {
+      owner:'bob', pair_id:pid, registration_id:'01234567-89ab-4cde-8f01-23456789abcd', platform:'ios',
+      optIn:true, sessionActive:true, token:'ExpoPushToken[fixture_123456789]', language:'de',
+      optedInAt:serverTimestamp(), expiresAt:Timestamp.fromMillis(Date.now() + 60_000),
+    };
+    await assertSucceeds(setDoc(receiving,publish));
+    assert.equal((await assertSucceeds(getDoc(receiving))).data()?.owner,'bob');
+    await assertFails(getDoc(doc(dbA,'sparkPushDevices','bob')));
+    await assertFails(setDoc(doc(dbA,'sparkPushDevices','bob'),publish));
+    await assertFails(getDocs(collection(dbB,'sparkPushDevices')));
+    await assertFails(setDoc(receiving,{...publish,pair_id:old}));
+    await assertFails(setDoc(receiving,{...publish,token:'not-token'}));
+    const msgId = 'aaaa4567-89ab-4cde-8f01-23456789abcd';
+    const msg = doc(p(dbA),'messages',msgId);
+    const data = {id:msgId, couple_id:pid, author_id:'alice', kind:'text', body:'Synthetic message.',
+      completed_at:null, memory_id:null, created_at:timestamp};
+    await assertFails(setDoc(msg,{...data,push_queued_at:Timestamp.fromMillis(0)}));
+    await assertFails(setDoc(msg,{...data,kind:'task',push_queued_at:serverTimestamp()}));
+    await assertSucceeds(setDoc(msg,{...data,push_queued_at:serverTimestamp()}));
+    // Old unresolved tasks are still visible even after they leave the 120-message history.
+    const taskId = 'bbbb4567-89ab-4cde-8f01-23456789abcd';
+    const task = doc(p(dbA), 'messages', taskId);
+    await assertSucceeds(setDoc(task, { ...data, id:taskId, kind:'task', body:'An older task.',
+      created_at:'2026-12-06T01:25:40.000Z' }));
+    await env.withSecurityRulesDisabled(async context => {
+      const admin = context.firestore();
+      const seed = writeBatch(admin);
+      for (let i = 0; i < 120; i++) {
+        const id = 'synthetic-' + i;
+        seed.set(doc(p(admin), 'messages', id), { ...data, id });
+      }
+      await seed.commit();
+    });
+    const recent = query(collection(p(dbB), 'messages'), orderBy('created_at', 'desc'), limit(120));
+    const openTasks = (db: typeof dbA) => query(collection(p(db), 'messages'),
+      where('kind', '==', 'task'), where('completed_at', '==', null));
+    assert.equal((await assertSucceeds(getDocs(recent))).docs.some(row => row.id === taskId), false);
+    assert.deepEqual((await assertSucceeds(getDocs(openTasks(dbB)))).docs.map(row => row.id), [taskId]);
+    await assertFails(getDocs(openTasks(dbC)));
+    await assertSucceeds(updateDoc(doc(p(dbB), 'messages', taskId), { completed_at:timestamp }));
+    assert.equal((await assertSucceeds(getDocs(openTasks(dbA)))).empty, true);
+    assert.equal((await assertSucceeds(getDoc(task))).data()?.body, 'An older task.');
+
     const block = writeBatch(dbB);
     block.update(p(dbB), { status:'closed' });
     block.set(doc(dbB,'sparkBlocks','bob','accounts','alice'), { created_at:serverTimestamp(), pair_id:pid });
     await assertSucceeds(block.commit());
+    await assertFails(setDoc(receiving,publish));
+    await assertSucceeds(deleteDoc(receiving));
     await assertFails(getDoc(noteFor(dbB)));
     const ownNotes = query(collection(p(dbA), 'notes'), where('author_id', '==', 'alice'));
     const owned = await assertSucceeds(getDocs(ownNotes));

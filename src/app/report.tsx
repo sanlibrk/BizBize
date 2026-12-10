@@ -1,7 +1,7 @@
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
-import { ScrollView, View, Linking } from 'react-native';
+import { ScrollView, View, Linking, Platform } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 import { Body, Button, CloseRow, Field, Heading } from '../components/ui';
@@ -21,7 +21,7 @@ export default function Report() {
   if (!app.ready) return null;
   if (!app.preview && !app.session) return <Redirect href="/" />;
   const run = async (work: () => Promise<void>) => { setBusy(true); setNote(''); try { await work(); } catch (e) { setNote(errorSource(e)); } finally { setBusy(false); } };
-  return <ScrollView contentContainerStyle={{ padding: 24, gap: 18 }} keyboardShouldPersistTaps="handled">
+  return <ScrollView contentContainerStyle={{ padding: 24, gap: 18 }} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <CloseRow title={t("Güvenlik ve destek")} close={busy ? () => {} : () => router.back()} />
     <Heading size={25}>{t("Bildirim gönder")}</Heading>
     <Body>{t("Bildirim, gerekçe ve açıklamayla birlikte ilgili hesap ve metni özel inceleme kuyruğuna iletir. Konum kopyalanmaz.")}</Body>
