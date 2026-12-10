@@ -13,6 +13,12 @@ Değerlendirme kaynak kod, şema/kurallar ve mevcut otomasyon kanıtlarına daya
 
 Rapor, kişisel mühendislik çalışmasını akademik rapor düzeninde sunar; uygulama kararlarını ve değerlendirmelerin kanıt düzeyini birlikte açıklar.
 
+## Ayrı iPhone yayın vakası
+
+Bu metindeki Firebase ve Fastify/PostgreSQL karşılaştırması, fotoğraflı iki işlevsel uygulama hattının tarihsel kanıtını korur. **iPhone mağaza paketi 0.1.0 (5)** ayrı bir Spark ürün profilidir: fotoğraf barındırmaz, Authentication ve Firestore kullanır. Bu paket ana dalın dağıtımı ya da karşılaştırmaya eklenmiş üçüncü bir backend değildir. Apple, 10 Aralık 2026’da 5’i incelemeye aldı. Onay ve mağaza yayını doğrulanmadı; Cloudflare bildirim sunucusu kapalı olarak kuruldu.
+
+[Yayın günlüğü](SPARK_IOS_STATUS.md) · [Güncel akademik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [Sınıf sunumu](academic/BizBize_Sinif_Sunumu.pdf)
+
 ## Problem ve inceleme soruları
 
 Ürün iki kişilik alanı basit gösterse de sahiplik ve yaşam döngüsü kararları içerir: bir davete eşzamanlı katılım iki kişi sınırını bozmamalı; bağlantısını bilen üçüncü kişi özel fotoğrafı okuyamamalı; paylaşımı kapatan kullanıcının eski cihaz ölçümü yeniden görünmemeli; eşleşme kapandığında iki tarafın ortak erişimi sonlanmalıdır.

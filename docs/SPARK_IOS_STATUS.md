@@ -1,6 +1,28 @@
 # Biz Bize · iPhone Firebase Spark yayın günlüğü
 
-**Son doğrulanmış App Store Connect durumu (7 Aralık 2026): App Review’a gönderildi (`Waiting for Review`). Onay veya mağaza yayını doğrulanmadı.**
+**Son doğrulanan durum, 10 Aralık 2026 18.58 TSİ:** Apple, **BizBize Hasbihal 0.1.0 (5)** başvurusunu inceleme sırasına aldı (Waiting for Review). Eski 0.1.0 (2) başvurusu çekildi. 5 için Apple onayı sonrasında otomatik yayın seçili. Bu tarihte onay ve Türkiye App Store’da indirilebilirlik doğrulanmadı.
+
+## 10 Aralık 2026: 4 numaralı paketten 5’e
+
+| Adım | Doğrulanan sonuç |
+| --- | --- |
+| Paket 4 | Geliştirme hattı paket üretti; Apple teslimden sonra imza hatası bildirdi. 4 incelemeye girmedi. |
+| Paket 5 | [Native Xcode dağıtım imzasıyla hazırlanan kaynak](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d). Apple işlemeyi tamamladı ve paket seçilebilir hâle geldi. |
+| Başvuru değişimi | 2’nin otomatik yayını kapatıldı ve eski başvuru çekildi. Sürüme 5 bağlandı, otomatik yayın seçildi. Apple tek öğeli başvuruyu inceleme sırasına aldı. |
+| TestFlight | Paket 5 yalnız geliştiricinin bulunduğu iç test grubuna eklendi. Davet teslimi, kurulum ve fiziksel test doğrulanmadı. |
+| Dağıtım | Çin ana karası hariç 174 bölge seçili. AB için ticari olmayan geliştirici beyanı kaydedildi. Bölge ayarı mağaza yayını değildir. |
+| Bildirim | Apple bildirim anahtarı Expo’ya bağlandı. Özel Cloudflare Worker kapalı olarak kuruldu. Firebase–Expo canlı bağlantısı ve iPhone’a teslim doğrulanmadı. Apple inceleme notuna bildirimin etkin olmadığı yazıldı. |
+
+### 10 Aralık doğrulama kesiti
+
+- 70 Node tabanlı yayın ve bildirim testi geçti.
+- TypeScript koşusunda 25 test geçti ve 4’ü atlandı; ayrı Firestore emülatör koşusunda 3 kural senaryosu geçti. Bunlar farklı koşulardır ve tek oran olarak toplanmaz.
+- [Bildirim sunucusu kaynağı](https://github.com/sanlibrk/BizBize/blob/ios/chat-push-release-candidate/services/chat-push/cloudflare-worker-release.mjs). Tasarım, mesaj metninin ve konumun bildirim göndericisine taşınmamasını, iPhone’a genel uyarı iletilmesini hedefler; canlı teslim sonucu ayrı tutulur.
+- [Güncel sınıf sunumu (PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](academic/BIZBIZE_SUNUM_KAYNAGI.json)
+
+## Tarihsel kapsam: 7 Aralık 2026 ve ilk paket
+
+Aşağıdaki bölüm, 10 Aralık’ta geri çekilen ilk başvurunun kayıtlarını korur.
 
 | Alan | Fotoğrafsız iPhone sürümü |
 | --- | --- |
@@ -11,7 +33,7 @@
 | Maliyet | Faturalandırma açılmadı. Spark kotaları aşıldığında hizmet kotaya takılabilir; uygulama ücretli kapasite satın almaz. |
 | Gizlilik | İzinli son konum, varsayılan olarak kapalı. Özel sohbet/not; inceleme kuyruğuna yalnız seçilen bildirim iletilir. |
 
-## Doğrulananlar
+### İlk pakette doğrulananlar
 
 - [Sürüm adayı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) ve [doğrulanan kurallar](https://github.com/sanlibrk/BizBize/blob/e0e42200ecf87b272479e011e0505dc9710d246b/firebase/firestore.spark.rules). Firestore, ücretsiz planda Avrupa bölgesinde özel olarak açıldı; emulator testinden geçen erişim kuralları yayımlandı.
 - Yerel testlerde Türkçe/İngilizce, takvim ve geçerli tarihler, davet biçimi ve yerel Firestore erişim kontrolleri doğrulandı. Boş takvim varsayılan olarak görünmez; kullanıcı tarih seçer.
@@ -21,8 +43,8 @@
 
 [Kullanım ve kota yaklaşımı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/FIREBASE_SPARK.md) · [Firebase Spark fiyatlandırma kuralları](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 
-## Apple gönderimi ve ders dosyaları
+### İlk Apple gönderimi ve ders dosyaları
 
 - App Store sürümü **BizBize Hasbihal 0.1.0 (2)**, [derlenen kaynak `104543f`](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c). 7 Aralık 2026 tarihinde **Waiting for Review** görülerek gönderim doğrulandı. Onay ve mağazada yayın ayrı aşamalardır; yayın manuel olarak ayarlandı.
 - [iPhone 17 Pro simülatör çekimleri](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) üç dil için 1206 × 2622 boyutunda ayrı JPG üretti. Bunlar gerçek uygulama arayüzü ve sentetik önizleme verileridir; fiziksel iPhone kabul testi değildir.
-- [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) · [Akademik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [Sınıf sunumu](academic/BizBize_Sinif_Sunumu.pdf)
+- [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) · [Güncel akademik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [Güncel sınıf sunumu](academic/BizBize_Sinif_Sunumu.pdf)

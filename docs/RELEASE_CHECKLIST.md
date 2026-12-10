@@ -1,5 +1,7 @@
 # Yayın hazırlığı · Kendi backend’imiz
 
+Bu kontrol listesi **Fastify/PostgreSQL ana dalı** içindir. Apple’a gönderilen **Firebase Spark 0.1.0 (5)** bu hattın dağıtımı değildir. [iPhone App Review durumu ve kanıtları](SPARK_IOS_STATUS.md).
+
 ## Kaynakta hazırlananlar
 
 - [x] Firebase'siz hesap, eşleşme, mesaj, görev, anı ve konum API'si.
