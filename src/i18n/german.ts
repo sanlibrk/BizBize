@@ -1,6 +1,7 @@
 import type { english } from './catalog';
 
 export const german = {
+  "Eşleşme kontrol ediliyor": "Verknüpfung wird geprüft",
   "Sabitlenen görev": "Angeheftete Aufgabe",
   "Açık görevler ({0})": "Offene Aufgaben ({0})",
   "Görev ayrıntısını kapat": "Aufgabendetails schließen",

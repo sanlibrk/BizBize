@@ -1,5 +1,6 @@
 // Turkish source copy is the canonical key. Do not send user-authored text here.
 export const english = {
+  "Eşleşme kontrol ediliyor": "Checking your pairing",
   "Sabitlenen görev": "Pinned task",
   "Açık görevler ({0})": "Open tasks ({0})",
   "Görev ayrıntısını kapat": "Close task details",
