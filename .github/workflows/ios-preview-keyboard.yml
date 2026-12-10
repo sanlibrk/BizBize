@@ -34,6 +34,7 @@ jobs:
           ui.add_dependency(app)
           ui.build_configurations.each do |config|
             config.build_settings.merge!({
+              'PRODUCT_NAME' => 'BizBizeGestureUITests',
               'PRODUCT_BUNDLE_IDENTIFIER' => 'com.sanlibrk.bizbize.gesturetests',
               'GENERATE_INFOPLIST_FILE' => 'YES',
               'SWIFT_VERSION' => '5.0',
