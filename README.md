@@ -49,7 +49,7 @@ Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a g�
 | Belge | İçerik |
 | --- | --- |
 | [Güncel akademik teknik rapor](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](docs/academic/BizBize_Akademik_Rapor.pdf) · [Word](docs/academic/BizBize_Akademik_Rapor.docx) | Problem tanımı, sürüm evrimi, sistem mimarisi, gereksinim–kanıt eşleştirmesi, test sınırları ve yayın kronolojisi |
-| [Güncel sınıf sunumu (34 slayt, PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](docs/academic/BIZBIZE_SUNUM_KAYNAGI.json) | Ürün ve mimari, iOS sürümleri, imza hatası, bildirim tasarımı, kanıt sınırları ve 10 Aralık App Review başvurusu |
+| [Güncel sınıf sunumu (27 slayt, PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Etkileşimli çevrimdışı HTML](docs/academic/BizBize_Sinif_Sunumu.html) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](docs/academic/BIZBIZE_SUNUM_KAYNAGI.json) | Ürün ve mimari, iOS sürümleri, imza hatası, bildirim tasarımı, kanıt sınırları ve 10 Aralık App Review başvurusu |
 | [Apple yayın günlüğü](docs/SPARK_IOS_STATUS.md) · [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) | İmzalı paket, üç yerelleştirme, inceleme gönderimi ve yayın durumunun kanıtları |
 
 **Güncel sürüm kesiti:** iOS `0.1.0 (5)`, 10 Aralık 2026, App Store Connect `Waiting for Review`. Bu başvuru PostgreSQL ana dalını veya Flutter Android paketini kapsamaz. Android deneme APK’sı ve iOS App Store başvurusu ayrı iş akışlarıdır.
