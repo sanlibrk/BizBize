@@ -8,7 +8,7 @@
         "projectId": "50c9cb19-c56a-4ab0-904f-1f1ffd0a9ab4"
       }
     },
-    "version": "0.1.0",
+    "version": "0.1.1",
     "scheme": "bizbize",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -31,7 +31,8 @@
             ]
           }
         ]
-      }
+      },
+      "buildNumber": "6"
     },
     "android": {
       "package": "com.example.bizbize",
@@ -50,8 +51,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Konumunu yalnızca izninle eşleştiğin partnerinle paylaşmak için kullanıyoruz.",
-          "locationAlwaysAndWhenInUsePermission": "Paylaşım açıkken, uygulama arka plandayken de son konumunu yalnızca partnerinle paylaşmak istiyoruz. Paylaşımı istediğin an kapatabilirsin.",
+          "locationWhenInUsePermission": "Konumunu yaln\u0131zca izninle e\u015fle\u015fti\u011fin partnerinle payla\u015fmak i\u00e7in kullan\u0131yoruz.",
+          "locationAlwaysAndWhenInUsePermission": "Payla\u015f\u0131m a\u00e7\u0131kken, uygulama arka plandayken de son konumunu yaln\u0131zca partnerinle payla\u015fmak istiyoruz. Payla\u015f\u0131m\u0131 istedi\u011fin an kapatabilirsin.",
           "locationAlwaysPermission": false,
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false,

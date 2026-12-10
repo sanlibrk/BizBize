@@ -1,7 +1,7 @@
 {
   "cli": {
     "version": ">= 16.0.0",
-    "appVersionSource": "remote"
+    "appVersionSource": "local"
   },
   "build": {
     "development": {
@@ -49,8 +49,11 @@
         "EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE": "1",
         "EXPO_PUBLIC_FIREBASE_PILOT_QUEUE": "0",
         "EXPO_PUBLIC_FIREBASE_PRODUCT": "spark-notes",
-        "EXPO_PUBLIC_FIREBASE_USE_EMULATORS": "0"
-      }
+        "EXPO_PUBLIC_FIREBASE_USE_EMULATORS": "0",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "biz-bize-65c02"
+      },
+      "autoIncrement": false,
+      "credentialsSource": "remote"
     }
   },
   "submit": {
