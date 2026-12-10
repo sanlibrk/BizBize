@@ -1,0 +1,21 @@
+name = "bizbize-chat-push-release"
+main = "cloudflare-worker-release.mjs"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[vars]
+BIZ_PUSH_RELEASE_ENABLED = "false"
+RELEASE_FIREBASE_PROJECT = "biz-bize-65c02"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[durable_objects.bindings]]
+name = "CHAT_PUSH_RELEASE"
+class_name = "ChatPushRelease"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["ChatPushRelease"]

@@ -1,4 +1,4 @@
-import {isPilotProject} from './cloudflare-alarm.mjs';
+import {pushScope} from './push-scope.mjs';
 import {createHash} from 'node:crypto';
 const ID=/^[a-zA-Z0-9_-]{10,128}$/, PAIR=/^[A-F0-9]{12}$/;
 const MID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -6,8 +6,8 @@ const TOKEN=/^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]{10,200}\]$/;
 const LABEL={tr:'Yeni mesajın var.',en:'You have a new message.',de:'Du hast eine neue Nachricht.'};
 const iso=t=>new Date(t).toISOString();
 
-export function makeClientQueue({projectId,getIdToken,storage,transport,now=Date.now,fetcher=fetch}){
-  if(!isPilotProject(projectId)) throw TypeError('Refusing non-pilot queue');
+export function makeClientQueue({projectId,mode='pilot',getIdToken,storage,transport,now=Date.now,fetcher=fetch}){
+  const {queue,dispatch}=pushScope(projectId,mode);
   const path='projects/'+projectId+'/databases/(default)/documents';
   const root='https://firestore.googleapis.com/v1/'+path;
   const call=async(suffix,body,optional=false)=>{
@@ -21,7 +21,7 @@ export function makeClientQueue({projectId,getIdToken,storage,transport,now=Date
     return response.json();
   };
   const shape=(d,mid)=>{
-    if(!d || d.name!==path+'/pushPilotQueue/'+mid || !MID.test(mid)) return null;
+    if(!d || d.name!==path+'/'+queue+'/'+mid || !MID.test(mid)) return null;
     const f=d.fields??{}, pairId=f.pair_id?.stringValue, sender=f.sender?.stringValue,
       recipient=f.recipient?.stringValue, stamp=f.queued_at?.timestampValue;
     if(!PAIR.test(pairId??'') || !ID.test(sender??'') || !ID.test(recipient??'') ||
@@ -31,12 +31,12 @@ export function makeClientQueue({projectId,getIdToken,storage,transport,now=Date
   const readPage=async({after,minTime,limit})=>{
     if(!Number.isInteger(limit)||limit<1||limit>2)throw Error('Invalid queue limit');
     const structuredQuery={
-      from:[{collectionId:'pushPilotQueue'}],
+      from:[{collectionId:queue}],
       where:{fieldFilter:{field:{fieldPath:'queued_at'},op:'GREATER_THAN_OR_EQUAL',value:{timestampValue:iso(minTime)}}},
       orderBy:[{field:{fieldPath:'queued_at'},direction:'ASCENDING'},{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit,
     };
     if(after && Date.parse(after.stamp)>=minTime && MID.test(after.mid)){
-      structuredQuery.startAt={before:false,values:[{timestampValue:after.stamp},{referenceValue:path+'/pushPilotQueue/'+after.mid}]};
+      structuredQuery.startAt={before:false,values:[{timestampValue:after.stamp},{referenceValue:path+'/'+queue+'/'+after.mid}]};
     }
     const rows=await call(':runQuery',{structuredQuery});
     if(!Array.isArray(rows) || rows.length>limit+1)throw Error('Invalid queue response');
@@ -47,17 +47,24 @@ export function makeClientQueue({projectId,getIdToken,storage,transport,now=Date
   };
   const send=async({pairId,messageId})=>{
     if(!PAIR.test(pairId)||!MID.test(messageId))return 'skipped';
-    const fresh=async()=>shape(await call('/pushPilotQueue/'+messageId,undefined,true),messageId);
+    const fresh=async()=>shape(await call('/'+queue+'/'+messageId,undefined,true),messageId);
     const event=await fresh();
     const at=now(), atMs=Date.parse(event?.stamp);
     if(event?.pairId!==pairId||!Number.isFinite(atMs)||atMs>at||at-atMs>=90_000)return 'skipped';
     const limitKey='quiet:'+createHash('sha256').update(event.recipient).digest('hex');
     if((await storage.get(limitKey)??0)+15_000>at)return 'skipped';
-    const claim=await call(':commit',{writes:[{
-      update:{name:path+'/pushPilotDispatch/'+messageId,fields:{}},currentDocument:{exists:false},
+    const claimWrites=[{
+      update:{name:path+'/'+dispatch+'/'+messageId,fields:{}},currentDocument:{exists:false},
       updateTransforms:[{fieldPath:'claimed_at',setToServerValue:'REQUEST_TIME'}],
-    }]},true);
-    if(!claim?.writeResults?.length)return 'skipped';
+    }];
+    if(mode==='release') claimWrites.push({
+      update:{name:path+'/pushReleaseAccess/'+event.recipient,fields:{
+        pair_id:{stringValue:pairId},message_id:{stringValue:messageId},
+      }},
+      updateTransforms:[{fieldPath:'claimed_at',setToServerValue:'REQUEST_TIME'}],
+    });
+    const claim=await call(':commit',{writes:claimWrites},true);
+    if(claim?.writeResults?.length!==claimWrites.length)return 'skipped';
     const device=await call('/sparkPushDevices/'+event.recipient,undefined,true);
     const f=device?.fields??{}, token=f.token?.stringValue, lang=f.language?.stringValue;
     if(!TOKEN.test(token??'')||f.owner?.stringValue!==event.recipient||f.pair_id?.stringValue!==pairId||

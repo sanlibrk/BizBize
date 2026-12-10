@@ -178,3 +178,51 @@ test('IAM-free relay can read only its pilot queue and live opted-in device', {
     await assertFails(getDoc(doc(worker,'sparkPushDevices',recipient)));
   } finally { await env.cleanup(); }
 });
+
+test('release relay device access requires a fresh claim for the same recipient', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 90000,
+}, async () => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { execFileSync } = await import('node:child_process');
+  const dir=await mkdtemp(join(tmpdir(),'biz-push-rules-'));
+  try {
+    const rulesFile=join(dir,'test.release-candidate.rules');
+    execFileSync(process.execPath,['scripts/render-push-release-rules.mjs','biz-bize-65c02',rulesFile]);
+    const env=await initializeTestEnvironment({projectId:'demo-biz-spark',firestore:{rules:await readFile(rulesFile,'utf8')}});
+    await env.clearFirestore();
+    try {
+      const now=Date.now(), stamp=Timestamp.fromMillis(now-3000);
+      const pid='ABCDEF012345', id='12345678-1234-4321-8234-123456789012', sender='fixtureAlice', recipient='fixtureBob', relay='fixtureRelay';
+      await env.withSecurityRulesDisabled(async c=>{
+        const db=c.firestore(), batch=writeBatch(db);
+        batch.set(doc(db,'pushReleaseControl','relay'),{uid:relay,enabled:true});
+        batch.set(doc(db,'sparkPairs',pid),{members:[sender,recipient],status:'active'});
+        batch.set(doc(db,'sparkUsers',sender),{pair_id:pid});
+        batch.set(doc(db,'sparkUsers',recipient),{pair_id:pid});
+        batch.set(doc(db,'sparkPairs',pid,'messages',id),{kind:'text',author_id:sender,push_queued_at:stamp,body:'Synthetic only'});
+        batch.set(doc(db,'pushReleaseQueue',id),{pair_id:pid,sender,recipient,queued_at:stamp});
+        for(const uid of [sender,recipient]) batch.set(doc(db,'sparkPushDevices',uid),{owner:uid,pair_id:pid,platform:'ios',optIn:true,
+          sessionActive:true,token:'ExpoPushToken[fixture_123456789]',language:'en',optedInAt:stamp,expiresAt:Timestamp.fromMillis(now+60000)});
+        await batch.commit();
+      });
+      const db=env.authenticatedContext(relay,{email_verified:false}).firestore();
+      const device=(uid:string)=>doc(db,'sparkPushDevices',uid);
+      await assertFails(getDoc(device(recipient)));
+      await assertFails(getDoc(doc(db,'sparkPairs',pid,'messages',id)));
+      await assertFails(getDocs(collection(db,'sparkPushDevices')));
+      const claim=(uid:string)=>{
+        const b=writeBatch(db);
+        b.set(doc(db,'pushReleaseDispatch',id),{claimed_at:serverTimestamp()});
+        b.set(doc(db,'pushReleaseAccess',uid),{pair_id:pid,message_id:id,claimed_at:serverTimestamp()});
+        return b.commit();
+      };
+      await assertFails(claim(sender));
+      await assertSucceeds(claim(recipient));
+      await assertSucceeds(getDoc(device(recipient)));
+      await assertFails(getDoc(device(sender)));
+      await assertFails(claim(recipient));
+    } finally { await env.cleanup(); }
+  } finally { await rm(dir,{recursive:true,force:true}); }
+});
