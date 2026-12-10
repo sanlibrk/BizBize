@@ -24,6 +24,20 @@
       "extends": "production",
       "distribution": "store",
       "environment": "production"
+    },
+    "ios-store-unsigned": {
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": false,
+      "env": {
+        "BIZBIZE_IOS_CHAT_PUSH": "false",
+        "EXPO_PUBLIC_FIREBASE_PRODUCT": "spark-notes",
+        "EXPO_PUBLIC_FIREBASE_USE_EMULATORS": "0"
+      },
+      "ios": {
+        "withoutCredentials": true,
+        "config": "ios-store-unsigned.yml"
+      }
     }
   },
   "submit": {
