@@ -2,9 +2,9 @@
 
 **Mobil Uygulama Geliştirme · Akademik Proje Raporu**  
 **Hazırlayan:** Burak Şanlı  
-**Rapor tarihi:** 10 Aralık 2026, 18.58 TSİ  
-**İncelenen sürüm:** iOS 0.1.0, derleme 5 · ilk tarihsel sürüm: derleme 2  
-**Durum:** 5 numaralı paket Apple inceleme sırasında (**Waiting for Review**). Apple onaylarsa otomatik yayımlanacak. Mağaza yayını doğrulanmadı; bildirim sunucusu henüz etkin değil.
+**Rapor tarihi:** 10 Aralık 2026, akşam kesiti  
+**İncelenen sürümler:** App Review 0.1.0 (5); ayrı imzasız arşiv 0.1.1 (6); tarihsel ilk başvuru (2).  
+**Durum:** 5 numaralı paket Apple inceleme sırasında (**Waiting for Review**). Apple onaylarsa otomatik yayımlanacak. Mağaza yayını doğrulanmadı; bildirim sunucusu etkin değil. 0.1.1 (6) imzasız Expo arşivi hazır ancak Apple’a yüklenmedi.
 
 ## Öz
 
@@ -22,6 +22,7 @@ BizBize Hasbihal, iki kişinin davet koduyla eşleşerek özel sohbet, ortak gö
 | Dağıtım | 174 bölge seçili; Çin ana karası hariç. AB için ticari olmayan geliştirici beyanı kaydedildi. |
 | Bildirim | APNs anahtarı Expo’ya bağlandı, özel Cloudflare Worker kapalı olarak kuruldu. Uçtan uca teslim doğrulanmadı. |
 | İç test | 5 numara yalnız geliştiricinin bulunduğu TestFlight iç grubuna eklendi. Fiziksel iPhone kurulumu doğrulanmadı. |
+| 0.1.1 (6) | Expo imzasız arşivi tamamlandı. Arşivde sürüm, derleme, iOS uygulama kimliği ve bildirim seçeneği doğrulandı. Apple’a yüklenmedi. |
 | Android | Flutter istemcisi ve deneme APK’sı ayrı iş. Google Play yayını doğrulanmadı. |
 
 ## 1. Problem, hedef ve kapsam
@@ -164,6 +165,14 @@ Mağaza görseli ile fiziksel telefon kurulumu paralel yürütüldü. TestFlight
 **İnceleme sırasının değiştirilmesi.** Önce eski paketin otomatik yayını kapatıldı. 5 hazır olduktan sonra eski 2 numaralı inceleme başvurusu çekildi, yeni taslağa yalnız 0.1.0 (5) bağlandı ve 5 için otomatik yayın kaydedildi. App Store Connect, tek öğeli gönderim ve Waiting for Review durumuyla işlemi doğruladı. İnceleme notunda uzaktan bildirim sunucusunun etkin olmadığı açıklandı.
 
 **Bölge ve TestFlight durumu.** Çin ana karası dışarıda, 174 bölge seçili kaldı. AB için ticari olmayan geliştirici beyanı kaydedildi. Bu ayar mağazada fiilen indirilebilirliğin kanıtı değildir. Paket 5 sadece geliştiriciye açık iç TestFlight grubuna eklendi; davet teslimi ya da gerçek iPhone’da kurulum doğrulanmadı. Son teslim kararı fiziksel testi beklemeden Apple incelemesine girmekti; açıklar yayın durumundan ayrı yazıldı.
+
+### 7.3. 0.1.1 (6): Arşiv var, Apple gönderimi yok
+
+5’in incelemesinden bağımsız olarak 0.1.1 (6) için Expo arşiv işi başarıyla tamamlandı. İndirilen imzasız arşivde iOS uygulama kimliği, pazarlama sürümü 0.1.1, derleme numarası 6 ve bildirim yapılandırma bayrağı ayrı ayrı doğrulandı. İmzasız arşiv, dağıtım sertifikası ve uygulamaya uygun profille tamamlanıp Apple’a yüklenmiş bir App Store paketi değildir. 6’nın Apple yüklemesi, incelemesi ve kamuya açık yayını doğrulanmadı; mevcut 5 numaralı başvurunun yerine geçmedi.
+
+### 7.4. Bildirim için eldeki ve eksik kanıt
+
+Paket 5’te istemci tarafındaki Apple bildirim bileşeni yapılandırılmıştır. İzin verilirse iOS cihaz kaydı oluşturma ve geçerli oturumla yenileme akışı kaynak içinde bulunur. Sunucu tarafında Apple bildirim anahtarı Expo’ya bağlandı ve özel Worker, çalışma bayrağı kapalı olarak Cloudflare’a yerleştirildi. Başarıyla oluşturulmuş arşiv veya anahtar, gönderim hattının etkin çalıştığına dair kanıt değildir. Prodüksiyon Firebase/Expo bağlantısının etkinleştirilmesi ile fiziksel iPhone’a teslim doğrulanmamıştır.
 
 ## 8. Sınırlılıklar ve sonraki revizyonlar
 
