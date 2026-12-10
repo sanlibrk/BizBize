@@ -1,3 +1,4 @@
+import { commitChatMessage } from './chatCommit';
 import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
 import {
@@ -212,22 +213,24 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
         if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
-        const notification = args.kind === 'text' && Constants.expoConfig?.extra?.bizBizeChatPush === true;
         const messageRef = doc(room.ref, 'messages', String(args.id));
         const message = { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
-          ...(notification ? { push_queued_at: serverTimestamp() } : {}),
         };
         const recipient = room.pair.members.find(other => other !== uid);
-        if (notification && recipient && process.env.EXPO_PUBLIC_FIREBASE_PILOT_QUEUE === '1'
-            && /^biz-bize-push-pilot-[a-z0-9]{4,10}$/.test(process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? '')) {
+        const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
+        const queue = args.kind !== 'text' || Constants.expoConfig?.extra?.bizBizeChatPush !== true ? null
+          : process.env.EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE === '1' && projectId === 'biz-bize-65c02' ? 'pushReleaseQueue'
+          : process.env.EXPO_PUBLIC_FIREBASE_PILOT_QUEUE === '1'
+            && /^biz-bize-push-pilot-[a-z0-9]{4,10}$/.test(projectId ?? '') ? 'pushPilotQueue' : null;
+        await commitChatMessage(() => setDoc(messageRef, message), queue && recipient ? () => {
           const batch = writeBatch(db());
-          batch.set(messageRef, message);
-          batch.set(doc(db(), 'pushPilotQueue', String(args.id)), {
+          batch.set(messageRef, {...message, push_queued_at:serverTimestamp()});
+          batch.set(doc(db(), queue, String(args.id)), {
             pair_id:room.pid, sender:uid, recipient, queued_at:serverTimestamp(),
           });
-          await batch.commit();
-        } else await setDoc(messageRef, message);
+          return batch.commit();
+        } : undefined, () => services().auth.currentUser?.uid === uid);
         return {};
       }
       case 'completeTask': {

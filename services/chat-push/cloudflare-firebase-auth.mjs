@@ -1,4 +1,4 @@
-import { isPilotProject } from './cloudflare-alarm.mjs';
+import { pushScope } from './push-scope.mjs';
 
 const ENDPOINT = 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword';
 const KEY = /^AIza[A-Za-z0-9_-]{35}$/;
@@ -19,9 +19,10 @@ function validateIdToken(token, projectId, uid, now) {
 
 // Not an IAM identity. Firestore itself verifies this Firebase-issued ID token and
 // applies rules. Decoding here only adds a strict pilot/UID sanity check.
-export function makePilotFirebaseIdToken({ projectId, apiKey, email, password, uid, now = Date.now, fetcher = fetch }) {
-  if (!isPilotProject(projectId) || !KEY.test(apiKey ?? '') || !UID.test(uid ?? '') ||
-      email !== 'push-relay@' + projectId + '.invalid' ||
+export function makePilotFirebaseIdToken({ projectId, mode = 'pilot', apiKey, email, password, uid, now = Date.now, fetcher = fetch }) {
+  const { relayNames } = pushScope(projectId, mode);
+  if (!KEY.test(apiKey ?? '') || !UID.test(uid ?? '') ||
+      !relayNames.some(name => email === name + '@' + projectId + '.invalid') ||
       typeof password !== 'string' || password.length < 32 || password.length > 128) {
     throw new TypeError('Invalid isolated Firebase pilot identity');
   }

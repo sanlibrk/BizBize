@@ -30,3 +30,13 @@ test('never permits production or a different Firebase identity', async () => {
     await assert.rejects(get(), /Firebase pilot login failed/);
   }
 });
+
+test('allows the rotated relay address only on the same pilot project', async () => {
+  const email = 'push-relay-v2@' + projectId + '.invalid';
+  const get = makePilotFirebaseIdToken({...args, email, now:()=>stamp, fetcher:async(_url, request)=>{
+    assert.equal(JSON.parse(request.body).email, email);
+    return json({localId:uid,idToken:makeToken()});
+  }});
+  assert.equal(await get(), makeToken());
+  assert.throws(()=>makePilotFirebaseIdToken({...args,email:'push-relay-v2@other.invalid'}),/Invalid/);
+});
