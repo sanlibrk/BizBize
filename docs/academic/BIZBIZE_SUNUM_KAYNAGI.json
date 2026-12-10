@@ -1,670 +1,378 @@
 [
   {
-    "chapter": 1,
-    "title": "BizBize Hasbihal",
-    "subtitle": "İki kişilik iletişim alanını iPhone mağaza başvurusuna taşımak",
-    "items": [],
-    "notes": "Burak Şanlı, Mobil Uygulama Geliştirme. Bu sunum çalışan kaynakla, tasarlanan altyapıyla, Apple’a gönderilmiş paketle ve doğrulanmamış canlı yayınla ayrı ayrı ilgilenir.",
-    "kind": "cover",
-    "code": null,
-    "number": 1
+    "number": 1,
+    "section": "KAPAK",
+    "type": "cover",
+    "title": "BizBize\nHasbihal",
+    "subtitle": "Özel bir mobil alanı tasarlamak, sınamak ve Apple’a teslim etmek",
+    "labels": [
+      "Burak Şanlı • Mobil Uygulama Geliştirme • 10 Aralık 2026"
+    ],
+    "script": "Merhaba hocam, ben Burak Şanlı. Bugün BizBize Hasbihal’i yalnızca ekranlar üzerinden değil, uygulamanın arkasında verdiğim kararlar üzerinden anlatacağım. İki kişi eşleştiğinde veriye kimin eriştiğini, ağ yavaşladığında arayüzün nasıl davrandığını ve uygulama kapalıyken bildirim göndermek için neden ayrı bir sunucu gerektiğini göstereceğim. Son bölümde de iPhone paketinin Apple’a kadar hangi adımlardan geçtiğini anlatacağım. Ekranlarda gerçek kullanıcı verisi yok."
   },
   {
-    "chapter": 1,
-    "title": "5 numara Apple inceleme sırasında",
-    "subtitle": "10 Aralık 2026, 18.58 TSİ’de doğrulanan kesit",
-    "items": [
-      [
-        "0.1.0 (5)",
-        "Apple: Waiting for Review"
-      ],
-      [
-        "Otomatik",
-        "Apple onayından sonra yayın"
-      ],
-      [
-        "Kapalı",
-        "Cloudflare bildirim Worker’ı"
-      ]
+    "number": 2,
+    "section": "ÜRÜN",
+    "type": "image",
+    "title": "Bir davet, iki hesap, tek özel alan",
+    "subtitle": "Sohbet, açık görev, tarihli anı ve isteğe bağlı son konum",
+    "labels": [
+      "EŞLEŞME → SOHBET → GÖREV VE ANILAR",
+      "tr"
     ],
-    "notes": "2 geri çekildi. Kaynak ve mağaza paketi, onay ve fiilî yayın ayrı aşamalardır. Bu sunum güncel mağaza durumunu sorgulamaz; tarihli kanıtı gösterir.",
-    "kind": "stats",
-    "code": null,
-    "number": 2
+    "script": "BizBize herkese açık bir sosyal ağ olarak başlamadı. Amaç, zaten birbirini tanıyan iki kişinin mesajlarını, görevlerini ve belirli günlerde tuttukları kısa anılarını aynı yerde toplamak. Bir kişi davet kodu üretiyor, diğeri bu kodu giriyor. Eşleşme onaylanınca uygulama doğrudan sohbete açılıyor. Konum ise ayrı bir tercih; baştan açık gelmiyor. Burada görünen sohbet, uygulamanın kendi simülatör ekranından alınmış sentetik bir örnek."
   },
   {
-    "chapter": 1,
-    "title": "Bir çift, tek özel alan",
-    "subtitle": "Sohbet, yapılacak işler, tarihli anılar ve isteğe bağlı konum",
-    "items": [
-      [
-        "Kim?",
-        "Davetle eşleşen iki doğrulanmış hesap"
-      ],
-      [
-        "Ne?",
-        "Sohbet, ortak görev, tarihli kısa anı"
-      ],
-      [
-        "Sınır?",
-        "Kamusal akış, fotoğraf yükleme ve reklam mağaza profilinde yok"
-      ]
+    "number": 3,
+    "section": "MİMARİ",
+    "type": "map",
+    "title": "Aynı ürün, üç farklı kaynak çizgisi",
+    "subtitle": "App Store paketi ana daldaki kendi sunucumuzdan derlenmedi",
+    "labels": [
+      "Geçmiş Firebase: Auth + Firestore + Storage → BizBize iPhone 5: Expo + Firebase Spark; fotoğraf yok → Ana dal: Fastify + PostgreSQL; Flutter Android istemcisi ayrı"
     ],
-    "notes": "Kabul ölçütlerini kullanıcı hikâyesinden türettim: sadece üyeler özel alanı kullanmalı, konumu paylaşan kişi rızasını geri çekebilmeli. Fotoğraflı kapsam başka kaynak çizgisine aittir.",
-    "kind": "flow",
-    "code": null,
-    "number": 3
+    "script": "Depoda birbirine benzeyen üç şey var. Tarihsel Firebase çalışmasında fotoğraf ve Storage da vardı. Ana dal daha sonra Fastify ve PostgreSQL kullanan kendi sunucumuza ayrıldı. Flutter Android istemcisi de o HTTP API’yi hedefliyor. Apple’a gönderdiğim fotoğrafsız iPhone profili ise React Native, Expo, Firebase Authentication ve Firestore kullanıyor. Bu ayrımı özellikle yaptım; Android deneme paketinin veya PostgreSQL ana dalının App Store sürümü olduğunu söylemiyorum."
   },
   {
-    "chapter": 1,
-    "title": "Aynı ürün, üç ayrı kaynak çizgisi",
-    "subtitle": "iOS mağaza paketi Fastify/PostgreSQL ana daldan üretilmedi",
-    "items": [
-      [
-        "Firebase arşivi",
-        "Fotoğraf, Storage ve çağrılabilir bulut işlevleri"
-      ],
-      [
-        "Ana dal ve Android",
-        "Fastify + PostgreSQL; Flutter Android ayrı HTTP istemcisi"
-      ],
-      [
-        "iPhone 5",
-        "React Native + Firebase Spark; fotoğrafsız mağaza profili"
-      ]
+    "number": 4,
+    "section": "MİMARİ",
+    "type": "map",
+    "title": "Kimlik başka, veri yetkisi başka",
+    "subtitle": "Uygulama, Firebase Auth, Firestore kuralları ve belgeler",
+    "labels": [
+      "iPhone: ekran ve bekleme durumları → Firebase Auth: kimlik ve e-posta doğrulaması → Firestore Rules: kimlik + aktif üyelik → Çift alanı: mesaj, görev, anı, rıza ve son konum"
     ],
-    "notes": "Ana daldaki PostgreSQL ve Android APK, iOS Build 5’in bileşeni değildir. Maliyet ve fotoğrafsız kapsam nedeniyle Auth ve Firestore ile ayrı yayın profili seçildi.",
-    "kind": "compare",
-    "code": null,
-    "number": 4
+    "script": "Kullanıcı giriş yapınca Firebase Authentication bana hesabın kimliğini verir. Ama kimliği doğrulanmış herkesin o çiftin mesajlarını görmesini istemem. Firestore kuralları ayrıca isteği yapan kimliği, çiftin üyelerini ve çiftin aktif olup olmadığını kontrol eder. Uygulama ekranını gizlemek yeterli değildir; güven sınırı veritabanının isteği reddedebilmesidir. Bu da uçtan uca şifreleme iddiası değildir. Burada gösterdiğim şey, yetkisiz erişimi engelleyen erişim denetimi."
   },
   {
-    "chapter": 1,
-    "title": "Ekranlar gerçek, sohbet örneği sentetik",
-    "subtitle": "iPhone 17 Pro simülatöründen içe aktarılan üç yerelleştirme",
-    "items": [
-      [
-        "Türkçe",
-        "TR"
-      ],
-      [
-        "English",
-        "EN"
-      ],
-      [
-        "Deutsch",
-        "DE"
-      ]
+    "number": 5,
+    "section": "MİMARİ",
+    "type": "code",
+    "title": "Firestore yazana ve üyeliğe bakıyor",
+    "subtitle": "Bir mesajın yazarı, isteği yapan Firebase UID ile aynı olmak zorunda",
+    "labels": [
+      "Aktif üyelik, doğru yazar ve sınırlı mesaj boyutu.",
+      "firebase/firestore.spark.rules:12-13,77-80"
     ],
-    "notes": "Görseller, GitHub Actions 47771051566’da çekilmiş özgün ürün ekranlarıdır ve ilk iOS tasarımının kanıtlarıdır. 5’in fiziksel cihaz ekranı ya da gerçek kullanıcı konuşması değildir. Dilde arayüz değişir, örnek mesajın metni çevrilmez.",
-    "kind": "screens",
-    "code": null,
-    "number": 5
+    "script": "Yazma yetkisinin nereden geldiğini bu kuralla göstereyim. Önce hesabın e-postası doğrulanmış mı ve UID çiftin üyeleri arasında mı diye bakılıyor. Çift aktif değilse bu yazma yolu çalışmıyor. Mesaj belgesinin yazar alanı giriş yapan UID ile aynı olmalı. Belgenin kimliği, ait olduğu çift ve metin boyutu da ayrı koşullar. Bunları yalnız uygulamadaki düğmeye emanet etmiyorum. İstemci değişse bile aynı veritabanı kuralı geçerli.",
+    "source": {
+      "path": "firebase/firestore.spark.rules",
+      "start": 12,
+      "end": 80,
+      "numbers": [
+        12,
+        13,
+        77,
+        78,
+        79,
+        80
+      ],
+      "ranges": "12-13,77-80",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/firebase/firestore.spark.rules#L12-L80",
+      "excerpt": "    function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }\n    function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }\n        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at'])\n          && request.resource.data.id == id && request.resource.data.couple_id == pid\n          && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']\n          && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000"
+    }
   },
   {
-    "chapter": 2,
-    "title": "iPhone’dan Firestore’a güven sınırı",
-    "subtitle": "Expo Router ve React Native, kimlik ile veri erişimini farklı katmanlarda ele alır",
-    "items": [
-      [
-        "iPhone",
-        "Expo / React Native"
-      ],
-      [
-        "Kimlik",
-        "Firebase Auth"
-      ],
-      [
-        "Yetki",
-        "Firestore Rules"
-      ],
-      [
-        "Veri",
-        "Çift belgeleri"
-      ]
+    "number": 6,
+    "section": "MİMARİ",
+    "type": "code",
+    "title": "Sohbet yazımı, bildirimden bağımsız kalıyor",
+    "subtitle": "UI → sendMessage → çiftin messages belgesi; bildirim kuyruğu isteğe bağlı",
+    "labels": [
+      "Kesin kural reddinde yalnız sohbeti yaz. Belirsiz hatayı tekrar etme.",
+      "src/lib/chatCommit.ts:10-16"
     ],
-    "notes": "Kimliğe sahip olmanın özel çift verisine erişmek için tek başına yeterli olmadığını anlat. Firestore kuralları UID, doğrulanmış e-posta ve üyeliği kontrol eder. Ana dalın HTTP API’si bu diyagramda yoktur.",
-    "kind": "model",
-    "code": null,
-    "number": 6
-  },
-  {
-    "chapter": 2,
-    "title": "Eşleşme beklenirken yanlış ekran açılmaz",
-    "subtitle": "Durum makinesi yalnız doğrulanmış çift ile sohbet rotasına geçer",
-    "items": [
-      [
-        "Kontrol",
-        "Hazır değilse veya üyelik belirsizse yükleme"
-      ],
-      [
-        "Aktif",
-        "Yüklenen çift kimliği ve üye sayısı doğrulanır"
-      ],
-      [
-        "Davet",
-        "Ancak eşleşmemiş durum netleşince açılır"
-      ]
-    ],
-    "notes": "Gerçek koddan alıntı. Uygulamanın eski yerel çift işareti tek başına chat rotası açmaz; eksik veriyle davet ekranı da gösterilmez. Geciken veriyle kararsız yönlendirmeyi ayırdım.",
-    "kind": "code",
-    "code": {
-      "path": "src/lib/pairStartup.ts",
-      "lines": [
+    "script": "Kullanıcı gönder düğmesine bastığında uygulama metnin baş ve son boşluklarını temizleyip doğrular, yeni bir mesaj kimliği ve beklenen çift kimliğiyle gönderim işlevini çağırır. Sonra etkin çifti ve oturumu yeniden kontrol eder. Bildirim uygunsa mesajla olay aynı grupta yazılır. Kaynakta gördüğünüz gibi yalnız kesin izin reddinde ve oturum hâlâ geçerliyse bildirim olmadan mesaj tekrar denenir. Ağ hatası belirsizse otomatik tekrar yok; daha önce yazılıp yazılmadığını bilmiyoruz.",
+    "source": {
+      "path": "src/lib/chatCommit.ts",
+      "start": 10,
+      "end": 16,
+      "numbers": [
+        10,
+        11,
+        12,
+        13,
+        14,
         15,
-        26
+        16
       ],
-      "snippet": "export function startupRoute(input: { ready: boolean; preview: boolean; verified: boolean | undefined; pair: PairStartup; loadedPair?: string; loadedMemberCount: number }): StartupRoute {\n  if (!input.ready) return 'auth-loading';\n  if (input.preview) return 'chat';\n  if (input.verified === undefined) return 'sign-in';\n  if (!input.verified) return 'verify-email';\n  if (input.pair.status === 'paired') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 2 ? 'chat' : 'pair-loading';\n  }\n  if (input.pair.status === 'pending') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 1 ? 'pairing' : 'pair-loading';\n  }\n  return input.pair.status === 'unpaired' && !input.loadedPair && input.loadedMemberCount === 0 ? 'pairing' : 'pair-loading';",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pairStartup.ts#L15-L26"
-    },
-    "number": 7
+      "ranges": "10-16",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/chatCommit.ts#L10-L16",
+      "excerpt": "  try {\n    await enqueueWithMessage();\n  } catch (error) {\n    const code = (error as {code?: unknown} | null)?.code;\n    if (code !== 'permission-denied' || !stillCurrent()) throw error;\n    await sendWithoutPush();\n  }"
+    }
   },
   {
-    "chapter": 2,
-    "title": "Davet tek işlemle etkinleşir",
-    "subtitle": "Eşzamanlı kabulde çift ve kullanıcı bağlantısı birlikte değişir",
-    "items": [
-      [
-        "Önkoşul",
-        "Kod beklemede, zaman dolmamış ve başka kullanıcıya ait"
-      ],
-      [
-        "Atomiklik",
-        "Çift etkinleşir; yeni üye ve kullanıcı bağlantısı aynı işlemde yazılır"
-      ]
+    "number": 7,
+    "section": "MİMARİ",
+    "type": "code",
+    "title": "Davet tek işlemde etkinleşiyor",
+    "subtitle": "Çift belgesi ile katılan hesabın bağlantısı birlikte yazılıyor",
+    "labels": [
+      "Bir davetin hâlâ beklediğini işlemin içinde yeniden okurum.",
+      "src/lib/sparkNotes.ts:178-184"
     ],
-    "notes": "İki istemci aynı daveti tüketmeye çalıştığında koşul işlem içinde yeniden okunur. Bu, kullanıcı kaydında ortak alanı olmayan bir çift üyeliği bırakmamayı amaçlar. Test kapsamını canlı yük iddiası olarak sunma.",
-    "kind": "code",
-    "code": {
+    "script": "İki kişinin aynı davet kodunu hemen hemen aynı anda kullanmaya çalıştığını düşünelim. Kodu önce ekranda kontrol edip sonra iki belgeye bağımsız yazsaydım arada tutarsız bir durum kalabilirdi. Buradaki işlem davet belgesini yeniden okur; beklemede mi, süresi dolmuş mu ve kendi kodu mu diye bakar. Koşullar tutarsa üye eklenir ve katılan hesabın çift bağlantısı aynı işlemde oluşur. Bu, işlem sınırını kullandığım somut örnek.",
+    "source": {
       "path": "src/lib/sparkNotes.ts",
-      "lines": [
+      "start": 178,
+      "end": 184,
+      "numbers": [
         178,
+        179,
+        180,
+        181,
+        182,
+        183,
         184
       ],
-      "snippet": "          return await runTransaction(db(), async tx => {\n            const ref = pairRef(code); const invite = (await tx.get(ref)).data() as Pair | undefined;\n            if (!invite || invite.status !== 'pending' || invite.expires_at.toMillis() <= Date.now()) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');\n            if (invite.members.includes(uid)) throw new Error('Kendi kodunla eşleşemezsin.');\n            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(userRef(uid), { pair_id:code });\n            return { couple_id: code };\n          });",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L178-L184"
-    },
-    "number": 8
+      "ranges": "178-184",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L178-L184",
+      "excerpt": "          return await runTransaction(db(), async tx => {\n            const ref = pairRef(code); const invite = (await tx.get(ref)).data() as Pair | undefined;\n            if (!invite || invite.status !== 'pending' || invite.expires_at.toMillis() <= Date.now()) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');\n            if (invite.members.includes(uid)) throw new Error('Kendi kodunla eşleşemezsin.');\n            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(userRef(uid), { pair_id:code });\n            return { couple_id: code };\n          });"
+    }
   },
   {
-    "chapter": 2,
-    "title": "Veri modelinde üyelik sınırdır",
-    "subtitle": "Kullanıcı kaydı, çift alanına bir bağ tutar",
-    "items": [
-      [
-        "sparkUsers",
-        "Hesap ve kendi çift bağlantısı"
-      ],
-      [
-        "sparkPairs",
-        "Üyeler, durum, geçmişe bağlı kayıtlar"
-      ],
-      [
-        "Alt belgeler",
-        "Mesaj, görev, not, rıza ve son konum"
-      ]
+    "number": 8,
+    "section": "MİMARİ",
+    "type": "code",
+    "title": "Bağlantı gecikince yanlış ekran açılmıyor",
+    "subtitle": "Doğrulanmış çift yüklenene kadar uygulama bekliyor",
+    "labels": [
+      "Önbellekteki bir çift kimliği tek başına sohbete geçirmez.",
+      "src/lib/pairStartup.ts:16-26"
     ],
-    "notes": "Hesap doğrulaması ve çift üyeliği aynı şey değildir. Engelleme ve bildirme ayrı güvenlik akışlarıdır. Kodda koleksiyon adları öğretim amaçlı gösteriliyor, gerçek kullanıcı kaydı yok.",
-    "kind": "model",
-    "code": null,
-    "number": 9
+    "script": "Bir süre uygulama açılırken çift bilgisi henüz gelmediğinde bunun eşleşme yokmuş gibi yorumlanması mümkündü. İki durumun farklı sonuçları var: veri gelmediyse beklemeliyim, gerçekten eşleşme yoksa davet ekranını açmalıyım. Kaynakta aktif çift kimliğiyle yüklenen kimlik eşleşiyor ve iki üye hazırsa sohbet açılıyor. Hesap doğrulaması eksikse o ekran ayrı. Böylece hızlı görünmek uğruna kullanıcıya yanlış yönlendirme yapmıyorum.",
+    "source": {
+      "path": "src/lib/pairStartup.ts",
+      "start": 16,
+      "end": 26,
+      "numbers": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "ranges": "16-26",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pairStartup.ts#L16-L26",
+      "excerpt": "  if (!input.ready) return 'auth-loading';\n  if (input.preview) return 'chat';\n  if (input.verified === undefined) return 'sign-in';\n  if (!input.verified) return 'verify-email';\n  if (input.pair.status === 'paired') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 2 ? 'chat' : 'pair-loading';\n  }\n  if (input.pair.status === 'pending') {\n    return input.loadedPair === input.pair.pairId && input.loadedMemberCount === 1 ? 'pairing' : 'pair-loading';\n  }\n  return input.pair.status === 'unpaired' && !input.loadedPair && input.loadedMemberCount === 0 ? 'pairing' : 'pair-loading';"
+    }
   },
   {
-    "chapter": 2,
-    "title": "İstemci kontrolü sunucu yetkisi değildir",
-    "subtitle": "Cloud Firestore kuralları göndericiyi ve çiftin durumunu tekrar doğrular",
-    "items": [
-      [
-        "Üye",
-        "Doğrulanmış kullanıcı, belge üyeleri arasında"
-      ],
-      [
-        "Aktif çift",
-        "Özel okuma/yazma için etkin durum aranır"
-      ]
+    "number": 9,
+    "section": "MİMARİ",
+    "type": "code",
+    "title": "Rıza bitince son konum da siliniyor",
+    "subtitle": "Aynı toplu işlemde rızayı değiştirip ölçümü kaldırıyorum",
+    "labels": [
+      "Konum paylaşımı varsayılan kapalı; eski isteğin sürümü geçersiz kalır.",
+      "src/lib/sparkNotes.ts:192-203"
     ],
-    "notes": "Kural katmanı kimliği ve üyeliği uygulamadan bağımsız değerlendirir. Bu erişim modeli, uçtan uca şifreleme iddiası değildir.",
-    "kind": "code",
-    "code": {
-      "path": "firebase/firestore.spark.rules",
-      "lines": [
-        12,
-        16
-      ],
-      "snippet": "    function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }\n    function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }\n    function ownRecord(pid) { return member(pid) && resource.data.author_id == me(); }\n    function validPairId(pid) { return pid is string && pid.matches('^[A-F0-9]{12}$'); }\n    function activeLink(uid, pid) { return exists(pairPath(pid)) && get(pairPath(pid)).data.status in ['pending', 'active'] && uid in get(pairPath(pid)).data.members; }",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/firebase/firestore.spark.rules#L12-L16"
-    },
-    "number": 10
-  },
-  {
-    "chapter": 2,
-    "title": "Rızayı kapatınca son kayıt silinir",
-    "subtitle": "Onay değişikliği ve son ölçümün silinmesi tek işlemde yapılır",
-    "items": [
-      [
-        "Sürüm",
-        "Rıza değişiminde yeni sürüm üretilir"
-      ],
-      [
-        "Yazım",
-        "Durdurma işlemi rızayı değiştirir ve son ölçümü kaldırır"
-      ],
-      [
-        "Denetim",
-        "Konum yazımında etkin rıza ve aynı sürüm gerekir"
-      ]
-    ],
-    "notes": "Ön plan ve arka plan izni ayrıca yönetilir. Amaç daha sonra gelen eski ölçümü kabul etmemektir. Cihaz pil tüketimi veya fiziksel GPS doğrulaması yoktur.",
-    "kind": "code",
-    "code": {
+    "script": "Konumda iki önemli karar var. Birincisi, açık rıza olmadan paylaşım başlamıyor; ön plan ve arka plan izinleri de ayrı davranıyor. İkincisi, kullanıcı durdurduğunda sadece ekrandaki işareti değiştirmiyorum. Rıza sürümünü değiştiriyor ve sunucudaki son ölçümü aynı yazma grubunda siliyorum. Firestore kuralı yeni yazımda etkin rıza ve doğru sürümü ister. Böylece gecikmiş eski bir ölçümün yeniden görünmesini önlemeyi hedefliyorum.",
+    "source": {
       "path": "src/lib/sparkNotes.ts",
-      "lines": [
+      "start": 192,
+      "end": 203,
+      "numbers": [
         192,
+        193,
+        194,
+        195,
+        196,
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
         203
       ],
-      "snippet": "      case 'setLocationSharing': {\n        const room = await myPair(uid), enabled = args.enabled === true;\n        const version = Crypto.randomUUID();\n        if (!room || room.pair.status !== 'active') {\n          if (!enabled) return { version };\n          throw new Error('Önce partnerinle eşleş.');\n        }\n        const batch = writeBatch(db());\n        batch.set(doc(room.ref,'consents',uid), { enabled, version });\n        if (!enabled) batch.delete(doc(room.ref, 'locations', uid));\n        await batch.commit();\n        return { version };",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203"
-    },
-    "number": 11
+      "ranges": "192-203",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203",
+      "excerpt": "      case 'setLocationSharing': {\n        const room = await myPair(uid), enabled = args.enabled === true;\n        const version = Crypto.randomUUID();\n        if (!room || room.pair.status !== 'active') {\n          if (!enabled) return { version };\n          throw new Error('Önce partnerinle eşleş.');\n        }\n        const batch = writeBatch(db());\n        batch.set(doc(room.ref,'consents',uid), { enabled, version });\n        if (!enabled) batch.delete(doc(room.ref, 'locations', uid));\n        await batch.commit();\n        return { version };"
+    }
   },
   {
-    "chapter": 3,
-    "title": "Bitmemiş görev görünür kalır",
-    "subtitle": "Görevleri ayırırken sohbet geçmişinin sırası korunur",
-    "items": [
-      [
-        "İşlev",
-        "Açık görevleri kimlik ile tekilleştirir"
-      ],
-      [
-        "Sonuç",
-        "En yeni açık görev üstte; tamamlanma yazımı sürerken satır korunur"
-      ]
+    "number": 10,
+    "section": "ARAYÜZ",
+    "type": "editorial",
+    "title": "Gündelik kullanımda üç düzeltme",
+    "subtitle": "Yazışma akışı, görev görünürlüğü ve tarih seçimi",
+    "labels": [
+      "Klavye: iOS’ta kaydırarak kapatma",
+      "Görev: açık iş üstte kalıyor",
+      "Takvim: istenince açılıyor, seçili günün anıları görülüyor"
     ],
-    "notes": "Fonksiyon, güncel mesajlar ile tamamlanması beklenenleri birleştirir. ID bazlı Map aynı kodun iki kez görünmesini engeller. Test yazım akışını sınayabilir; fiziksel cihaz onayı yerine geçmez.",
-    "kind": "code",
-    "code": {
+    "script": "Günlük kullanımda küçük görünen iyileştirmeler de vardı. iPhone’da yazı yazarken klavyeyi kaydırarak kapatma davranışını ele aldım. Sohbet ekranında bitmemiş görevlerin önce görünmesini istedim ama sohbet geçmişini yeniden sıralamak istemedim. Anılarda da takvimi sürekli ekranda tutmak yerine kullanıcı istediğinde açılır hâle getirdim. Konum ekranındaki seçili durum, önceki isteği değil gerçekten doğrulanan paylaşım biçimini yansıtıyor."
+  },
+  {
+    "number": 11,
+    "section": "ARAYÜZ",
+    "type": "code",
+    "title": "Açık görev üstte; geçmiş yerinde",
+    "subtitle": "Devam eden tamamlama yazımı görevi bir anda yok etmiyor",
+    "labels": [
+      "Map, aynı görev iki listede görünse bile tek satıra indirir.",
+      "src/lib/pinnedTasks.ts:4-12"
+    ],
+    "script": "Görev düzenlemesini kaynakta göstereyim. Mesaj listesindeki açık görevlerle tamamlanma işlemi sürmekte olanları bir araya getiriyorum. Aynı görev kimliği iki yerde varsa bir Map içinde tek kayda dönüşüyor. Daha sonra açık görevleri tarih sırasına koyuyorum. Önemli olan bu listeyi ana sohbet geçmişinden ayrı türetmek. Yani görev görünür kalırken mesaj zaman çizgisine müdahale etmiyorum. Bu bir görünürlük kararı; veritabanını iki kez yazmak değil.",
+    "source": {
       "path": "src/lib/pinnedTasks.ts",
-      "lines": [
+      "start": 4,
+      "end": 12,
+      "numbers": [
         4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
         12
       ],
-      "snippet": "export function selectPinnedTasks(messages: readonly Message[], completing: readonly Message[] = []): Message[] {\n  const open = new Map<string, Message>();\n  for (const message of [...messages, ...completing]) {\n    if (message.kind === 'task' && message.completed_at == null) open.set(message.id, message);\n  }\n  return [...open.values()].sort(\n    (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),\n  );\n}",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12"
-    },
-    "number": 12
+      "ranges": "4-12",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12",
+      "excerpt": "export function selectPinnedTasks(messages: readonly Message[], completing: readonly Message[] = []): Message[] {\n  const open = new Map<string, Message>();\n  for (const message of [...messages, ...completing]) {\n    if (message.kind === 'task' && message.completed_at == null) open.set(message.id, message);\n  }\n  return [...open.values()].sort(\n    (a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id),\n  );\n}"
+    }
   },
   {
-    "chapter": 3,
-    "title": "Klavye, Anılar ve konum daha öngörülebilir",
-    "subtitle": "Günlük kullanılan ekranlarda küçük ancak görünür değişiklikler",
-    "items": [
-      [
-        "Klavye",
-        "iOS kaydırma hareketi ve yazma alanı"
-      ],
-      [
-        "Anılar",
-        "Metin notları, seçili gün ve isteğe bağlı takvim"
-      ],
-      [
-        "Konum",
-        "Onaylanan ön/arka plan modu veya kapalı durum"
-      ]
+    "number": 12,
+    "section": "ARAYÜZ",
+    "type": "screens",
+    "title": "Üç dil, aynı veri",
+    "subtitle": "Türkçe, İngilizce ve Almanca: tarihsel gerçek iOS simülatör çıktıları",
+    "labels": [
+      "Gerçek uygulama arayüzü; konuşma içeriği sentetik. 5’in fiziksel cihaz kanıtı değil."
     ],
-    "notes": "Sohbet satırlarında gereksiz yeniden çizim de azaltıldı; cihaz hız iddiası yok. Kalıcı not metni arayüz dilinden bağımsızdır. İşletim sistemi tarafından sunulan izinlerin davranışı fiziksel testten ayrı kalır.",
-    "kind": "flow",
-    "code": null,
-    "number": 13
+    "script": "Bu üç görüntü gerçek iOS simülatöründe üretilen ekranlar. Türkçe, İngilizce ve Almanca arayüzü ayrı ayrı hazırladım. Kullanıcı içeriği dil değişince çevrilmiyor; gördüğünüz sentetik mesajın aynı kalmasının nedeni bu. Apple izin açıklamaları ve mağaza metinleri ise ayrı katmanlar. Görüntüler arayüzün simülatörde açıldığını gösterir; bunlardan fiziksel telefon kurulumu veya arka planda bildirim teslimi sonucu çıkarmıyorum."
   },
   {
-    "chapter": 3,
-    "title": "Cihaz kaydı süreli ve isteğe bağlı",
-    "subtitle": "Bir kayıt, bir eşleşme ve bir etkin oturum",
-    "items": [
-      [
-        "Kayıt",
-        "Android/ana dalın bildirimi bu gösterime karışmaz"
-      ],
-      [
-        "Kira süresi",
-        "Yenileme ve kayıt sahibi işlem içinde kontrol edilir"
-      ],
-      [
-        "Özel veri",
-        "Gerçek cihaz belirteci ve kullanıcı bilgisi sunuma girmez"
-      ]
+    "number": 13,
+    "section": "BİLDİRİM",
+    "type": "map",
+    "title": "Mesaj kaydı, kilit ekranı bildirimi değildir",
+    "subtitle": "Uygulama kapalıyken iPhone’a ulaşmak için ayrı yol tasarlandı",
+    "labels": [
+      "Firestore kuyruğu: kimlik + zaman → Cloudflare Worker: üyelik, engel, alıcı ve izin → Expo / APNs: genel bildirim → iPhone: teslimi ayrıca kanıtlanır"
     ],
-    "notes": "Token kelimesi yapısal alan adıdır; örnek veya gerçek değer göstermiyoruz. Kurulan iOS altyapısının canlı teslimi doğrulanmadı.",
-    "kind": "code",
-    "code": {
-      "path": "src/lib/chatPushDevice.ts",
-      "lines": [
-        40,
-        47
-      ],
-      "snippet": "  const ref = doc(firestore, 'sparkPushDevices', device.uid);\n  return runTransaction(firestore, async tx => {\n    stillSignedIn(device.uid);\n    const existing = (await tx.get(ref)).data();\n    if (renewOnly && (!existing || existing.registration_id !== device.registrationId)) return 'elsewhere';\n    const lease = existing?.expiresAt as Timestamp | undefined;\n    if (renewOnly && existing?.token === token && existing?.language === language &&\n        typeof lease?.toMillis === 'function' && lease.toMillis() > Date.now() + 2 * 24 * 60 * 60 * 1000) return 'enabled';",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/chatPushDevice.ts#L40-L47"
-    },
-    "number": 14
+    "script": "Sohbet açıkken Firestore’daki değişiklik uygulamada görülebilir. Ama uygulama kapalıyken iPhone’a uyarı göndermek farklı bir akış. Mesaja bağlı sınırlı bir olay kuyruğa giriyor; gönderici, alıcının eşleşmesini ve iznini değerlendiriyor; uygun durumda Expo, Apple’ın bildirim servisine yöneliyor. Kuyruğa mesaj gövdesini veya konumu koymadım. Hedef kilit ekranında özel mesajı açığa çıkarmadan genel bir uyarı göstermek. Bu tasarım ile gerçek teslimi ayrı tutuyorum."
   },
   {
-    "chapter": 4,
-    "title": "Bildirim yolu sohbetten ayrı çalışır",
-    "subtitle": "iOS kapalıyken uyarı için tasarlanan akış. Canlıya açılmadı.",
-    "items": [
-      [
-        "Kuyruk",
-        "Mesaj kimliği ve zaman"
-      ],
-      [
-        "Worker",
-        "Eşleşme ve izin"
-      ],
-      [
-        "Expo/APNs",
-        "Genel uyarı"
-      ],
-      [
-        "iPhone",
-        "İsteğe bağlı gösterim"
-      ]
+    "number": 14,
+    "section": "BİLDİRİM",
+    "type": "code",
+    "title": "İstemci hazır, sunucu kapalı",
+    "subtitle": "5 numaralı pakette bildirim istemcisi var; canlı teslim etkin değil",
+    "labels": [
+      "Kapı açılmadan, proje eşleşmeden ve bağlantılar olmadan Worker çalışmaz.",
+      "services/chat-push/cloudflare-worker-release.mjs:8-16"
     ],
-    "notes": "İstemcinin mesaj yazması iOS’a arka plan bildirimi gönderildiğini kanıtlamaz. Oluşturulan Worker kapalı; APNs anahtarı Expo’ya bağlı. Mesaj gövdesi, kullanıcı konumu ve gerçek belirteçler sunumda yok.",
-    "kind": "model",
-    "code": null,
-    "number": 15
-  },
-  {
-    "chapter": 4,
-    "title": "Bildirim kuyruğunu varsayılan olarak açmadım",
-    "subtitle": "Üretim kuyruğu ayrı etkinleştirme koşuluna bağlı",
-    "items": [
-      [
-        "Ayar yok",
-        "Göndericiye yeni olay yazılmaz"
-      ],
-      [
-        "İzinli yol",
-        "Özellik anahtarı + doğrulanmış kimlik + kural koşulları"
-      ]
-    ],
-    "notes": "Gerçek kaynak kesitindeki release kural üreticisi. Etkinleştirme bildirim kuyruk yazımını yönetir; sohbet akışı bundan ayrı ele alındı. Deployment, Expo bağlantısı, teslimat ve sahadaki davranış birbirinden ayrılır.",
-    "kind": "code",
-    "code": {
-      "path": "scripts/render-push-release-rules.mjs",
-      "lines": [
-        16,
-        21
-      ],
-      "snippet": "scoped = scoped.replace(releaseQueue, () => `\n    function releaseEnqueueEnabled() {\n      let cfg = /databases/$(database)/documents/pushReleaseControl/relay;\n      return exists(cfg) && get(cfg).data.enabled == true;\n    }\n` + releaseQueue).replace(enqueue, 'allow create: if verified() && releaseEnqueueEnabled() && mid.matches');",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/scripts/render-push-release-rules.mjs#L16-L21"
-    },
-    "number": 16
-  },
-  {
-    "chapter": 4,
-    "title": "Worker çalışmadan önce üç koşul arar",
-    "subtitle": "Etkinleştirme, doğru proje ve gizli bağlantı tanımları",
-    "items": [
-      [
-        "Kapalı dağıtım",
-        "Özel Cloudflare Worker oluşturuldu"
-      ],
-      [
-        "Etkin değil",
-        "Firebase/Expo canlı bağlantısı ve iPhone teslimi doğrulanmadı"
-      ]
-    ],
-    "notes": "Gizli değişkenlerin yalnız kaynakta görünen adları kullanılır, değerleri yoktur. Tekrarlı gönderi ve uygunsuz erişim için kurallar/kısa ömürlü hak tasarlandı. Expo bileti fiziksel telefon bildirimi kanıtı sayılmaz.",
-    "kind": "code",
-    "code": {
+    "script": "Buradaki kodun ilk satırları projenin neden bildirim gönderdiğiyle ilgili en önemli sınırı koyuyor. Yayın bayrağı açık olmalı, doğru Firebase projesi seçilmeli ve servis bağlantıları mevcut olmalı. Build 5’e bildirim istemcisini ekledim, Apple bildirim anahtarını Expo’ya bağladım ve Cloudflare sunucusunu özel, kapalı bir dağıtım olarak hazırladım. Firebase’den kilitli iPhone’a kadar gerçek teslimi doğrulamadım. Bu yüzden bugün çalışan bildirim özelliği diye sunmuyorum.",
+    "source": {
       "path": "services/chat-push/cloudflare-worker-release.mjs",
-      "lines": [
+      "start": 8,
+      "end": 16,
+      "numbers": [
         8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
         16
       ],
-      "snippet": "const enabled = env => env.BIZ_PUSH_RELEASE_ENABLED === 'true' &&\n  env.RELEASE_FIREBASE_PROJECT === RELEASE_PROJECT &&\n  Boolean(env.RELEASE_EXPO_PUSH_ACCESS_TOKEN && env.RELEASE_FIREBASE_CLIENT);\nconst objectId = 'bizbize-chat-push-release-v1';\n\nexport class ChatPushRelease extends DurableObject {\n  constructor(ctx, env) {\n    super(ctx, env);\n    if (!enabled(env)) return;",
-      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16"
-    },
-    "number": 17
+      "ranges": "8-16",
+      "url": "https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16",
+      "excerpt": "const enabled = env => env.BIZ_PUSH_RELEASE_ENABLED === 'true' &&\n  env.RELEASE_FIREBASE_PROJECT === RELEASE_PROJECT &&\n  Boolean(env.RELEASE_EXPO_PUSH_ACCESS_TOKEN && env.RELEASE_FIREBASE_CLIENT);\nconst objectId = 'bizbize-chat-push-release-v1';\n\nexport class ChatPushRelease extends DurableObject {\n  constructor(ctx, env) {\n    super(ctx, env);\n    if (!enabled(env)) return;"
+    }
   },
   {
-    "chapter": 4,
-    "title": "Az veri, daha dar işletim yükü",
-    "subtitle": "Spark hedefi ve kullanıcı güveni, kapsam kararlarını belirledi",
-    "items": [
-      [
-        "Spark",
-        "Fotoğraf ve ücretli işleme bu iOS profiline alınmadı"
-      ],
-      [
-        "Mahremiyet",
-        "İsteğe bağlı son ölçüm; açık paylaşım geçmişi yok"
-      ],
-      [
-        "Güvenlik",
-        "Engelleme, bildirme, hesap silme ve manuel moderasyon"
-      ]
+    "number": 15,
+    "section": "KANIT",
+    "type": "evidence",
+    "title": "Üç koşu, üç farklı kapsam",
+    "subtitle": "Test sonuçları aynı paydaya toplanamaz",
+    "labels": [
+      "70 / 70",
+      "Node yayın ve bildirim testleri",
+      "25 geçti",
+      "TypeScript; 4 senaryo atlandı",
+      "3 / 3",
+      "Ayrı Firestore kural emülatörü"
     ],
-    "notes": "Kotalar sıfır maliyetin süreceğini ya da üretim yükünün ölçüldüğünü göstermez. Bildirim genel metin kullanan bir tasarımdır. İçerik beyanı ve iOS gizlilik manifesti ayrı işlerdir.",
-    "kind": "compare",
-    "code": null,
-    "number": 18
+    "script": "Bu rakamları bir başarı yüzdesi gibi toplamıyorum. Yetmiş Node testi yayın ve bildirim koduna, yirmi beş başarılı TypeScript senaryosu istemci mantığına ait; o koşuda dört senaryo atlandı. Üç başarılı Firestore senaryosu ise farklı bir emülatör koşusu. Bir kuralın emülatörde beklenen cevabı vermesi önemli, fakat canlı cihaz davranışı değildir. Kimlik, veri kuralı, simülatörde arayüz ve Apple’ın teknik kabulü farklı kanıtlar."
   },
   {
-    "chapter": 5,
-    "title": "Üç test koşusu, üç ayrı kanıt",
-    "subtitle": "Sayıları tek başarı oranı olarak toplamıyorum",
-    "items": [
-      [
-        "70 / 70",
-        "Node tabanlı yayın ve bildirim testleri"
-      ],
-      [
-        "25 geçti",
-        "TypeScript: 25 geçti, 4 atlandı"
-      ],
-      [
-        "3 / 3",
-        "Ayrı Firestore emülatörü kural senaryoları"
-      ]
+    "number": 16,
+    "section": "YAYIN",
+    "type": "timeline",
+    "title": "2’den 5’e: asıl sorun imzaydı",
+    "subtitle": "Kod derlenince Apple imzayı kabul etmiş olmuyor",
+    "labels": [
+      "07 ARALIK / 2: İlk başvuru",
+      "10 ARALIK / 4: Apple imza hatası bildirdi",
+      "10 ARALIK / 5: Native Xcode dağıtım imzası, paket seçilebilir"
     ],
-    "notes": "Bu kayıttaki 70, 25 ve 3 birbirinden farklı kapsamları ölçer. Aynı kapsamı veya bütün sistemin doğruluğunu ispat etmez. Ek uygulama testi bu ders belgesi hazırlanırken yapılmadı.",
-    "kind": "stats",
-    "code": null,
-    "number": 19
+    "script": "İlk iPhone başvurusunu 7 Aralık’ta 2 numaralı paketle yaptım. Sonraki güncellemelerde 4 numaralı paket üretildi ama Apple işleme aşamasında imza hatası bildirdi. Yani derleme hattının çıktı vermesi yeterli değildi. Uygulama kimliğini, dağıtım sertifikasını ve App Store profilini aynı arşiv üzerinde doğru eşleştiren native Xcode imzasıyla 5’i hazırladım. Apple 5’i işleyip seçilebilir gösterdiğinde teknik engel çözülmüş oldu. Bu hâlâ inceleme kararı değildi."
   },
   {
-    "chapter": 5,
-    "title": "Ne görsel, ne canlı kanıt?",
-    "subtitle": "GitHub Actions çıktısı ile gerçek iPhone kabulünü ayırdım",
-    "items": [
-      [
-        "Statik ve emülatör",
-        "Kod ve kuralların belirli örnek koşulları"
-      ],
-      [
-        "iOS simülatörü",
-        "Uygulama arayüzü ve üç dilli ekran kanıtı"
-      ],
-      [
-        "Fiziksel iPhone",
-        "Build 5 kurulum, bildirim, GPS veya saha kullanım kanıtı yok"
-      ]
+    "number": 17,
+    "section": "YAYIN",
+    "type": "timeline",
+    "title": "İncelemeye giden tek paket: 5",
+    "subtitle": "10 Aralık 2026, 18.58 TSİ; Apple onayı ve mağaza yayını ayrı",
+    "labels": [
+      "ESKİ 2: Başvuru çekildi",
+      "YENİ 5: Waiting for Review; onay sonrası otomatik yayın",
+      "0.1.1 (6): İmzasız arşiv üretildi; Apple’a yüklenmedi"
     ],
-    "notes": "Simülatör Apple mağaza görselleri için kullanılabilir ancak gerçek cihazda alan koşullarını ölçmez. Gizli test verisini sınıfa taşımadan yalnız örnek görünümü gösteriyorum.",
-    "kind": "flow",
-    "code": null,
-    "number": 20
+    "script": "Eski paketin yanlışlıkla otomatik çıkmaması için önce ayarı kapattım, sonra 2 numaralı başvuruyu geri çektim. Yalnızca 5’i yeni başvuruya bağlayıp Apple onayından sonra otomatik yayın seçtim. Son doğruladığım panel sonucu Waiting for Review. 0.1.1 sürümünün 6 numaralı imzasız arşivi Expo’da üretildi. Sürüm, derleme numarası, iOS uygulama kimliği ve bildirim seçeneği arşivde doğrulandı. Apple’a yüklenmedi; incelemede veya yayında değil. Yani bu tarihte mağaza için kanıtladığım sonuç, 5’in inceleme sırasına alınması."
   },
   {
-    "chapter": 6,
-    "title": "İmzalı paket yükleme ayrı, inceleme ayrı",
-    "subtitle": "App Store Connect’te hangi adımın tamamlandığı ayırt edildi",
-    "items": [
-      [
-        "Arşiv",
-        "Pazarlama sürümü ve derleme numarası"
-      ],
-      [
-        "İmza",
-        "Uygulama kimliği, Apple Distribution ve profil"
-      ],
-      [
-        "İşleme",
-        "Apple’ın paketi seçilebilir göstermesi"
-      ],
-      [
-        "İnceleme",
-        "Gönderim ve durumun doğrulanması"
-      ]
+    "number": 18,
+    "section": "YAYIN",
+    "type": "editorial",
+    "title": "App Store, TestFlight ve bölge ayrı kararlar",
+    "subtitle": "Panel ayarı ile kamuya açık indirme birbirine karıştırılmamalı",
+    "labels": [
+      "174 bölge seçildi; Çin ana karası dışarıda",
+      "AB: ticari olmayan geliştirici beyanı doğrulandı",
+      "TestFlight: geliştiriciye özel iç grup; kurulum kanıtlanmadı"
     ],
-    "notes": "Paket yüklemenin anlamı Apple’ın dosyayı almasıdır. Sonraki teknik işleme hatası olabilir. Apple onayı ayrıca gözlenmeli ve Türkiye mağazasından indirilebilirlik ayrı doğrulanmalıdır.",
-    "kind": "model",
-    "code": null,
-    "number": 21
+    "script": "Dağıtım ayarında Çin ana karası hariç yüz yetmiş dört bölge seçildi. AB tarafında ticari olmayan geliştirici beyanı kaydedildi. Bu ayarlar mağazada bugün indirme yapılabildiğini göstermez. TestFlight’ta 5 yalnız geliştiricinin bulunduğu iç gruba eklendi. Orada da gruba erişimin eklenmesi ile davetin teslimi ve fiziksel telefonda kurulum farklı şeyler. Sunumda her cümlenin arkasında hangi kaydın olduğunu ayrı tutmamın nedeni bu."
   },
   {
-    "chapter": 6,
-    "title": "4 imzada takıldı, 5 teknik kontrolden geçti",
-    "subtitle": "Bir iş akışının başarılı görünmesi Apple işlem garantisi değildir",
-    "items": [
-      [
-        "7 Aralık • 2",
-        "İlk Firebase Spark iPhone başvurusu"
-      ],
-      [
-        "10 Aralık • 4",
-        "Apple işleme sırasında imza hatası; incelemeye eklenmedi"
-      ],
-      [
-        "10 Aralık • 5",
-        "Native Xcode dağıtım imzasıyla işleme geçti"
-      ]
+    "number": 19,
+    "section": "SONUÇ",
+    "type": "close",
+    "title": "Gösterdiğim şey: karar ve kanıt",
+    "subtitle": "Arayüzden veri kuralına, imzadan incelemeye uzanan yazılım teslimi",
+    "labels": [
+      "Doğrulandı: kaynak, simülatör çekimi, 5’in Apple inceleme sırası",
+      "Açık: fiziksel cihazda bildirim teslimi ve mağazada ilk kamuya açık indirme"
     ],
-    "notes": "Düzeltme build 5 için Expo JS derlemesiyle Apple Distribution imzasını aynı adım saymamayı öğretir. Native iş akışı ab8be44 kesitinde görünür. 4’ün imzalı paket hatası, kodun çalışıp çalışmadığına ilişkin bir sonuç değildir.",
-    "kind": "compare",
-    "code": null,
-    "number": 22
+    "script": "Sonuç olarak BizBize’de yalnızca güzel bir sohbet ekranı hedeflemedim. Eşleşmeyi tek işlemde korudum, kuralları arayüzden bağımsız uyguladım, konum durdurulunca son ölçümü sildim ve ürünün mağaza başvurusunu izlenebilir bıraktım. Şu anda açık kalan noktalar, uzaktan bildirimin gerçek telefona teslimi ile Apple onayı ve mağazadan ilk kamuya açık indirme. Dilerseniz koddan davet işlemini veya sınıf için hazırladığım yerel örnek dünyayı tekrar açabilirim. Dinlediğiniz için teşekkür ederim."
   },
   {
-    "chapter": 6,
-    "title": "Mağaza metinleri ve bölgeler ayrı işti",
-    "subtitle": "Üç dil, ücretsiz fiyat, görünürlük ve AB bildirimi",
-    "items": [
-      [
-        "174 bölge",
-        "Çin ana karası dışında seçili"
-      ],
-      [
-        "AB beyanı",
-        "Ticari olmayan geliştirici beyanı kaydedildi"
-      ],
-      [
-        "Kanıt sınırı",
-        "Bölge seçilmiş olsa da uygulama henüz mağazada doğrulanmadı"
-      ]
+    "number": 20,
+    "section": "KAYNAK",
+    "type": "refs",
+    "title": "Kaynağı açıp kontrol edebilirsiniz",
+    "subtitle": "Sınıfta paylaşılabilir, kullanıcı veya inceleme hesabı bilgisi içermeyen kanıtlar",
+    "labels": [
+      "Build 5: native imza ve iOS kaynak kesiti",
+      "GitHub Actions 47771051566: üç dilde simülatör görselleri",
+      "BizBize Spark iOS günlüğü ve akademik PDF raporu",
+      "Apple: incelemeye gönderim ve sürüm durumları"
     ],
-    "notes": "Metin ve görseller üç dilde kaydedildi. Mağaza sayfası, destek ve gizlilik bağlantıları ayrı kontrol listesine girer. Ülke seçimi veya AB durumunun biri bütün mağazalarda kullanılabilirlik garantisi değildir.",
-    "kind": "compare",
-    "code": null,
-    "number": 23
-  },
-  {
-    "chapter": 6,
-    "title": "TestFlight dağıtım yolu, App Review değil",
-    "subtitle": "5 yalnız geliştiricinin bulunduğu iç gruba eklendi",
-    "items": [
-      [
-        "İç grup",
-        "TestFlight panelinde Build 5 için erişim eklendi"
-      ],
-      [
-        "Doğrulanmadı",
-        "Davet teslimi, fiziksel kurulum ve bildirim testi"
-      ],
-      [
-        "Yayın kararı",
-        "İnceleme gönderimi fiziksel testi beklemedi"
-      ]
-    ],
-    "notes": "TestFlight erişimi açmak, cihazda test yapıldığı sonucunu taşımaz. Kullanıcı yeni test beklemeden 5’i göndermeyi seçti. Başvuru notunda uzaktan bildirimin sunucuda etkin olmadığı belirtildi.",
-    "kind": "flow",
-    "code": null,
-    "number": 24
-  },
-  {
-    "chapter": 6,
-    "title": "Eski 2 çekildi, yalnız 5 gönderildi",
-    "subtitle": "Apple paneli tek öğeli başvuruyu inceleme sırasına aldı",
-    "items": [
-      [
-        "2",
-        "Eski otomatik yayın durduruldu ve başvuru çekildi"
-      ],
-      [
-        "5",
-        "Yeni sürüme bağlandı ve otomatik yayın seçildi"
-      ],
-      [
-        "Waiting for Review",
-        "10 Aralık 2026, 18.58 TSİ"
-      ]
-    ],
-    "notes": "Apple panelinde sayısal derleme 5 ve Item Submitted sonucu ayrı doğrulandı. Üretim bildirim kapısı kapalı kalırken temel sohbet akışı ayrı çalışır. Bu tarihli kayıt canlı mağaza yayını değildir.",
-    "kind": "model",
-    "code": null,
-    "number": 25
-  },
-  {
-    "chapter": 7,
-    "title": "Sınıfta neyi gösterebilirim?",
-    "subtitle": "Örnek dünya ile kullanım, gerçek kaynak ile teknik karar",
-    "items": [
-      [
-        "Göster",
-        "Sohbet, görev, takvim, konum kontrolü ve 3 dil"
-      ],
-      [
-        "Açıkla",
-        "Eşleşme işlemi, kurallar, rızanın sürümü ve bildirim kapısı"
-      ],
-      [
-        "Ayır",
-        "Kod kanıtı, Apple başvurusu, yayın ve fiziksel kabul"
-      ]
-    ],
-    "notes": "Demoyu hesap gerektirmeyen örnek dünya üzerinden yap. Yayın beklenirken mağazada varmış gibi anlatma. Gizli kişisel veriyi ve kullanıcı iletişimini paylaşma.",
-    "kind": "flow",
-    "code": null,
-    "number": 26
-  },
-  {
-    "chapter": 7,
-    "title": "Kaynaklar ve tartışma",
-    "subtitle": "Kod ve kanıtı izlenebilir bırakmak",
-    "items": [
-      [
-        "iOS kaynak kesiti",
-        "ab8be44 • native Xcode arşiv iş akışı"
-      ],
-      [
-        "Simülatör görselleri",
-        "GitHub Actions 47771051566 (tarihsel iOS görünümü)"
-      ],
-      [
-        "Yayın günlüğü",
-        "GitHub docs/SPARK_IOS_STATUS.md"
-      ],
-      [
-        "Tartışma",
-        "Neden erişim yetkisi arayüzde uygulanan bir düğme olamaz?"
-      ]
-    ],
-    "notes": "Teknik kaynakların bağlantıları HTML’de ilgili slaytta ve notlarda gösterilir. Ayrı iOS Spark dalı ile fotoğraflı Fastify/PostgreSQL ana dalını karıştırmıyorum.",
-    "kind": "refs",
-    "code": null,
-    "number": 27
+    "script": "Soru gelirse buradan kaynakları açabilirim. Kod örneklerinin tamamı 5 numaralı paketin ilişkilendirildiği GitHub kaynak kesitine gidiyor. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım."
   }
 ]

@@ -20,6 +20,10 @@
 - [Bildirim sunucusu kaynağı](https://github.com/sanlibrk/BizBize/blob/ios/chat-push-release-candidate/services/chat-push/cloudflare-worker-release.mjs). Tasarım, mesaj metninin ve konumun bildirim göndericisine taşınmamasını, iPhone’a genel uyarı iletilmesini hedefler; canlı teslim sonucu ayrı tutulur.
 - [Güncel sınıf sunumu (PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](academic/BIZBIZE_SUNUM_KAYNAGI.json)
 
+## 0.1.1 (6): Hazırlanan arşiv
+
+Expo 6 numaralı imzasız iOS arşivini üretti. Arşivde uygulama kimliği, 0.1.1 sürümü, 6 derleme numarası ve bildirim yapılandırma seçeneği ayrı ayrı doğrulandı. Arşiv Apple’a yüklenmedi, incelemeye gönderilmedi veya yayımlanmadı. Apple’daki 5 numaralı başvurunun durumu bu hazırlıkla değişmedi. Bildirim Worker’ı kapalı, fiziksel iPhone teslimi doğrulanmadı.
+
 ## Tarihsel kapsam: 7 Aralık 2026 ve ilk paket
 
 Aşağıdaki bölüm, 10 Aralık’ta geri çekilen ilk başvurunun kayıtlarını korur.

@@ -13,46 +13,28 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 [![Doğrulama](https://github.com/sanlibrk/BizBize/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/sanlibrk/BizBize/actions/workflows/validate.yml)
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-527A72)](LICENSE)
 
-[Ders dosyaları](#ders-sunumu-ve-ios-yayın-dosyası) · [Ücretsiz pilot kurulumu](docs/FREE_PILOT_DEPLOY.md) · [Güncel backend](docs/BACKEND_EDITION.md) · [Firebase sürümü](docs/FIREBASE_EDITION.md) · [Karşılaştırmalı rapor](docs/CASE_STUDY.md) · [Dokümantasyon](docs/README.md) · [Hızlı başlangıç](#hızlı-başlangıç)
+<p>
+  <a href="docs/academic/BizBize_Sinif_Sunumu.pdf"><img src="docs/academic/sunum-rozeti.svg" width="252" alt="20 slaytlık sınıf sunumu PDF dosyasını aç" /></a>
+  <a href="docs/academic/BizBize_Akademik_Rapor.pdf"><img src="docs/academic/rapor-rozeti.svg" width="252" alt="Teknik vaka raporu PDF dosyasını aç" /></a>
+</p>
+
+[Konuşma metni PDF](docs/academic/BizBize_Konusma_Metni.pdf) · [Slayt numaralı notlar](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Yayın günlüğü](docs/SPARK_IOS_STATUS.md)
 
 </div>
 
-## App Store’a gönderilen iPhone sürümü
+## İki kişi için özel bir alan
 
-İki kişi, tek kullanımlık davet koduyla eşleşir. E-posta doğrulaması ve eşleşme tamamlandığında uygulama **Sohbet** ekranında açılır. Herkese açık akış veya rastgele eşleştirme yoktur.
+Davetle eşleşen iki doğrulanmış hesap, ortak sohbeti ve bitmemiş görevleri görür. Tarihli anılar metin olarak tutulur; takvim istenince açılır. Konum paylaşımı başlangıçta kapalıdır ve kullanıcı durdurduğunda son ölçüm kaldırılır. iPhone mağaza profili React Native, Expo, Firebase Authentication ve Firestore ile çalışır; fotoğraf yüklemez.
 
-| Ekran | Bu iPhone sürümünde |
-| --- | --- |
-| **Konum** | Yalnızca izin verdiğinizde partneriniz son paylaşılan konumunuzu görebilir. Paylaşım kapalı başlar ve istediğiniz an durdurulabilir. |
-| **Sohbet** | Özel mesajlaşma, görev gönderme ve görev tamamlama. |
-| **Anılar** | Tarihli kısa metin notları ve isteğe bağlı takvim. Fotoğraf yükleme yoktur. |
-| **Hesap ve diller** | E-posta doğrulama, parola sıfırlama, hesap silme ve uygulama içinden Türkçe, İngilizce veya Almanca seçimi. |
+### iPhone yayın durumu, 10 Aralık 2026
 
-**Sürüm 0.1.0 (5).** Fotoğrafsız Firebase Spark iPhone paketi 10 Aralık 2026, 18.58 TSİ’de Apple incelemesine gönderildi. Apple son kontrolde `Waiting for Review` gösterdi. Eski 2 numaralı başvuru geri çekildi. Apple onaylarsa 5 otomatik yayımlanacak; onay ve kamuya açık yayın henüz doğrulanmadı. Cloudflare bildirim altyapısı kuruldu ancak etkin değil; fiziksel iPhone teslimi doğrulanmadı.
+**0.1.0 (5)** Apple’da `Waiting for Review`. Eski 2 numaralı başvuru çekildi. Apple 5’i onaylarsa otomatik yayın başlayacak; mağaza yayını henüz doğrulanmadı. Bildirim istemcisi pakette yapılandırıldı, ancak Cloudflare Worker etkin değil ve fiziksel iPhone teslimi doğrulanmadı.
 
-[Mağaza ekran görüntülerinin üç dilde üretildiği doğrulama kaydı](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) · [Mağaza metinleri](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/APP_STORE_METADATA.md) · [iPhone 5 numaralı yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/chat-push-release-candidate) · [Yayın durumu ve kanıtlar](docs/SPARK_IOS_STATUS.md)
+**0.1.1 (6)** için ayrı imzasız Expo arşivi oluşturuldu. Arşiv kimliği, sürümü, derleme numarası ve bildirim seçeneği doğrulandı. 6 Apple’a yüklenmedi, incelemede değil ve yayımlanmadı.
 
-## Geliştirme kaynakları ve sürüm ayrımı
+### Ders dosyaları
 
-| Sürüm | Kaynak | Dağıtım durumu |
-| --- | --- | --- |
-| **0.2.0 · Expo / React Native** | [`main`](https://github.com/sanlibrk/BizBize/tree/main), Fastify + PostgreSQL | Aktif geliştirme; canlı dağıtım doğrulanmadı. |
-| **0.2.0+1 · Flutter Android** | [`main/android-flutter`](android-flutter/), aynı Fastify + PostgreSQL API’si | Deneme APK’sı mevcut; Google Play yayını doğrulanmadı. |
-| **0.1.0 (5) · BizBize Hasbihal (iPhone)** | [Native imza ve derleme kaynağı](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d), Firebase Spark | 10 Aralık 2026’da Apple incelemesine gönderildi; onaylanırsa otomatik yayımlanacak. |
-
-Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a gönderilen 0.1.0 (5) paketi fotoğrafsızdır ve PostgreSQL’e bağlanmaz.
-
-## Ders sunumu ve iOS yayın dosyası
-
-**BizBize Hasbihal** adıyla gönderilen iPhone sürümünün fikirden App Review’a uzanan süreci ayrı bir mühendislik vaka çalışması olarak belgelendi. Proje, kullanıcı ihtiyacını gereksinimlere; tasarım kararlarını kaynak koda; test sonuçlarını yeniden incelenebilir kanıtlara bağlar.
-
-| Belge | İçerik |
-| --- | --- |
-| [Güncel akademik teknik rapor](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](docs/academic/BizBize_Akademik_Rapor.pdf) · [Word](docs/academic/BizBize_Akademik_Rapor.docx) | Problem tanımı, sürüm evrimi, sistem mimarisi, gereksinim–kanıt eşleştirmesi, test sınırları ve yayın kronolojisi |
-| [Güncel sınıf sunumu (27 slayt, PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Etkileşimli çevrimdışı HTML](docs/academic/BizBize_Sinif_Sunumu.html) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](docs/academic/BIZBIZE_SUNUM_KAYNAGI.json) | Ürün ve mimari, iOS sürümleri, imza hatası, bildirim tasarımı, kanıt sınırları ve 10 Aralık App Review başvurusu |
-| [Apple yayın günlüğü](docs/SPARK_IOS_STATUS.md) · [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) | İmzalı paket, üç yerelleştirme, inceleme gönderimi ve yayın durumunun kanıtları |
-
-**Güncel sürüm kesiti:** iOS `0.1.0 (5)`, 10 Aralık 2026, App Store Connect `Waiting for Review`. Bu başvuru PostgreSQL ana dalını veya Flutter Android paketini kapsamaz. Android deneme APK’sı ve iOS App Store başvurusu ayrı iş akışlarıdır.
+[20 slaytlık sunum PDF](docs/academic/BizBize_Sinif_Sunumu.pdf), gerçek arayüz görselleri ve iOS kaynak kodundan alıntılarla daveti, rıza iptalini, bildirim hattını ve Apple başvurusunu anlatır. [Teknik rapor PDF](docs/academic/BizBize_Akademik_Rapor.pdf) yöntem ve kanıtın sınırlarını ayrıntılandırır. [Rapora metin olarak eriş](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) veya [konuşma metnini aç](docs/academic/BizBize_Konusma_Metni.pdf).
 
 ## Geliştirme ve mühendislik vaka çalışması
 

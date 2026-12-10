@@ -1,191 +1,99 @@
-# BizBize Hasbihal: Konuşmacı notları
+# BizBize Hasbihal: Konuşma metni
 
-Burak Şanlı, Mobil Uygulama Geliştirme. 27 slayt. Durum kesiti: 10 Aralık 2026, 18.58 TSİ; 0.1.0 (5) Apple inceleme sırasında, otomatik yayın onaya bağlı. Bildirim sunucusu etkin değil.
+Burak Şanlı. 20 slayt. Metin doğrudan okunabilir; başlıklar ve numaralar geçiş işaretidir. Yaklaşık 10–12 dakika, kısa ekran ve kod durakları dahil.
 
-[Etkileşimli sunum](BizBize_Sinif_Sunumu.html) · [PDF sunum](BizBize_Sinif_Sunumu.pdf) · [iOS yayın günlüğü](../SPARK_IOS_STATUS.md)
+[Sınıf sunumu PDF](BizBize_Sinif_Sunumu.pdf) · [Okuma metni PDF](BizBize_Konusma_Metni.pdf) · [Teknik rapor PDF](BizBize_Akademik_Rapor.pdf)
 
-**15 dakikalık anlatım önerisi:** 1–6 ürün ve mimari, 7–12 kaynak kod, 15–19 bildirim ve test kanıtı, 21–25 App Store, 26–27 demo ve soru.
+## Slayt 01. BizBize Hasbihal
 
-## 01. BizBize Hasbihal
+Merhaba hocam, ben Burak Şanlı. Bugün BizBize Hasbihal’i yalnızca ekranlar üzerinden değil, uygulamanın arkasında verdiğim kararlar üzerinden anlatacağım. İki kişi eşleştiğinde veriye kimin eriştiğini, ağ yavaşladığında arayüzün nasıl davrandığını ve uygulama kapalıyken bildirim göndermek için neden ayrı bir sunucu gerektiğini göstereceğim. Son bölümde de iPhone paketinin Apple’a kadar hangi adımlardan geçtiğini anlatacağım. Ekranlarda gerçek kullanıcı verisi yok.
 
-**İki kişilik iletişim alanını iPhone mağaza başvurusuna taşımak**
+## Slayt 02. Bir davet, iki hesap, tek özel alan
 
-Burak Şanlı, Mobil Uygulama Geliştirme. Bu sunum çalışan kaynakla, tasarlanan altyapıyla, Apple’a gönderilmiş paketle ve doğrulanmamış canlı yayınla ayrı ayrı ilgilenir.
+BizBize herkese açık bir sosyal ağ olarak başlamadı. Amaç, zaten birbirini tanıyan iki kişinin mesajlarını, görevlerini ve belirli günlerde tuttukları kısa anılarını aynı yerde toplamak. Bir kişi davet kodu üretiyor, diğeri bu kodu giriyor. Eşleşme onaylanınca uygulama doğrudan sohbete açılıyor. Konum ise ayrı bir tercih; baştan açık gelmiyor. Burada görünen sohbet, uygulamanın kendi simülatör ekranından alınmış sentetik bir örnek.
 
-## 02. 5 numara Apple inceleme sırasında
+## Slayt 03. Aynı ürün, üç farklı kaynak çizgisi
 
-**10 Aralık 2026, 18.58 TSİ’de doğrulanan kesit**
+Depoda birbirine benzeyen üç şey var. Tarihsel Firebase çalışmasında fotoğraf ve Storage da vardı. Ana dal daha sonra Fastify ve PostgreSQL kullanan kendi sunucumuza ayrıldı. Flutter Android istemcisi de o HTTP API’yi hedefliyor. Apple’a gönderdiğim fotoğrafsız iPhone profili ise React Native, Expo, Firebase Authentication ve Firestore kullanıyor. Bu ayrımı özellikle yaptım; Android deneme paketinin veya PostgreSQL ana dalının App Store sürümü olduğunu söylemiyorum.
 
-2 geri çekildi. Kaynak ve mağaza paketi, onay ve fiilî yayın ayrı aşamalardır. Bu sunum güncel mağaza durumunu sorgulamaz; tarihli kanıtı gösterir.
+## Slayt 04. Kimlik başka, veri yetkisi başka
 
-## 03. Bir çift, tek özel alan
+Kullanıcı giriş yapınca Firebase Authentication bana hesabın kimliğini verir. Ama kimliği doğrulanmış herkesin o çiftin mesajlarını görmesini istemem. Firestore kuralları ayrıca isteği yapan kimliği, çiftin üyelerini ve çiftin aktif olup olmadığını kontrol eder. Uygulama ekranını gizlemek yeterli değildir; güven sınırı veritabanının isteği reddedebilmesidir. Bu da uçtan uca şifreleme iddiası değildir. Burada gösterdiğim şey, yetkisiz erişimi engelleyen erişim denetimi.
 
-**Sohbet, yapılacak işler, tarihli anılar ve isteğe bağlı konum**
+## Slayt 05. Firestore yazana ve üyeliğe bakıyor
 
-Kabul ölçütlerini kullanıcı hikâyesinden türettim: sadece üyeler özel alanı kullanmalı, konumu paylaşan kişi rızasını geri çekebilmeli. Fotoğraflı kapsam başka kaynak çizgisine aittir.
+Yazma yetkisinin nereden geldiğini bu kuralla göstereyim. Önce hesabın e-postası doğrulanmış mı ve UID çiftin üyeleri arasında mı diye bakılıyor. Çift aktif değilse bu yazma yolu çalışmıyor. Mesaj belgesinin yazar alanı giriş yapan UID ile aynı olmalı. Belgenin kimliği, ait olduğu çift ve metin boyutu da ayrı koşullar. Bunları yalnız uygulamadaki düğmeye emanet etmiyorum. İstemci değişse bile aynı veritabanı kuralı geçerli.
 
-## 04. Aynı ürün, üç ayrı kaynak çizgisi
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/firebase/firestore.spark.rules#L12-L80)
 
-**iOS mağaza paketi Fastify/PostgreSQL ana daldan üretilmedi**
+## Slayt 06. Sohbet yazımı, bildirimden bağımsız kalıyor
 
-Ana daldaki PostgreSQL ve Android APK, iOS Build 5’in bileşeni değildir. Maliyet ve fotoğrafsız kapsam nedeniyle Auth ve Firestore ile ayrı yayın profili seçildi.
+Kullanıcı gönder düğmesine bastığında uygulama metnin baş ve son boşluklarını temizleyip doğrular, yeni bir mesaj kimliği ve beklenen çift kimliğiyle gönderim işlevini çağırır. Sonra etkin çifti ve oturumu yeniden kontrol eder. Bildirim uygunsa mesajla olay aynı grupta yazılır. Kaynakta gördüğünüz gibi yalnız kesin izin reddinde ve oturum hâlâ geçerliyse bildirim olmadan mesaj tekrar denenir. Ağ hatası belirsizse otomatik tekrar yok; daha önce yazılıp yazılmadığını bilmiyoruz.
 
-## 05. Ekranlar gerçek, sohbet örneği sentetik
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/chatCommit.ts#L10-L16)
 
-**iPhone 17 Pro simülatöründen içe aktarılan üç yerelleştirme**
+## Slayt 07. Davet tek işlemde etkinleşiyor
 
-Görseller, GitHub Actions 47771051566’da çekilmiş özgün ürün ekranlarıdır ve ilk iOS tasarımının kanıtlarıdır. 5’in fiziksel cihaz ekranı ya da gerçek kullanıcı konuşması değildir. Dilde arayüz değişir, örnek mesajın metni çevrilmez.
+İki kişinin aynı davet kodunu hemen hemen aynı anda kullanmaya çalıştığını düşünelim. Kodu önce ekranda kontrol edip sonra iki belgeye bağımsız yazsaydım arada tutarsız bir durum kalabilirdi. Buradaki işlem davet belgesini yeniden okur; beklemede mi, süresi dolmuş mu ve kendi kodu mu diye bakar. Koşullar tutarsa üye eklenir ve katılan hesabın çift bağlantısı aynı işlemde oluşur. Bu, işlem sınırını kullandığım somut örnek.
 
-## 06. iPhone’dan Firestore’a güven sınırı
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L178-L184)
 
-**Expo Router ve React Native, kimlik ile veri erişimini farklı katmanlarda ele alır**
+## Slayt 08. Bağlantı gecikince yanlış ekran açılmıyor
 
-Kimliğe sahip olmanın özel çift verisine erişmek için tek başına yeterli olmadığını anlat. Firestore kuralları UID, doğrulanmış e-posta ve üyeliği kontrol eder. Ana dalın HTTP API’si bu diyagramda yoktur.
+Bir süre uygulama açılırken çift bilgisi henüz gelmediğinde bunun eşleşme yokmuş gibi yorumlanması mümkündü. İki durumun farklı sonuçları var: veri gelmediyse beklemeliyim, gerçekten eşleşme yoksa davet ekranını açmalıyım. Kaynakta aktif çift kimliğiyle yüklenen kimlik eşleşiyor ve iki üye hazırsa sohbet açılıyor. Hesap doğrulaması eksikse o ekran ayrı. Böylece hızlı görünmek uğruna kullanıcıya yanlış yönlendirme yapmıyorum.
 
-## 07. Eşleşme beklenirken yanlış ekran açılmaz
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pairStartup.ts#L16-L26)
 
-**Durum makinesi yalnız doğrulanmış çift ile sohbet rotasına geçer**
+## Slayt 09. Rıza bitince son konum da siliniyor
 
-Gerçek koddan alıntı. Uygulamanın eski yerel çift işareti tek başına chat rotası açmaz; eksik veriyle davet ekranı da gösterilmez. Geciken veriyle kararsız yönlendirmeyi ayırdım.
+Konumda iki önemli karar var. Birincisi, açık rıza olmadan paylaşım başlamıyor; ön plan ve arka plan izinleri de ayrı davranıyor. İkincisi, kullanıcı durdurduğunda sadece ekrandaki işareti değiştirmiyorum. Rıza sürümünü değiştiriyor ve sunucudaki son ölçümü aynı yazma grubunda siliyorum. Firestore kuralı yeni yazımda etkin rıza ve doğru sürümü ister. Böylece gecikmiş eski bir ölçümün yeniden görünmesini önlemeyi hedefliyorum.
 
-[src/lib/pairStartup.ts kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pairStartup.ts#L15-L26)
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203)
 
-## 08. Davet tek işlemle etkinleşir
+## Slayt 10. Gündelik kullanımda üç düzeltme
 
-**Eşzamanlı kabulde çift ve kullanıcı bağlantısı birlikte değişir**
+Günlük kullanımda küçük görünen iyileştirmeler de vardı. iPhone’da yazı yazarken klavyeyi kaydırarak kapatma davranışını ele aldım. Sohbet ekranında bitmemiş görevlerin önce görünmesini istedim ama sohbet geçmişini yeniden sıralamak istemedim. Anılarda da takvimi sürekli ekranda tutmak yerine kullanıcı istediğinde açılır hâle getirdim. Konum ekranındaki seçili durum, önceki isteği değil gerçekten doğrulanan paylaşım biçimini yansıtıyor.
 
-İki istemci aynı daveti tüketmeye çalıştığında koşul işlem içinde yeniden okunur. Bu, kullanıcı kaydında ortak alanı olmayan bir çift üyeliği bırakmamayı amaçlar. Test kapsamını canlı yük iddiası olarak sunma.
+## Slayt 11. Açık görev üstte; geçmiş yerinde
 
-[src/lib/sparkNotes.ts kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L178-L184)
+Görev düzenlemesini kaynakta göstereyim. Mesaj listesindeki açık görevlerle tamamlanma işlemi sürmekte olanları bir araya getiriyorum. Aynı görev kimliği iki yerde varsa bir Map içinde tek kayda dönüşüyor. Daha sonra açık görevleri tarih sırasına koyuyorum. Önemli olan bu listeyi ana sohbet geçmişinden ayrı türetmek. Yani görev görünür kalırken mesaj zaman çizgisine müdahale etmiyorum. Bu bir görünürlük kararı; veritabanını iki kez yazmak değil.
 
-## 09. Veri modelinde üyelik sınırdır
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12)
 
-**Kullanıcı kaydı, çift alanına bir bağ tutar**
+## Slayt 12. Üç dil, aynı veri
 
-Hesap doğrulaması ve çift üyeliği aynı şey değildir. Engelleme ve bildirme ayrı güvenlik akışlarıdır. Kodda koleksiyon adları öğretim amaçlı gösteriliyor, gerçek kullanıcı kaydı yok.
+Bu üç görüntü gerçek iOS simülatöründe üretilen ekranlar. Türkçe, İngilizce ve Almanca arayüzü ayrı ayrı hazırladım. Kullanıcı içeriği dil değişince çevrilmiyor; gördüğünüz sentetik mesajın aynı kalmasının nedeni bu. Apple izin açıklamaları ve mağaza metinleri ise ayrı katmanlar. Görüntüler arayüzün simülatörde açıldığını gösterir; bunlardan fiziksel telefon kurulumu veya arka planda bildirim teslimi sonucu çıkarmıyorum.
 
-## 10. İstemci kontrolü sunucu yetkisi değildir
+## Slayt 13. Mesaj kaydı, kilit ekranı bildirimi değildir
 
-**Cloud Firestore kuralları göndericiyi ve çiftin durumunu tekrar doğrular**
+Sohbet açıkken Firestore’daki değişiklik uygulamada görülebilir. Ama uygulama kapalıyken iPhone’a uyarı göndermek farklı bir akış. Mesaja bağlı sınırlı bir olay kuyruğa giriyor; gönderici, alıcının eşleşmesini ve iznini değerlendiriyor; uygun durumda Expo, Apple’ın bildirim servisine yöneliyor. Kuyruğa mesaj gövdesini veya konumu koymadım. Hedef kilit ekranında özel mesajı açığa çıkarmadan genel bir uyarı göstermek. Bu tasarım ile gerçek teslimi ayrı tutuyorum.
 
-Kural katmanı kimliği ve üyeliği uygulamadan bağımsız değerlendirir. Bu erişim modeli, uçtan uca şifreleme iddiası değildir.
+## Slayt 14. İstemci hazır, sunucu kapalı
 
-[firebase/firestore.spark.rules kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/firebase/firestore.spark.rules#L12-L16)
+Buradaki kodun ilk satırları projenin neden bildirim gönderdiğiyle ilgili en önemli sınırı koyuyor. Yayın bayrağı açık olmalı, doğru Firebase projesi seçilmeli ve servis bağlantıları mevcut olmalı. Build 5’e bildirim istemcisini ekledim, Apple bildirim anahtarını Expo’ya bağladım ve Cloudflare sunucusunu özel, kapalı bir dağıtım olarak hazırladım. Firebase’den kilitli iPhone’a kadar gerçek teslimi doğrulamadım. Bu yüzden bugün çalışan bildirim özelliği diye sunmuyorum.
 
-## 11. Rızayı kapatınca son kayıt silinir
+[Alıntının kaynak satırları](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16)
 
-**Onay değişikliği ve son ölçümün silinmesi tek işlemde yapılır**
+## Slayt 15. Üç koşu, üç farklı kapsam
 
-Ön plan ve arka plan izni ayrıca yönetilir. Amaç daha sonra gelen eski ölçümü kabul etmemektir. Cihaz pil tüketimi veya fiziksel GPS doğrulaması yoktur.
+Bu rakamları bir başarı yüzdesi gibi toplamıyorum. Yetmiş Node testi yayın ve bildirim koduna, yirmi beş başarılı TypeScript senaryosu istemci mantığına ait; o koşuda dört senaryo atlandı. Üç başarılı Firestore senaryosu ise farklı bir emülatör koşusu. Bir kuralın emülatörde beklenen cevabı vermesi önemli, fakat canlı cihaz davranışı değildir. Kimlik, veri kuralı, simülatörde arayüz ve Apple’ın teknik kabulü farklı kanıtlar.
 
-[src/lib/sparkNotes.ts kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/sparkNotes.ts#L192-L203)
+## Slayt 16. 2’den 5’e: asıl sorun imzaydı
 
-## 12. Bitmemiş görev görünür kalır
+İlk iPhone başvurusunu 7 Aralık’ta 2 numaralı paketle yaptım. Sonraki güncellemelerde 4 numaralı paket üretildi ama Apple işleme aşamasında imza hatası bildirdi. Yani derleme hattının çıktı vermesi yeterli değildi. Uygulama kimliğini, dağıtım sertifikasını ve App Store profilini aynı arşiv üzerinde doğru eşleştiren native Xcode imzasıyla 5’i hazırladım. Apple 5’i işleyip seçilebilir gösterdiğinde teknik engel çözülmüş oldu. Bu hâlâ inceleme kararı değildi.
 
-**Görevleri ayırırken sohbet geçmişinin sırası korunur**
+## Slayt 17. İncelemeye giden tek paket: 5
 
-Fonksiyon, güncel mesajlar ile tamamlanması beklenenleri birleştirir. ID bazlı Map aynı kodun iki kez görünmesini engeller. Test yazım akışını sınayabilir; fiziksel cihaz onayı yerine geçmez.
+Eski paketin yanlışlıkla otomatik çıkmaması için önce ayarı kapattım, sonra 2 numaralı başvuruyu geri çektim. Yalnızca 5’i yeni başvuruya bağlayıp Apple onayından sonra otomatik yayın seçtim. Son doğruladığım panel sonucu Waiting for Review. 0.1.1 sürümünün 6 numaralı imzasız arşivi Expo’da üretildi. Sürüm, derleme numarası, iOS uygulama kimliği ve bildirim seçeneği arşivde doğrulandı. Apple’a yüklenmedi; incelemede veya yayında değil. Yani bu tarihte mağaza için kanıtladığım sonuç, 5’in inceleme sırasına alınması.
 
-[src/lib/pinnedTasks.ts kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/pinnedTasks.ts#L4-L12)
+## Slayt 18. App Store, TestFlight ve bölge ayrı kararlar
 
-## 13. Klavye, Anılar ve konum daha öngörülebilir
+Dağıtım ayarında Çin ana karası hariç yüz yetmiş dört bölge seçildi. AB tarafında ticari olmayan geliştirici beyanı kaydedildi. Bu ayarlar mağazada bugün indirme yapılabildiğini göstermez. TestFlight’ta 5 yalnız geliştiricinin bulunduğu iç gruba eklendi. Orada da gruba erişimin eklenmesi ile davetin teslimi ve fiziksel telefonda kurulum farklı şeyler. Sunumda her cümlenin arkasında hangi kaydın olduğunu ayrı tutmamın nedeni bu.
 
-**Günlük kullanılan ekranlarda küçük ancak görünür değişiklikler**
+## Slayt 19. Gösterdiğim şey: karar ve kanıt
 
-Sohbet satırlarında gereksiz yeniden çizim de azaltıldı; cihaz hız iddiası yok. Kalıcı not metni arayüz dilinden bağımsızdır. İşletim sistemi tarafından sunulan izinlerin davranışı fiziksel testten ayrı kalır.
+Sonuç olarak BizBize’de yalnızca güzel bir sohbet ekranı hedeflemedim. Eşleşmeyi tek işlemde korudum, kuralları arayüzden bağımsız uyguladım, konum durdurulunca son ölçümü sildim ve ürünün mağaza başvurusunu izlenebilir bıraktım. Şu anda açık kalan noktalar, uzaktan bildirimin gerçek telefona teslimi ile Apple onayı ve mağazadan ilk kamuya açık indirme. Dilerseniz koddan davet işlemini veya sınıf için hazırladığım yerel örnek dünyayı tekrar açabilirim. Dinlediğiniz için teşekkür ederim.
 
-## 14. Cihaz kaydı süreli ve isteğe bağlı
+## Slayt 20. Kaynağı açıp kontrol edebilirsiniz
 
-**Bir kayıt, bir eşleşme ve bir etkin oturum**
-
-Token kelimesi yapısal alan adıdır; örnek veya gerçek değer göstermiyoruz. Kurulan iOS altyapısının canlı teslimi doğrulanmadı.
-
-[src/lib/chatPushDevice.ts kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/src/lib/chatPushDevice.ts#L40-L47)
-
-## 15. Bildirim yolu sohbetten ayrı çalışır
-
-**iOS kapalıyken uyarı için tasarlanan akış. Canlıya açılmadı.**
-
-İstemcinin mesaj yazması iOS’a arka plan bildirimi gönderildiğini kanıtlamaz. Oluşturulan Worker kapalı; APNs anahtarı Expo’ya bağlı. Mesaj gövdesi, kullanıcı konumu ve gerçek belirteçler sunumda yok.
-
-## 16. Bildirim kuyruğunu varsayılan olarak açmadım
-
-**Üretim kuyruğu ayrı etkinleştirme koşuluna bağlı**
-
-Gerçek kaynak kesitindeki release kural üreticisi. Etkinleştirme bildirim kuyruk yazımını yönetir; sohbet akışı bundan ayrı ele alındı. Deployment, Expo bağlantısı, teslimat ve sahadaki davranış birbirinden ayrılır.
-
-[scripts/render-push-release-rules.mjs kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/scripts/render-push-release-rules.mjs#L16-L21)
-
-## 17. Worker çalışmadan önce üç koşul arar
-
-**Etkinleştirme, doğru proje ve gizli bağlantı tanımları**
-
-Gizli değişkenlerin yalnız kaynakta görünen adları kullanılır, değerleri yoktur. Tekrarlı gönderi ve uygunsuz erişim için kurallar/kısa ömürlü hak tasarlandı. Expo bileti fiziksel telefon bildirimi kanıtı sayılmaz.
-
-[services/chat-push/cloudflare-worker-release.mjs kaynağı](https://github.com/sanlibrk/BizBize/blob/ab8be442ba1f9afdd260cde9de79596a1d0f520d/services/chat-push/cloudflare-worker-release.mjs#L8-L16)
-
-## 18. Az veri, daha dar işletim yükü
-
-**Spark hedefi ve kullanıcı güveni, kapsam kararlarını belirledi**
-
-Kotalar sıfır maliyetin süreceğini ya da üretim yükünün ölçüldüğünü göstermez. Bildirim genel metin kullanan bir tasarımdır. İçerik beyanı ve iOS gizlilik manifesti ayrı işlerdir.
-
-## 19. Üç test koşusu, üç ayrı kanıt
-
-**Sayıları tek başarı oranı olarak toplamıyorum**
-
-Bu kayıttaki 70, 25 ve 3 birbirinden farklı kapsamları ölçer. Aynı kapsamı veya bütün sistemin doğruluğunu ispat etmez. Ek uygulama testi bu ders belgesi hazırlanırken yapılmadı.
-
-## 20. Ne görsel, ne canlı kanıt?
-
-**GitHub Actions çıktısı ile gerçek iPhone kabulünü ayırdım**
-
-Simülatör Apple mağaza görselleri için kullanılabilir ancak gerçek cihazda alan koşullarını ölçmez. Gizli test verisini sınıfa taşımadan yalnız örnek görünümü gösteriyorum.
-
-## 21. İmzalı paket yükleme ayrı, inceleme ayrı
-
-**App Store Connect’te hangi adımın tamamlandığı ayırt edildi**
-
-Paket yüklemenin anlamı Apple’ın dosyayı almasıdır. Sonraki teknik işleme hatası olabilir. Apple onayı ayrıca gözlenmeli ve Türkiye mağazasından indirilebilirlik ayrı doğrulanmalıdır.
-
-## 22. 4 imzada takıldı, 5 teknik kontrolden geçti
-
-**Bir iş akışının başarılı görünmesi Apple işlem garantisi değildir**
-
-Düzeltme build 5 için Expo JS derlemesiyle Apple Distribution imzasını aynı adım saymamayı öğretir. Native iş akışı ab8be44 kesitinde görünür. 4’ün imzalı paket hatası, kodun çalışıp çalışmadığına ilişkin bir sonuç değildir.
-
-## 23. Mağaza metinleri ve bölgeler ayrı işti
-
-**Üç dil, ücretsiz fiyat, görünürlük ve AB bildirimi**
-
-Metin ve görseller üç dilde kaydedildi. Mağaza sayfası, destek ve gizlilik bağlantıları ayrı kontrol listesine girer. Ülke seçimi veya AB durumunun biri bütün mağazalarda kullanılabilirlik garantisi değildir.
-
-## 24. TestFlight dağıtım yolu, App Review değil
-
-**5 yalnız geliştiricinin bulunduğu iç gruba eklendi**
-
-TestFlight erişimi açmak, cihazda test yapıldığı sonucunu taşımaz. Kullanıcı yeni test beklemeden 5’i göndermeyi seçti. Başvuru notunda uzaktan bildirimin sunucuda etkin olmadığı belirtildi.
-
-## 25. Eski 2 çekildi, yalnız 5 gönderildi
-
-**Apple paneli tek öğeli başvuruyu inceleme sırasına aldı**
-
-Apple panelinde sayısal derleme 5 ve Item Submitted sonucu ayrı doğrulandı. Üretim bildirim kapısı kapalı kalırken temel sohbet akışı ayrı çalışır. Bu tarihli kayıt canlı mağaza yayını değildir.
-
-## 26. Sınıfta neyi gösterebilirim?
-
-**Örnek dünya ile kullanım, gerçek kaynak ile teknik karar**
-
-Demoyu hesap gerektirmeyen örnek dünya üzerinden yap. Yayın beklenirken mağazada varmış gibi anlatma. Gizli kişisel veriyi ve kullanıcı iletişimini paylaşma.
-
-## 27. Kaynaklar ve tartışma
-
-**Kod ve kanıtı izlenebilir bırakmak**
-
-Teknik kaynakların bağlantıları HTML’de ilgili slaytta ve notlarda gösterilir. Ayrı iOS Spark dalı ile fotoğraflı Fastify/PostgreSQL ana dalını karıştırmıyorum.
-
-## Birincil kaynaklar
-
-- [Build 5 kaynak kesiti](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d)
-- [Üç dilli simülatör görselleri](https://github.com/sanlibrk/BizBize/actions/runs/47771051566)
-- [App Review’a gönderim](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-app/)
+Soru gelirse buradan kaynakları açabilirim. Kod örneklerinin tamamı 5 numaralı paketin ilişkilendirildiği GitHub kaynak kesitine gidiyor. Simülatör ekranlarının CI kaydı ayrı, App Store durumunun tarihli yayın günlüğü ayrı. Daha teknik ayrıntı isteyenler için raporda veri akışını, doğrulama kapsamını ve hangi sınırların açık kaldığını yazdım.
