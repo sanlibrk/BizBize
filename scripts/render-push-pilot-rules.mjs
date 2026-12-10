@@ -10,4 +10,4 @@ const marker = '    match /{document=**} { allow read, write: if false; }';
 if (base.split(marker).length !== 2) throw new Error('Unexpected base rules');
 const out = process.argv[3];
 if (!out || !out.endsWith('.pilot.rules')) throw new Error('Use a separate .pilot.rules output file');
-writeFileSync(out, base.replace(marker, overlay + marker), { flag:'wx', mode:0o600 });
+writeFileSync(out, base.replace(marker, () => overlay + marker), { flag:'wx', mode:0o600 });

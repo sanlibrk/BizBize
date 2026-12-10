@@ -129,7 +129,7 @@ test('IAM-free relay can read only its pilot queue and live opted-in device', {
   const base = await readFile('firebase/firestore.spark.rules','utf8');
   const overlay = await readFile('firebase/push-pilot.rules.fragment','utf8');
   const env = await initializeTestEnvironment({projectId:'demo-biz-spark',
-    firestore:{rules:base.replace(marker,overlay+marker)}});
+    firestore:{rules:base.replace(marker, () => overlay + marker)}});
   await env.clearFirestore();
   const pid='ABCDEF012345', id='12345678-1234-4321-8234-123456789012';
   const sender='fixtureAlice', recipient='fixtureBob', relay='fixtureRelay';
