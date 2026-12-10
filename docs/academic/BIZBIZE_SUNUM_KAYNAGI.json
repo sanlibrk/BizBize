@@ -1,0 +1,444 @@
+[
+  {
+    "number": 1,
+    "title": "BizBize Hasbihal",
+    "subtitle": "0.1.0 (5) App Store yolculuğu",
+    "bullets": [
+      "Burak Şanlı",
+      "Mobil Uygulama Geliştirme",
+      "10 Aralık 2026"
+    ],
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "notes": "Bugün BizBize fikrinin güvenli eşleşme tasarımından, farklı backend seçeneklerine, iOS imza hatasına ve 5 numaralı App Review başvurusuna kadar nasıl geliştiğini açıklıyorum. Kapanışta neyin doğrulandığını ve hangi çıkarımı yapmadığımızı ayırıyorum.",
+    "kind": "cover"
+  },
+  {
+    "title": "0.1.0 (5) Apple inceleme sırasında",
+    "subtitle": "10 Aralık 2026, 18.58 TSİ itibarıyla doğrulanan durum",
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "kind": "status",
+    "bullets": [
+      "5 numaralı iPhone paketi Apple’a iletildi. App Store Connect durumunu Waiting for Review olarak gösterdi.",
+      "Eski 2 numaralı başvuruyu geri çektim. Apple 5’i onaylarsa otomatik yayın başlayacak.",
+      "Cloudflare bildirim sunucusu kuruldu ancak kapalı. Uygulama kapalıyken bildirimin iPhone’a ulaştığı doğrulanmadı."
+    ],
+    "notes": "Sunumu ‘yayında’ diye açmıyorum. Apple’ın yüklemeyi işlemesi, incelemeye alma kararı, onay ve Türkiye mağazasında indirilebilirlik ayrı kanıtlara karşılık geliyor. Bu tarihte doğrulanmış adım inceleme sırası; sonraki adımlar şartlı.",
+    "number": 2
+  },
+  {
+    "number": 3,
+    "title": "Problem tanımı ve araştırma sorusu",
+    "subtitle": "Neden ayrı bir mobil alan?",
+    "bullets": [
+      "Genel mesajlaşma araçları çok amaçlıdır; ürün iki kişinin iletişim, ortak görev ve tarihli anı ihtiyacını tek akışta toplar.",
+      "Tasarım sorusu: Özel içeriği yalnız ilişkili kişilere açan, konumda açık rıza isteyen bir deneyim Spark’ın ücretsiz sınırlarıyla kurulabilir mi?",
+      "Kabul ölçütleri: eşleşen iki kişi örnek içeriği görür; üçüncü kişi erişemez; konum rızası sonradan geri çekilebilir."
+    ],
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "notes": "Yöntem bir mühendislik vaka çalışmasıdır: kaynak incelemesi, tekrarlanabilir senaryolar ve platform kayıtları bir arada değerlendirilir; kullanıcı çalışması yapılmış sayılmaz."
+  },
+  {
+    "number": 4,
+    "title": "Kapsam ve ürün gereksinimleri",
+    "subtitle": "Kritik akışları ayırma",
+    "bullets": [
+      "Kayıt, e-posta doğrulama, parola sıfırlama, davet, eşleşme ve hesap silme.",
+      "Özel sohbet, görev göndermek ve tamamlamak, tarihli anı notları ve isteğe bağlı takvim.",
+      "Konum: isteğe bağlı son ölçüm; arka plan izni ayrı; paylaşımı durdurma.",
+      "Kapsam dışı: herkese açık akış, fotoğraf yükleme, reklam, abonelik ve bu teslimde Android mağaza yayını."
+    ],
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "notes": "Bu slaytta kritik akışları ayırma konusunu örnek üzerinden açıklıyorum. Kayıt, e-posta doğrulama, parola sıfırlama, davet, eşleşme ve hesap silme."
+  },
+  {
+    "number": 5,
+    "title": "Tasarım evrimi",
+    "subtitle": "Maliyet, güvenlik ve deneyim birlikte ele alındı",
+    "bullets": [
+      "Önceki sürümler ayrı depolama ve sunucu işlevleri içerebiliyordu; bunlar Spark yayın profilinin parçası değildir.",
+      "Fotoğraflı albüm yerine gün bazlı metin notu; takvim ancak istenince gösteriliyor.",
+      "Katalog görünümünden sohbet öncelikli gezinmeye geçildi; Konum ve Anılar bir adım uzağa alındı."
+    ],
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "notes": "Bu slaytta maliyet, güvenlik ve deneyim birlikte ele alındı konusunu örnek üzerinden açıklıyorum. Önceki sürümler ayrı depolama ve sunucu işlevleri içerebiliyordu; bunlar Spark yayın profilinin parçası değildir.",
+    "kind": "columns"
+  },
+  {
+    "title": "Aynı ürünün üç kaynak çizgisi",
+    "subtitle": "Mağaza paketi ile geliştirme dalları aynı kapsamı taşımıyor",
+    "section": "01 · ÜRÜN VE KAPSAM",
+    "kind": "columns",
+    "bullets": [
+      "Tarihsel Firebase: fotoğraf, Storage ve çağrılabilir bulut işlevleri ürünün ilk tasarımlarında yer aldı.",
+      "Ana dal: Fastify, PostgreSQL ve Expo; ayrı Flutter Android istemcisi aynı HTTP API’ye bağlanır.",
+      "iPhone mağaza adayı: React Native + Firebase Spark, fotoğrafsız. Android APK kanıtı App Store gönderimi yerine geçmez."
+    ],
+    "notes": "Mimari karşılaştırmada yönetilen servislerin düşük kurulum yükü ile kendi sunucusunun daha ayrıntılı kontrolünü karşılaştırdım. İki backend’e aynı anda yazılmadı. Android deneme APK’sı ve yerel testleri üçüncü bir backend uygulaması veya Play yayını değildir.",
+    "number": 6
+  },
+  {
+    "number": 7,
+    "title": "Sistem mimarisi",
+    "subtitle": "İstemci ve yönetilen hizmetler arasındaki sınır",
+    "bullets": [
+      "İstemci: React Native + Expo, TypeScript, Expo Router; ortak ekranlar ve platforma özgü izinler.",
+      "Kimlik: Firebase Authentication e-posta/şifre; erişim için doğrulama ve UID.",
+      "Veri: Cloud Firestore koleksiyonları ve kural düzeyinde erişim denetimi; ayrı ürün sunucusu yok."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Expo’nun hedefi çapraz platform kod organizasyonu, EAS’in rolü iOS bulut derlemesidir. Firebase Auth kimlik, Firestore veri ve yetki katmanıdır.",
+    "kind": "architecture"
+  },
+  {
+    "number": 8,
+    "title": "Kod organizasyonu ve teknoloji seçimi",
+    "subtitle": "Yeniden üretilebilir kaynak yapısı",
+    "bullets": [
+      "Rotalar ve ekranlar: src/app, src/screens ve src/components.",
+      "Kurallar, izinler ve yerelleştirme: firebase, locales, src/i18n.",
+      "Doğrulama ve izlenebilirlik: tests, scripts, docs. İlk kaynak 104543f; 5 numaralı paket için native arşiv hattı ab8be44."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Bu slaytta yeniden üretilebilir kaynak yapısı konusunu örnek üzerinden açıklıyorum. Rotalar ve ekranlar: src/app, src/screens ve src/components."
+  },
+  {
+    "number": 9,
+    "title": "Kullanıcı yolculuğu ve durum modeli",
+    "subtitle": "Kimlik → eşleşme → üç özel alan",
+    "bullets": [
+      "Karşılama: hesap akışları ya da hesap istemeyen yerel önizleme.",
+      "Doğrulanmış hesap davet üretir veya mevcut daveti girer; doğrulanmamış hesap özel içeriğe geçmez.",
+      "Davet `pending`; ikinci hesap eşleşmeyi tamamladığında `active`; uygulama Sohbet’e açılır."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Hesapsız önizleme ekranı canlı Firebase’e gerçek kullanıcı mesajı yazmadan arayüzün gösterilmesine elverişlidir.",
+    "kind": "flow"
+  },
+  {
+    "title": "Eşleşme kesinleşince sohbet açılır",
+    "subtitle": "Kararsız ağ durumunu eşleşmemiş hesap gibi göstermemek gerekiyordu",
+    "section": "02 · MİMARİ VE DENEYİM",
+    "kind": "steps",
+    "bullets": [
+      "E-posta doğrulaması tamamlanır; Firestore’daki çift üyeliği denetlenir.",
+      "Üyelik henüz belirlenmediyse ayrı yükleme ekranı gösterilir.",
+      "Çift aktifse Sohbet doğrudan açılır. Doğrulanmış eşleşme yoksa davet ekranı görünür.",
+      "Sohbet satırlarındaki gereksiz yeniden çizimler azaltıldı. Bu değişikliği ölçülmüş hız artışı olarak sunmuyorum."
+    ],
+    "notes": "Bir cihazdaki eski eşleşme işareti yanıltıcı olabilir. Yönlendirme kararını yalnız doğrulanmış sunucu durumu taşıyacak şekilde ayırdım. Böylece ağ yanıtı gecikince aktif bir çiftin davet ekranını kısa süre görmesi engelleniyor. Kaynak: 80ad9f5, değişiklik işlem hattında görünür; pil veya FPS ölçümü yok.",
+    "number": 10
+  },
+  {
+    "number": 11,
+    "title": "Firestore modeli",
+    "subtitle": "Belge ve alt koleksiyonların sorumluluğu",
+    "bullets": [
+      "`sparkUsers`: hesabın eşleşme referansı; `sparkPairs`: üyeler ve eşleşme durumu.",
+      "Eşleşme altındaki mesaj, tarihli not, paylaşım rızası ve son konum belgeleri.",
+      "`sparkReports` ve `sparkBlocks`: bildirim ve engel işlemleri; herkese açık veri alanı değildir."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Şema kavramsaldır. Güvenlik kararlarının yetkili kaynağı firebase/firestore.spark.rules; gizli anahtar, gerçek iletişim veya konum değerleri sunumda yoktur.",
+    "kind": "architecture"
+  },
+  {
+    "number": 12,
+    "title": "Güvenlik kuralları",
+    "subtitle": "Arayüz kısıtı tek başına güvenlik değildir",
+    "bullets": [
+      "Firestore kuralları doğrulanmış e-postayı ve hesabın UID’sini kontrol eder; etkin eşleşmede üyelik aranır.",
+      "Süresi dolmamış tam davet koduna yönelik özel okuma, eşleşmiş sohbet içeriğini veya listeleme iznini açmaz.",
+      "Günlük notlarda alan, sahiplik ve uzunluk biçimi doğrulanır; eşleşme ve kullanıcı referansı atomik işlem sonrası tutarlılıkla sınanır.",
+      "Tasarım sınırı: özel erişim yetkilendirmesi uçtan uca şifreleme iddiası değildir."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Kimlik doğrulama ve yetkilendirme farklıdır. Bir kullanıcının e-posta doğrulaması tek başına başka bir eşleşmeyi okumasına izin vermez."
+  },
+  {
+    "number": 13,
+    "title": "Konum, rıza ve iptal",
+    "subtitle": "Kontrolün kullanıcıda olması",
+    "bullets": [
+      "Konum paylaşımı varsayılan kapalı; uygulama ön ve arka plan seçeneklerini ayrı değerlendirir.",
+      "Yalnız etkin eşleşmedeki partner izinli son ölçümü görür; canlı izleme geçmişi sunulmaz.",
+      "Durdurma son sunucu ölçümünün kaldırılmasını hedefler; ağ/kota hatasında başarı ancak onayla gösterilir.",
+      "Fiziksel cihazdaki GPS, izin diyalogları ve arka plan davranışı App Review derlemesi için doğrulanmış sayılmaz."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Bu slaytta kontrolün kullanıcıda olması konusunu örnek üzerinden açıklıyorum. Konum paylaşımı varsayılan kapalı; uygulama ön ve arka plan seçeneklerini ayrı değerlendirir."
+  },
+  {
+    "title": "Küçük arayüz kararları günlük akışı etkiledi",
+    "subtitle": "Sohbet, görev görünürlüğü ve konum seçimi yeniden ele alındı",
+    "section": "02 · MİMARİ VE DENEYİM",
+    "kind": "columns",
+    "bullets": [
+      "Sohbet: yazışma alanı korunurken yerel kaydırma hareketiyle klavye kapanışı ele alındı; gerçek cihaz kanıtı ayrı tutuldu.",
+      "Görev: bitmemiş işler üstte görünür. Tamamlama yazımı sonuçlanana kadar görev kaybolmaz ve yinelenmez.",
+      "Konum: hangi izin seçeneğinin gerçekten etkin olduğu doğrulanmış durumla gösterilir. Tarihli anılarda takvim, istenince açılır."
+    ],
+    "notes": "Bu işler ürünün temel akışlarını sadeleştirir. Görevi üstte tutmak, sohbet geçmişinin sırasını değiştirmek anlamına gelmez. Konum sekmesindeki vurgu daha önceki bir değeri değil, izin ve paylaşımın onaylanan durumunu gösterir. İncelenen güncellemelerin kaynak kurulumu ve gerçek telefondaki deneyim kanıtını ayırdım.",
+    "number": 14
+  },
+  {
+    "number": 15,
+    "title": "Spark maliyet modeli",
+    "subtitle": "Ölçek sınırı bir tasarım girdisi",
+    "bullets": [
+      "Üretim profili Authentication ve Firestore kullanır; fotoğraf, Cloud Functions, Firebase Storage ve ücretli faturalandırmaya dayanmıyor.",
+      "Güncel sorgu kapsamı: son 120 mesaj ve son 200 not; daha eski veriler için sayfalama yok.",
+      "Kota hatasında yazma aralığı uygulanır ve gönderilmemiş içerik korunur. Uygulama kapasite satın almaz.",
+      "Ölçüm sınırı: Bu sayılar ürün limitidir; gerçek trafik performans benchmark’ı değildir."
+    ],
+    "section": "02 · MİMARİ VE DENEYİM",
+    "notes": "Bu slaytta ölçek sınırı bir tasarım girdisi konusunu örnek üzerinden açıklıyorum. Üretim profili Authentication ve Firestore kullanır; fotoğraf, Cloud Functions, Firebase Storage ve ücretli faturalandırmaya dayanmıyor."
+  },
+  {
+    "title": "Bildirim için ayrı bir gönderici tasarlandı",
+    "subtitle": "Ücretli Firebase bileşenlerini açmadan arka plan bildirimi hedeflendi",
+    "section": "03 · BİLDİRİM ALTYAPISI",
+    "kind": "steps",
+    "bullets": [
+      "Eşleşen kişi metin gönderir. Uygun olay kuyruğuna mesaj kimliği, taraflar ve zaman yazılır; metin ve konum yazılmaz.",
+      "Cloudflare Worker sınırlı Firebase kimliğiyle olayı değerlendirir; etkin eşleşme, engel, cihaz izni ve tazelik kontrol edilir.",
+      "İzin koşulları sağlanırsa Expo gönderiyi Apple Push Notification service’e (APNs) iletir. Kilit ekranında genel uyarı hedeflenir."
+    ],
+    "notes": "İstemcinin Firestore’a mesaj yazabilmesi cihaz uyurken bildirim gönderebilmesi anlamına gelmez. Bu yüzden işletim sistemine ulaşan ayrı bir gönderici tasarlandı. Durable Object ve zamanlanmış kontrol mekanizması yanlış tetikleri ve tekrarları sınırlamak için tasarlandı. Apple’ın APNs anahtarı Expo’ya bağlandı, Worker Cloudflare’a kapalı olarak kuruldu. Servis bağlantıları ve fiziksel teslim uçtan uca tamamlanmadı; bu diyagram hedef akışı gösteriyor.",
+    "number": 16
+  },
+  {
+    "title": "Gizlilik, bildirimin içeriğini de sınırlar",
+    "subtitle": "Alıcıya bildirim göndermek sohbet verisine genel okuma yetkisi gerektirmez",
+    "section": "03 · BİLDİRİM ALTYAPISI",
+    "kind": "columns",
+    "bullets": [
+      "Hesap kısıtları: genel erişim veya yönetici anahtarı yerine ayrı, dar işlevli Firebase Auth kimliği tasarlandı.",
+      "Gönderim kısıtları: güncel yetki ve aynı alıcıya ait taze rezervasyon olmadıkça cihaz belirteci okunmaz.",
+      "İçerik kısıtları: bildirimde mesaj, gönderen adı ve konum gösterilmez. Kurulumun herkese açık adresi yoktur."
+    ],
+    "notes": "Aynı olayın tekrar iletilmesini azaltmak için taze kayıt ve rezervasyon tasarımı kullandım. Kural testleri bu izin kararlarını emülatörde sınadı. Cloudflare kurulumu kapalıydı ve herkese açık Worker URL’si kullanılmadı. Sağlayıcının gönderi bileti alıcının kilit ekranında bildirimi gördüğünü kanıtlamaz.",
+    "number": 17
+  },
+  {
+    "number": 18,
+    "title": "Yerelleştirme",
+    "subtitle": "Bir dil seçeneği, üç ayrı teslim katmanı",
+    "bullets": [
+      "Türkçe, İngilizce ve Almanca arayüz; dil cihazda saklanır ve diğer hesabın tercihini değiştirmez.",
+      "iOS `InfoPlist.strings` konum gerekçeleri; işletim sistemi dili uygulama seçiminden ayrıdır.",
+      "App Store açıklaması, anahtar kelime, alt başlık, gizlilik bağlantısı ve ekran görüntüsü dil bazlı hazırlanır.",
+      "Örnek mesaj ve kullanıcı verisi tercüme edilmez; mağaza görsellerinde Türkçe örnek içerik yabancı dillerde de değiştirilmeden görünür."
+    ],
+    "section": "04 · YERELLEŞTİRME VE GİZLİLİK",
+    "notes": "İngilizce ve Almanca görsellerdeki Türkçe sohbet içeriği demo verisidir, yerelleştirme hatası değildir. Başlıklar, alt menü, işlem metni ve tarihler dili takip eder."
+  },
+  {
+    "number": 19,
+    "title": "Gizlilik beyanı",
+    "subtitle": "Kaynak, ikili paket ve mağaza formunu ayrı inceleme",
+    "bullets": [
+      "Uygulama işlevi için e-posta, UID, konum, özel mesajlar, görev/not ve destek içeriği beyan edildi.",
+      "Sağlayıcı günlükleri (ör. Auth IP ve kullanıcı aracısı) nedeniyle ek veri alanı da dikkate alındı; reklam takibi yok.",
+      "`PrivacyInfo.xcprivacy` native bildirimdir; App Store Connect App Privacy formunun yerine geçmez.",
+      "Konum izninin isteğe bağlı olması veri akışını beyan dışı bırakmaz; kullanıcı içeriği herkese açık değildir."
+    ],
+    "section": "04 · YERELLEŞTİRME VE GİZLİLİK",
+    "notes": "Bu slaytta kaynak, ikili paket ve mağaza formunu ayrı inceleme konusunu örnek üzerinden açıklıyorum. Uygulama işlevi için e-posta, UID, konum, özel mesajlar, görev/not ve destek içeriği beyan edildi."
+  },
+  {
+    "number": 20,
+    "title": "Güven ve moderasyon işletimi",
+    "subtitle": "Otomatik test ile insan sürecini ayırma",
+    "bullets": [
+      "Uygulama içinden içerik bildirimi, partneri engelleme ve hesap silme erişimi.",
+      "Kaynakta temel metin filtresi; her zararlı içeriği yakaladığı iddia edilemez.",
+      "Günlük manuel kuyruk kontrolü ve 24 saat yanıt hedefi belgelendi; otomatik bildirim yok.",
+      "Geliştirme metrikleri ile gerçek yanıt süresini karıştırmamak gerekir."
+    ],
+    "section": "04 · YERELLEŞTİRME VE GİZLİLİK",
+    "notes": "Bu slaytta otomatik test ile insan sürecini ayırma konusunu örnek üzerinden açıklıyorum. Uygulama içinden içerik bildirimi, partneri engelleme ve hesap silme erişimi."
+  },
+  {
+    "number": 21,
+    "title": "Doğrulama metodolojisi",
+    "subtitle": "Dört ayrı kanıt katmanı",
+    "bullets": [
+      "Statik: lint ve `tsc --noEmit`; sürüme yönelik testler ve native yapılandırma kontrolü.",
+      "Emülatör: sentetik çoklu hesaplar, kural ve gizlilik senaryoları; gerçek üretim değildir.",
+      "Üretim: geçici hesap oluşturma/giriş/silme; kimliksiz Firestore isteği 403; kontrollü iki hesapta eşleşme/mesaj.",
+      "Sürüm: JS export, native paket, simülatör akışı ve Apple durumu ayrı ayrı raporlanır."
+    ],
+    "section": "05 · DOĞRULAMA",
+    "notes": "Ölçme birimi: test senaryosu, beklenen sonuç, gözlenen sonuç, ortam ve kaynak commit. 403 yalnız anonim erişim örneğinin gösterilmesidir."
+  },
+  {
+    "number": 22,
+    "title": "İlk koşular bir başlangıç çizgisi oluşturdu",
+    "subtitle": "7 Aralık dosyası, 10 Aralık sonuçlarından önceki durumu belgeledi",
+    "bullets": [
+      "15 test geçti. Emülatör gerektiren iki test o yerel koşuda atlandı.",
+      "7 yayın testi geçti. 3421 modüllü JS dışa aktarımı oluşturuldu, fakat bu çıktı imzalı IPA değildi.",
+      "Canlı Auth ve kontrollü iki hesapta eşleşme denendi. Gerçek cihaz ve kullanıcı yükü bu örnekten çıkarılamaz."
+    ],
+    "section": "05 · DOĞRULAMA",
+    "notes": "15 + 2 ile 7 sürüm testi farklı test komutlarının çıktılarıdır; birleştirip toplam test sayısı veya yüzde başarı iddia edilmemelidir.",
+    "kind": "metrics"
+  },
+  {
+    "title": "Güncel kontroller neyi doğruladı?",
+    "subtitle": "10 Aralık derleme adayı için yazılım testleri ile gerçek teslimi ayırdım",
+    "section": "05 · DOĞRULAMA",
+    "kind": "evidence",
+    "bullets": [
+      "70 / 70 | Node tabanlı sürüm ve bildirim testleri",
+      "25 / 29 | TypeScript koşusunda 25 başarılı; 4 senaryo o koşuda atlandı",
+      "3 / 3 | Ayrı Firestore emülatör koşusunda erişim kuralları senaryoları geçti"
+    ],
+    "notes": "Bunlar ayrı koşular, toplam başarı oranı diye toplanmaz. 70 test yerel yazılım davranışını, TypeScript koşusu uygulama mantığını, üç emülatör senaryosu Firestore erişimini sınadı. Simülatör ekran görüntüsü görsel kanıttır. Gerçek telefon, uçtan uca uzaktan bildirim ve kullanıcı trafiği için yeni ölçüm yok.",
+    "number": 23
+  },
+  {
+    "number": 24,
+    "title": "iOS üretim derlemesi",
+    "subtitle": "Kaynak commit’ten imzalı IPA’ya",
+    "bullets": [
+      "Uygulama kimliği, EAS projesi ve Firebase üretim yapılandırması birbiriyle eşleştirildi.",
+      "İlk arşiv 0.1.0 (2), 104543f kaynak kesitinden üretildi. 5 numaralı paketin native arşiv iş akışı ab8be44 ile sabitlendi.",
+      "Dağıtım sertifikası ve App Store provisioning profili paketin uygulama kimliği açısından kontrol edildi. İmza özel anahtarı depoda tutulmadı."
+    ],
+    "section": "06 · iOS VE APP STORE",
+    "notes": "Aynı pazarlama sürümünde her teslimin derleme numarası ayrıdır. iOS uygulama kimliği, ekip, dağıtım profili ve imza birbirini tutmalıdır. İlk teslimde Expo/EAS hattı kullanıldı; düzeltme paketinde native Xcode dağıtım imzası esas alındı."
+  },
+  {
+    "title": "4 imzada takıldı, 5 teknik kontrolden geçti",
+    "subtitle": "Aynı sürüm etiketi altında derleme numarası hangi paketin incelendiğini gösterir",
+    "section": "06 · iOS VE APP STORE",
+    "kind": "timeline",
+    "bullets": [
+      "(2) 7 Aralık | İlk iPhone başvurusu. O gün doğrulanan durum Waiting for Review idi.",
+      "(4) 10 Aralık | Paket üretildi; Apple yükleme sonrasında imza hatası bildirdi. Bu paket incelemeye gönderilmedi.",
+      "(5) 10 Aralık | Native Xcode dağıtım imzasıyla yeni paket hazırlandı. Apple işlemeyi tamamladı ve paketi seçilebilir gösterdi."
+    ],
+    "notes": "Başarılı Expo derlemesi, Apple’ın çıktının imzasını kabul etmesi demek değildi. Bu ayrım görünür olunca yeni iOS arşivi doğru Apple Distribution sertifikası ve uygulamaya ait dağıtım profiliyle oluşturuldu. 5’in teknik kabulü ancak Apple panelinde paket işlendiğinde kanıtlandı. Kullandığım anahtar ve Apple inceleme girişleri bu sınıf belgesinde yer almıyor.",
+    "number": 25
+  },
+  {
+    "number": 26,
+    "title": "App Store Connect hazırlığı",
+    "subtitle": "Ürün kaydı ve metadata",
+    "bullets": [
+      "Apple kaydında “BizBize Hasbihal” mağaza adı kullanıldı; cihazdaki kısa ad ayrıdır.",
+      "Sosyal Ağ kategorisi, ücretsiz fiyat ve ilk anketteki yaş derecesi mağaza hazırlığında kaydedildi.",
+      "Üç dilde açıklama ve görseller, destek ve gizlilik bağlantıları ile inceleme hesabı akışı hazırlandı."
+    ],
+    "section": "06 · iOS VE APP STORE",
+    "notes": "Apple başvurusu paketten ibaret değildir. Mağaza metadatası, cihaz boyutlarına uygun görseller, gizlilik ve destek sayfalarını ayrı kontrol ettim. İnceleme girişleri yalnız App Store Connect alanında tutuldu."
+  },
+  {
+    "title": "Dağıtım seçimi ile indirme durumu ayrıdır",
+    "subtitle": "174 bölge seçildi; Çin ana karası listeye alınmadı",
+    "section": "06 · iOS VE APP STORE",
+    "kind": "columns",
+    "bullets": [
+      "Mağaza: ücretsiz iPhone sürümü için bölge ayarı kaydedildi. Çin ana karası hariç 174 bölge seçili.",
+      "AB: Apple panelinde bu uygulama için ticari olmayan geliştirici beyanı doğrulandı.",
+      "İndirilebilirlik: 174 bölge seçimi, Apple onayının veya her mağazada dağıtımın başladığının kanıtı değildir."
+    ],
+    "notes": "Önceki ekranda AB ülkeleriyle ilgili durum değişikliği bekleniyordu. Daha sonraki panel kontrolünde ticari olmayan beyan ve bölge seçimi doğrulandı. Raporu hukuki statü tavsiyesi olarak kullanmıyorum. Geliştirici beyanının ayrıntıları ve kişisel belgeler sınıfa gösterilmez.",
+    "number": 27
+  },
+  {
+    "number": 28,
+    "title": "İlk başvuru, sonraki pakete ölçüt oldu",
+    "subtitle": "Yükleme, işleme ve App Review adımları farklıdır",
+    "bullets": [
+      "7 Aralık: EAS Submit ile 2 numaralı imzalı IPA yüklendi. Geçici yükleme yetkisi iş sonrası kapatıldı.",
+      "Apple işledikten sonra 2 sürüme bağlandı; ilk denemede mağaza ekran görüntülerindeki eksik tamamlandı.",
+      "Add for Review taslağı oluşturdu. Submit for Review ise başvuruyu Apple’a gönderdi."
+    ],
+    "section": "06 · iOS VE APP STORE",
+    "notes": "İlk başvuruyu tarihsel örnek olarak gösteriyorum: 2 numaralı paket 7 Aralık’ta incelemeye girdi, 10 Aralık’ta geri çekildi. Daha sonra 5 numara için aynı ayrımlar panel üzerinden tekrar doğrulandı.",
+    "kind": "flow"
+  },
+  {
+    "title": "TestFlight, App Review’dan ayrı ilerledi",
+    "subtitle": "5 numaralı paket özel gruba eklendi; kurulum doğrulanmadı",
+    "section": "06 · iOS VE APP STORE",
+    "kind": "status",
+    "bullets": [
+      "5 numaralı paket TestFlight’ta seçilebildi ve yalnız geliştiricinin bulunduğu iç test grubuna eklendi.",
+      "Gruba erişim eklemek, davetin ulaştığını, uygulamanın yüklendiğini veya gerçek iPhone testinin geçtiğini göstermez.",
+      "Mağaza başvurusu için artık ek test beklenmedi. Fiziksel cihaz kanıtı olmadığı açıkça kaydedildi."
+    ],
+    "notes": "Bir test daveti ile dağıtılmış uygulama birbirinden farklı. TestFlight çalışması geliştiriciye kapalı önizleme imkânı içindi. Son yönlendirme ek test yapmadan 5 numaralı ürünü incelemeye göndermekti. Başvuru notunda uzaktan bildirimin sunucuda etkin olmadığı belirtildi.",
+    "number": 29
+  },
+  {
+    "number": 30,
+    "title": "iPhone ekran çekimi ve sorun çözümü",
+    "subtitle": "Sahte tasarım yerine gerçek native çalışma",
+    "bullets": [
+      "GitHub Actions macOS, iPhone 17 Pro simülatörü, Maestro ile yerel örnek akış ve `simctl io` ile görüntü alma.",
+      "İlk denemelerde Xcode parametresi, simülatör ayarı, zaman aşımı ve Maestro çıktı yolu engelleri ayrıştırıldı.",
+      "Nihai çalışmada 1206 × 2622 JPEG, üç arayüz dilinde ayrı dosya; Apple Dynamic Island orta ekran yuvası.",
+      "Bu, fiziksel cihaz testi veya gerçek konum kanıtı değildir. [CI çalışması] görseli belgenin kanıt izine bağlar."
+    ],
+    "section": "06 · iOS VE APP STORE",
+    "notes": "Ekran görüntülerinde gerçek uygulama, sentetik içerik ve orijinal boyut korunur. Ham görseller simülatör çıktısıdır; fiziksel cihaz iddiası yok.",
+    "kind": "screens"
+  },
+  {
+    "title": "Eski başvuru çekildi, 5 numara gönderildi",
+    "subtitle": "10 Aralık 2026 · App Store Connect işlem sırası",
+    "section": "06 · iOS VE APP STORE",
+    "kind": "steps",
+    "bullets": [
+      "5’in teknik işlemesi tamamlanınca eski 2’nin otomatik yayını kapatıldı ve başvurusu geri çekildi.",
+      "Sürüme yalnız 0.1.0 (5) bağlandı. Apple onayından sonra otomatik yayın seçildi.",
+      "App Store Connect 1 Item Submitted sonucunu ve 5 için Waiting for Review durumunu gösterdi."
+    ],
+    "notes": "Eski paketi otomatik olarak yayınlama riskini önce kapattım. 5’in hazır olduğu doğrulandıktan sonra aktif eski başvuru iptal edildi. Sürüm 5’e bağlanıp otomatik yayın kaydedildi, tek öğeli taslak Apple’a gönderildi ve başvuru ayrıntısında derleme numarası yeniden görüldü. Bu işlemler bir yayın kanıtı değil, inceleme başvurusu kanıtıdır.",
+    "number": 31
+  },
+  {
+    "number": 32,
+    "title": "Başvuru tamamlandı, yayın henüz doğrulanmadı",
+    "subtitle": "Hazır olanlar ve açık kalanlar",
+    "bullets": [
+      "5 numara App Review sırasında. Apple onayı çıkarsa otomatik yayın başlayacak.",
+      "TestFlight iç test erişimi oluşturuldu. Davetin teslimi ve fiziksel iPhone’da kurulum doğrulanmadı.",
+      "Bildirim sunucusu kapalı. Uçtan uca bildirim, fiziksel konum ve üretim yükü bu raporun kanıtları arasında değil."
+    ],
+    "section": "07 · SONUÇ VE DEMO",
+    "notes": "Temel sohbet ve mağaza gönderimi ile uzaktan bildirim aynı kilometre taşı değil. Sunumu yaparken son kontrol tarihi ve build numarasını söylerim; sonradan Apple yanıt verirse bu nottaki tarihi sonucu sessizce değiştirmem, yeni tarihli kayıt eklerim.",
+    "kind": "closing"
+  },
+  {
+    "number": 33,
+    "title": "Sınıf demosu ve kaynaklar",
+    "subtitle": "Bir kullanım senaryosu ve kanıta geri dönüş",
+    "bullets": [
+      "Yerel örnek dünya: Dil seç, Sohbet ve görevi göster, Anılar takvimini aç, Konum iznini kontrol et.",
+      "Gerçek mesaj, koordinat, kişi bilgisi ve giriş anahtarlarını sınıfta göstermem. Örnek dünya üretim testi değildir.",
+      "Tartışma: Spark maliyet sınırı ürün kapsamını nasıl etkiledi? İmzalı paket, inceleme ve yayın neden ayrı?"
+    ],
+    "section": "07 · SONUÇ VE DEMO",
+    "notes": "Demo için giriş gerektirmeyen örnek dünya kullanılır. Birincil kaynaklar: BizBize GitHub kaynak dalları ve iOS simülatör çalışması, resmi Apple App Store Connect, Expo bildirim ve Firebase erişim kuralı dokümanları."
+  },
+  {
+    "title": "Kaynaklar ve kanıt izleri",
+    "subtitle": "Sunumun teknik ve tarihsel dayanakları",
+    "section": "07 · SONUÇ VE DEMO",
+    "kind": "refs",
+    "bullets": [
+      "BizBize GitHub · İlk Firebase Spark kaynak kesiti",
+      "BizBize GitHub · 5 numaralı native arşiv kaynağı",
+      "GitHub Actions · Üç dilde iPhone simülatörü ekranları",
+      "Apple · App Review’a gönderim belgeleri",
+      "Expo · Anlık bildirim hizmeti",
+      "Firebase · Firestore güvenlik kuralları"
+    ],
+    "notes": "Apple başvuru paneli ve özel inceleme hesabı öğretim paylaşımına açık bir kaynak değildir. Yalnız kamusal proje bağlantıları ve resmi belgeler eklenir.",
+    "number": 34
+  }
+]

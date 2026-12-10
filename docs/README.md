@@ -4,8 +4,10 @@ Bu dizin, aynı mobil ürünün Firebase ve kendi backend uygulamalarını karş
 
 ## Mobil Uygulama Geliştirme dersi
 
-- [Akademik teknik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](academic/BizBize_Akademik_Rapor.pdf)
-- [Sınıf sunumu (PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md)
+**iPhone yayın durumu, 10 Aralık 2026:** `0.1.0 (5)` Apple inceleme sırasında. Eski 2 numaralı başvuru çekildi; Apple onayı sonrası otomatik yayın seçili. Bulut bildirim sunucusu henüz etkin değil.
+
+- [Akademik teknik rapor](academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](academic/BizBize_Akademik_Rapor.pdf) · [Word](academic/BizBize_Akademik_Rapor.docx)
+- [Güncel sınıf sunumu (34 slayt, PDF)](academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](academic/BIZBIZE_SUNUM_KAYNAGI.json)
 - [Spark iOS yayın günlüğü](SPARK_IOS_STATUS.md): App Review’a gönderilen iOS sürümü, yöntem ve kanıt sınırları.
 
 ## Çalışmayı değerlendirmek için

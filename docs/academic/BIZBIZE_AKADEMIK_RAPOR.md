@@ -2,15 +2,27 @@
 
 **Mobil Uygulama Geliştirme · Akademik Proje Raporu**  
 **Hazırlayan:** Burak Şanlı  
-**Rapor tarihi:** 7 Aralık 2026  
-**İncelenen sürüm:** iOS 0.1.0, derleme 2 · kaynak commit: **104543f**  
-**Durum:** Apple incelemesine gönderildi; son doğrulanan durum **Waiting for Review**. Uygulama henüz App Store’da yayımlanmadı.
+**Rapor tarihi:** 10 Aralık 2026, 18.58 TSİ  
+**İncelenen sürüm:** iOS 0.1.0, derleme 5 · ilk tarihsel sürüm: derleme 2  
+**Durum:** 5 numaralı paket Apple inceleme sırasında (**Waiting for Review**). Apple onaylarsa otomatik yayımlanacak. Mağaza yayını doğrulanmadı; bildirim sunucusu henüz etkin değil.
 
 ## Öz
 
-BizBize Hasbihal, iki kişinin davet koduyla eşleşerek özel sohbet, ortak görev, tarihli metin anıları ve isteğe bağlı son konum paylaşımı kullanabildiği bir mobil uygulamadır. Çalışma üç hedefi birlikte ele alır: ortak alanı yalnızca yetkili katılımcılara açık tutmak, iOS pilotunu ücretli bulut bileşenleri olmadan işletmek ve mağaza başvurusunu kaynak sürümünden Apple durumuna kadar izlenebilir kılmak. Expo, React Native, TypeScript ve Expo Router istemciyi; Firebase Authentication ve Cloud Firestore kimlik ile kalıcı veri katmanını oluşturur. Temel tasarım kararları fotoğraf yüklemenin kapsamdan çıkarılması, konum geçmişi yerine son ölçümün tutulması, hesap ile çift üyeliğinin ayrı denetlenmesi ve iOS izinlerinin üç dilde paketlenmesidir. Değerlendirme statik kontrol, otomatik test, Firestore emülatörü, sınırlı canlı servis denemeleri ve iPhone simülatöründe gerçek uygulama akışından alınan ekran görüntülerinden oluşur. İmzalı paket ve ürün sayfası Apple’a iletilmiştir; mağaza onayı, fiilî yayın ve fiziksel cihaz doğrulaması bu sonuçtan ayrıdır.
+BizBize Hasbihal, iki kişinin davet koduyla eşleşerek özel sohbet, ortak görev, tarihli metin anıları ve isteğe bağlı son konum paylaşımı kullanabildiği bir mobil uygulamadır. Çalışma üç hedefi birlikte ele alır: ortak alanı yalnızca yetkili katılımcılara açık tutmak, iOS pilotunu ücretli bulut bileşenleri olmadan işletmek ve mağaza başvurusunu kaynak sürümünden Apple durumuna kadar izlenebilir kılmak. Expo, React Native, TypeScript ve Expo Router istemciyi; Firebase Authentication ve Cloud Firestore kimlik ile kalıcı veri katmanını oluşturur. Temel tasarım kararları fotoğraf yüklemenin kapsamdan çıkarılması, konum geçmişi yerine son ölçümün tutulması, hesap ile çift üyeliğinin ayrı denetlenmesi ve iOS izinlerinin üç dilde paketlenmesidir. Değerlendirme statik kontrol, otomatik test, Firestore emülatörü, sınırlı canlı servis denemeleri ve iPhone simülatöründe gerçek uygulama akışından alınan ekran görüntülerinden oluşur. İlk başvurudan sonra imza sorunu yaşayan 4 numaralı paket yerine native dağıtım imzalı 5 numaralı paket üretildi. 10 Aralık’ta ilk başvuru geri çekildi; Apple 5’i inceleme sırasına aldı. Mağaza onayı, fiilî yayın ve fiziksel cihaz doğrulaması bu sonuçtan ayrıdır.
 
 **Anahtar kelimeler:** mobil uygulama, React Native, Expo, Firebase Spark, erişim denetimi, mahremiyet, App Store Connect.
+
+## Yönetici özeti: 7 ve 10 Aralık kesitleri
+
+Çalışmanın temel sonucu, fotoğrafsız Spark iPhone profilini ayrı bir kaynak hattında geliştirip kanıtıyla Apple’a teslim etmektir. 7 Aralık’ta 2 numaralı paket ilk incelemeye girdi. 10 Aralık’ta 4 numaralı dağıtım paketinin imzası Apple işleme aşamasında reddedildi. Native Xcode arşiv ve Apple Distribution imzasıyla hazırlanan 5 teknik işlemeyi geçti. Önce 2’nin otomatik yayını kapatıldı, ardından başvurusu çekilerek yalnız 5 yeni taslağa bağlandı. Apple gönderimde tek sürüm gösterdi; son durum Waiting for Review. Otomatik yayın kararı sadece Apple’ın onayı sonrasında işler.
+
+| Kanıt | Son durum |
+|---|---|
+| iOS 0.1.0 (5) | Teknik işleme tamamlandı; Apple incelemeye aldı. |
+| Dağıtım | 174 bölge seçili; Çin ana karası hariç. AB için ticari olmayan geliştirici beyanı kaydedildi. |
+| Bildirim | APNs anahtarı Expo’ya bağlandı, özel Cloudflare Worker kapalı olarak kuruldu. Uçtan uca teslim doğrulanmadı. |
+| İç test | 5 numara yalnız geliştiricinin bulunduğu TestFlight iç grubuna eklendi. Fiziksel iPhone kurulumu doğrulanmadı. |
+| Android | Flutter istemcisi ve deneme APK’sı ayrı iş. Google Play yayını doğrulanmadı. |
 
 ## 1. Problem, hedef ve kapsam
 
@@ -87,6 +99,18 @@ Paylaşım varsayılan olarak kapalıdır. Ön plan paylaşımına geçmeden ön
 
 Erişim kontrolü uçtan uca şifreleme değildir. Yetkili operatör bildirilen içeriği inceleyebilir. Firebase Auth, kötüye kullanım önleme amacıyla IP ve teknik istemci bilgisi işleyebilir; harita sağlayıcısı bağlantı bilgisi alabilir. Bu veri akışları gizlilik politikasında yer alır. Özel uygulama bildirimi, işletim sistemi izni ve mağaza gizlilik beyanı ayrı katmanlardır.
 
+### 4.5. 5 numaralı sürüm için deneyim düzenlemeleri
+
+Eşleşme doğrulanana kadar ayrı yükleme durumu gösterilir; aktif çift bilgisi doğrulanınca uygulama Sohbet’e geçer. Sonuç gelmeden davet ekranını göstermek, aktif hesabı yanlışlıkla eşleşmemiş gibi sunuyordu. Akış, kimlik doğrulaması ve çift durumunu ayrı değerlendirir. Sohbet satırlarında gereksiz yeniden çizimler azaltıldı, ancak bunun ölçülmüş performans kazancı olduğu iddia edilmez.
+
+Bitmemiş görevler üstte tutulur; tamamlandı yazımı sonuçlanmadan sıralamadan düşmez veya çift kayıt görünmez. Konum sekmesinde vurgu gerçekten etkin ve doğrulanmış seçimi izler; kapalı, ön plan ve arka plan durumları birbirine karıştırılmaz. Sohbet alanında kaydırarak klavyeyi kapatmanın yerel davranışı ele alındı; fiziksel cihaz sonucu ayrı kalır. Metin anıları, fotoğraf ve depolama eklenmeden gün bazında erişilebilir; takvim istendiğinde açılır.
+
+### 4.6. Ücretsiz planla uzaktan bildirim tasarımı
+
+Firebase Spark’ta sohbeti saklayan istemci, telefon kapalı ya da arka plandayken işletim sistemine kendi başına uyarı gönderemez. Bunun için Cloudflare Worker üzerinde ayrı bir gönderici tasarlandı. Firestore bildirim kuyruğu mesaj kimliği, taraf ilişkisi ve zaman içerir; mesaj gövdesi veya konum taşımaz. Gönderici, ayrı sınırlı Firebase Auth kimliğiyle yalnız gerekli kayıtları kullanır. Etkin çift, engel durumu, güncellik, açık bildirim izni ve alıcıya özgü taze rezervasyon denetlenir. Amaç, Expo ve Apple Push Notification service üzerinden genel bir uyarı göndermek ve aynı olayı iki kez iletmeyi önlemektir.
+
+10 Aralık’ta Apple bildirim anahtarının Expo’ya bağlantısı ve Cloudflare Worker’ın kapalı dağıtımı tamamlandı. Worker’a herkese açık bir rota açılmadı. Üretim Firebase/Expo bağlantısı etkinleştirilmedi; kilitli fiziksel iPhone’a bildirim teslimi doğrulanmadı. Bunlar sınıf demosunda tamamlanmış işlev olarak gösterilmemelidir. Testte kullanılan hazırlık ve canlı özellik farklı kanıtlardır.
+
 ## 5. Yerelleştirme ve iOS üretimi
 
 Türkçe başlangıç dilidir; İngilizce ve Almanca seçenekleri cihazda saklanır. Arayüz metni, erişilebilirlik etiketleri, bilinen hatalar ve tarihler yerelleştirilir. Kullanıcı mesajı/notu çevrilmez. Bu nedenle aynı sentetik Türkçe konuşmanın İngilizce ve Almanca ekran görüntüsünde kalması, arayüz etiketlerinin çevrilmediği anlamına gelmez. Üç ayrım yapılır: uygulama içi sözlükler, iOS izin metinleri ve App Store ürün sayfası.
@@ -109,7 +133,15 @@ Expo prebuild, native iOS projesini ve Info.plist, PrivacyInfo.xcprivacy, üç I
 
 CI çalışması 47739502889 yalnız 980293a kaynağını kapsar; sonraki üretim kontrolleri ayrı kaydedilmiştir. Ekran görüntüsü çalışması 47771051566, uygulama kaynağını değiştirmeden ayrılan çekim dalıdır. ios:check, kaynak yapılandırması ön kontrolüdür; Apple hesabını, provisioning’i veya inceleme kararını doğrulayan bir araç değildir. Emülatör testinde üye, bağımsız doğrulanmış kişi ve doğrulanmamış kullanıcı farklı rollerde çalıştırılmıştır. Konum rızasından önce yazmanın reddi, atomik kapatma sonrası başkasının son ölçümü görememesi, eski yazmanın reddi, notu yazar dışındaki kişinin değiştirememesi ve bildirimlerin normal istemciden okunamaması kontrol edilmiştir.
 
+### 6.1. 10 Aralık doğrulama koşuları
+
+Node tabanlı yayın ve bildirim testlerinde 70 başarı görüldü. TypeScript koşusunda 25 senaryo geçti, 4’ü o ortamda atlandı. Ayrı Firestore emülatör çalışmasında 3 kural senaryosu başarılıydı. Bu sayıları tek test toplamı veya tek yüzde olarak birleştirmek doğru değildir; koşular ve kapsamları farklıdır. Firestore kurallarının sentetik ortamda sınanması, Apple’ın fiziksel iPhone üzerinde bildirim teslim ettiğini göstermez. TestFlight iç gruba ekleme de cihaz kurulumu yerine geçmez.
+
 ## 7. App Store hazırlığı ve başvuru kronolojisi
+
+### 7.1. 7 Aralık: İlk başvuru ve ekran görüntüsü çalışması
+
+Aşağıdaki dokuz adım, tarihsel 2 numaralı pakete aittir. Bu paket 10 Aralık’ta geri çekildi.
 
 1. **Yayın hedefi sabitlendi.** iOS Spark dalı seçildi, imzalı paketin kaynak commit’i 104543f olarak kaydedildi. Android işi ve önceki prototip bu başvuruya katılmadı.
 2. **Kimlik ve üretim ortamı doğrulandı.** Mevcut Expo/EAS projesi bağlandı; Firebase production istemci alanları kaydedildi, emülatör kapalı kaldı. Bundle identifier com.sanlibrk.bizbize, Apple kaydı ve kaynak ile eşleştirildi.
@@ -123,6 +155,16 @@ CI çalışması 47739502889 yalnız 980293a kaynağını kapsar; sonraki üreti
 
 Mağaza görseli ile fiziksel telefon kurulumu paralel yürütüldü. TestFlight iç daveti panelde Invited görünse de e-postanın teslimi doğrulanmadı. Alternatif Expo cihaz kaydı başlatıldı; fiziksel kurulum ve ekran videosunun tamamlandığına dair kanıt bulunmuyor. Bu durum, başvurunun gönderilmiş olmasıyla çelişmez.
 
+### 7.2. 10 Aralık: İmza hatası, yeniden paketleme ve yeni başvuru
+
+**İmza hatasının ayrıştırılması.** 4 numaralı paketin üretilebilmesi ve Apple’a aktarılması, imza kabulü anlamına gelmedi. Apple 4 için işleme sonrasında hata bildirdi. Bu paket incelemeye eklenmedi. Sorunu “derleme tamamlandı” etiketiyle kapatmak yerine uygulama kimliğinin, dağıtım profilinin ve native imzanın uyumu yeniden ele alındı.
+
+**5 numaralı paketin hazırlanması.** Yeni arşiv native Xcode Apple Distribution imzası kullandı. Kaynak kesiti ve derleme numarası ilişkilendirildi; Apple işleme sonrasında 5’i seçilebilir gösterdi. Apple için yükleme anahtarı ve APNs bildirim anahtarı farklı amaçlara sahiptir. Özel anahtar veya erişim bilgisi GitHub’a yazılmadı.
+
+**İnceleme sırasının değiştirilmesi.** Önce eski paketin otomatik yayını kapatıldı. 5 hazır olduktan sonra eski 2 numaralı inceleme başvurusu çekildi, yeni taslağa yalnız 0.1.0 (5) bağlandı ve 5 için otomatik yayın kaydedildi. App Store Connect, tek öğeli gönderim ve Waiting for Review durumuyla işlemi doğruladı. İnceleme notunda uzaktan bildirim sunucusunun etkin olmadığı açıklandı.
+
+**Bölge ve TestFlight durumu.** Çin ana karası dışarıda, 174 bölge seçili kaldı. AB için ticari olmayan geliştirici beyanı kaydedildi. Bu ayar mağazada fiilen indirilebilirliğin kanıtı değildir. Paket 5 sadece geliştiriciye açık iç TestFlight grubuna eklendi; davet teslimi ya da gerçek iPhone’da kurulum doğrulanmadı. Son teslim kararı fiziksel testi beklemeden Apple incelemesine girmekti; açıklar yayın durumundan ayrı yazıldı.
+
 ## 8. Sınırlılıklar ve sonraki revizyonlar
 
 Fiziksel iPhone’da farklı iki hesapla konum izinleri, arka plan görevi, uygulamayı tekrar açma, ağ kesintisi, paylaşımı durdurma ve hesap silme gözlenmelidir. Konum güncelleme sıklığı, eskimiş ölçüm uyarısı ve pil etkisi, belirli cihaz/iOS sürümü ve zaman damgalarıyla ölçülmelidir. Kurulum tamamlanırsa test kaydında build kimliği ve yöntem belirtilmeli; kişisel veri ve gerçek konum rapora eklenmemelidir.
@@ -131,9 +173,11 @@ Pratik işletim için yetkili moderatör erişimi, kayıt saklama kararı ve yed
 
 ## Sonuç
 
-BizBize Hasbihal, özel ortak alanı kimlik ve üyelikten türeten, ihtiyaç kadar veri tutan ve ücretsiz pilot tercihi altında uygulanabilen bir iOS sürümüdür. İncelenen kanıt, belirli erişim kurallarının ve test senaryolarının çalıştığını, imzalı üretim paketinin oluştuğunu ve Apple değerlendirme kuyruğuna alındığını destekler. Mağaza onayı, fiziksel cihazda tüm konum koşulları ve saha kullanım başarısı henüz doğrulanmamıştır. Eğitim bakımından temel kazanım, bir mobil uygulama tesliminin arayüzden ibaret olmamasıdır: veri erişimi, işletim sorumluluğu, izin gerekçeleri, test sınırları ve dış dağıtım kanıtları da sürümün parçasıdır.
+BizBize Hasbihal, özel ortak alanı kimlik ve üyelikten türeten, ihtiyaç kadar veri tutan ve ücretsiz pilot tercihi altında uygulanabilen bir iOS sürümüdür. İncelenen kanıt, belirli erişim kurallarının ve test senaryolarının çalıştığını, imzalı üretim paketinin oluştuğunu ve Apple değerlendirme kuyruğuna alındığını destekler. 10 Aralık kesitinde bunun karşılığı 5 numaralı paketin inceleme sırasına alınmasıdır. Mağaza onayı, gerçek uzaktan bildirim teslimi, fiziksel cihazda tüm konum koşulları ve saha kullanım başarısı henüz doğrulanmamıştır. Eğitim bakımından temel kazanım, bir mobil uygulama tesliminin arayüzden ibaret olmamasıdır: veri erişimi, işletim sorumluluğu, izin gerekçeleri, test sınırları ve dış dağıtım kanıtları da sürümün parçasıdır.
 
 ## Kaynaklar ve tekrarlanabilirlik
+
+- [5 numaralı native dağıtım arşivi kaynağı](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d), [bildirim göndericisinin kaynak kodu](https://github.com/sanlibrk/BizBize/blob/ios/chat-push-release-candidate/services/chat-push/cloudflare-worker-release.mjs) ve [güncel iOS yayın günlüğü](../SPARK_IOS_STATUS.md).
 
 1. [BizBize iOS dalı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) ve [imzalı derleme kaynak commit’i](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c).
 2. [GitHub doğrulaması 47739502889](https://github.com/sanlibrk/BizBize/actions/runs/47739502889) ve [yerelleştirilmiş iOS çekimleri 47771051566](https://github.com/sanlibrk/BizBize/actions/runs/47771051566).
@@ -176,11 +220,11 @@ Her kayıt, test tarihi, kaynak SHA, ortam (yerel/emülatör/canlı/simülatör/
 | Aşama | Tamamlanma kanıtı | Çıkarılamayacak sonuç |
 |---|---|---|
 | Kaynak dondurma | GitHub commit’i, paket sürümü ve derleme numarası eşlenmiş | Testler veya imza tek başına tamamlanmış değildir. |
-| İmzalı derleme | EAS üretim çıktısı ve kimlik/izin/manifest denetimi | Apple henüz paketi almış sayılmaz. |
+| İmzalı derleme | EAS ya da native Xcode çıktısı ve kimlik/izin/manifest denetimi | Apple henüz paketi almış sayılmaz. |
 | Yükleme ve işleme | Apple paketi görür, işleme biter ve sürüm kaydına derleme bağlanır | Uygulama henüz inceleme kuyruğunda değildir. |
 | Ürün sayfası | Doğru sürümde üç dil, uygun gerçek görseller, gizlilik ve inceleme alanları kaydedilmiş | Ülke bazındaki tüm hukuki veya ticari önkoşullar çözülmüş sayılamaz. |
 | İncelemeye gönderim | Submit for Review sonucu ve Waiting for Review gözlenir | Apple onayı veya kamusal indirme yoktur. |
-| Onay ve yayın | Apple onayı, ardından ayrıca manuel yayın ve mağaza kontrolü | Onay, fiziksel cihaz veya kullanım ölçeği bakımından bağımsız test yerine geçmez. |
+| Onay ve yayın | Apple onayı, seçili yayına alma biçiminin işlemesi ve mağaza kontrolü | Onay, fiziksel cihaz veya kullanım ölçeği bakımından bağımsız test yerine geçmez. |
 
 **Görsel hattı hata analizi.** Simülatörün açılması ve uygulamanın derlenmesi, ekran görüntüsü üretiminin başarılı olduğunu kanıtlamadı. İlk aksaklık komut satırı parametresindeydi. Daha sonraki çalışmada medya yakalama adımı, iş zaman sınırına yaklaşmışken çalıştı. Bir başka koşuda arayüz başarıyla açıldı ancak test aracının çıktı alanı kuralı bir mutlak yolu reddetti. Son iş akışında simülatör erken açıldı, gezinti ile görüntü alma ayrıldı ve her dilin çıktısı ilerleme sırasında kaydedildi. Türkçe, İngilizce ve Almanca arayüzler gerçekten görüntülendi; örnek konuşma gövdesinin Türkçe kalması kullanıcı içeriklerinin arayüz diline göre çevrilmediğini gösterir. Bu ayrım sunumda görünür bırakıldı.
 

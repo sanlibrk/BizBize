@@ -31,6 +31,12 @@ cd BizBize-Firebase
 
 [Firebase teknik raporunu](FIREBASE_EDITION.md) okuyun; ardından arşiv klasöründeki `docs/FIREBASE_SETUP.md` ve `TESTING.md` adımlarını izleyin. Firebase’in `.env` değişkenleri, emülatörleri ve bulut servisleri güncel backend’in ayarlarıyla aynı değildir. İki sürümün `.env` dosyalarını ve veritabanı verilerini birbirine kopyalamayın.
 
+## iPhone mağaza adayını ayrı incelemek
+
+**BizBize Hasbihal 0.1.0 (5)**, [10 Aralık native Xcode arşiv kesiti](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d) ile hazırlanan, fotoğrafsız Firebase Spark iPhone profilidir. Apple 10 Aralık 2026’da inceleme sırasına aldı. 7 Aralık’ta gönderilmiş 2 numaralı önceki başvuru geri çekildi; 5 onay sonrası otomatik yayımlanacak. İnceleme onayı ve mağaza yayını henüz doğrulanmadı. [Güncel yayın kaydı](SPARK_IOS_STATUS.md) · [Ders sunumu](academic/BizBize_Sinif_Sunumu.pdf)
+
+Bu paket ana daldaki Fastify/PostgreSQL uygulamasını, tarihsel fotoğraflı Firebase kolunu ya da Flutter Android istemcisini içermez.
+
 ## Android istemcisini ayrı çalıştırmak
 
 Aktif `main` dalındaki [`android-flutter/`](../android-flutter/) ayrı Flutter projesidir. [Kurulum rehberi](../android-flutter/README.md) yerel önizlemeyi ve Fastify/PostgreSQL sunucusuyla çalıştırmayı açıklar. Bu istemci yeni bir backend sürümü değildir ve Firebase arşivine bağlanmaz.

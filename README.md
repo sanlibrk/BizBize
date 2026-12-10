@@ -28,9 +28,9 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 | **Anılar** | Tarihli kısa metin notları ve isteğe bağlı takvim. Fotoğraf yükleme yoktur. |
 | **Hesap ve diller** | E-posta doğrulama, parola sıfırlama, hesap silme ve uygulama içinden Türkçe, İngilizce veya Almanca seçimi. |
 
-**Sürüm 0.1.0 (2).** [Derlenen kaynak](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c) Firebase Authentication ve Firestore kullanır. Apple’a 7 Aralık 2026’da gönderildi; son doğrulanan durum `Waiting for Review`. Onay veya mağaza yayını doğrulanmadı.
+**Sürüm 0.1.0 (5).** Fotoğrafsız Firebase Spark iPhone paketi 10 Aralık 2026, 18.58 TSİ’de Apple incelemesine gönderildi. Apple son kontrolde `Waiting for Review` gösterdi. Eski 2 numaralı başvuru geri çekildi. Apple onaylarsa 5 otomatik yayımlanacak; onay ve kamuya açık yayın henüz doğrulanmadı. Cloudflare bildirim altyapısı kuruldu ancak etkin değil; fiziksel iPhone teslimi doğrulanmadı.
 
-[Mağaza ekran görüntülerinin üç dilde üretildiği doğrulama kaydı](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) · [Mağaza metinleri](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/APP_STORE_METADATA.md) · [iPhone yayın dalı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) · [Yayın durumu ve kanıtlar](docs/SPARK_IOS_STATUS.md)
+[Mağaza ekran görüntülerinin üç dilde üretildiği doğrulama kaydı](https://github.com/sanlibrk/BizBize/actions/runs/47771051566) · [Mağaza metinleri](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/APP_STORE_METADATA.md) · [iPhone 5 numaralı yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/chat-push-release-candidate) · [Yayın durumu ve kanıtlar](docs/SPARK_IOS_STATUS.md)
 
 ## Geliştirme kaynakları ve sürüm ayrımı
 
@@ -38,9 +38,9 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 | --- | --- | --- |
 | **0.2.0 · Expo / React Native** | [`main`](https://github.com/sanlibrk/BizBize/tree/main), Fastify + PostgreSQL | Aktif geliştirme; canlı dağıtım doğrulanmadı. |
 | **0.2.0+1 · Flutter Android** | [`main/android-flutter`](android-flutter/), aynı Fastify + PostgreSQL API’si | Deneme APK’sı mevcut; Google Play yayını doğrulanmadı. |
-| **0.1.0 (2) · BizBize Hasbihal (iPhone)** | [Fotoğrafsız Firebase Spark yayın dalı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes), [derlenen kaynak `104543f`](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c) | 7 Aralık 2026’da App Review’a gönderildi; onay veya mağaza yayını doğrulanmadı. |
+| **0.1.0 (5) · BizBize Hasbihal (iPhone)** | [Native imza ve derleme kaynağı](https://github.com/sanlibrk/BizBize/commit/ab8be442ba1f9afdd260cde9de79596a1d0f520d), Firebase Spark | 10 Aralık 2026’da Apple incelemesine gönderildi; onaylanırsa otomatik yayımlanacak. |
 
-Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a gönderilen 0.1.0 (2) paketi fotoğrafsızdır ve PostgreSQL’e bağlanmaz.
+Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a gönderilen 0.1.0 (5) paketi fotoğrafsızdır ve PostgreSQL’e bağlanmaz.
 
 ## Ders sunumu ve iOS yayın dosyası
 
@@ -48,15 +48,15 @@ Aşağıdaki fotoğraflı ürün kapsamı `main` dalını anlatır. Apple’a g�
 
 | Belge | İçerik |
 | --- | --- |
-| [Akademik teknik rapor](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](docs/academic/BizBize_Akademik_Rapor.pdf) | Problem tanımı, sürüm evrimi, sistem mimarisi, gereksinim–kanıt eşleştirmesi, test sınırları ve yayın kronolojisi |
-| [Sınıf sunumu (PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) | Mimariyi, doğrulama yöntemini ve gerçek App Store başvurusunu sunmak için |
+| [Güncel akademik teknik rapor](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) · [PDF](docs/academic/BizBize_Akademik_Rapor.pdf) · [Word](docs/academic/BizBize_Akademik_Rapor.docx) | Problem tanımı, sürüm evrimi, sistem mimarisi, gereksinim–kanıt eşleştirmesi, test sınırları ve yayın kronolojisi |
+| [Güncel sınıf sunumu (34 slayt, PDF)](docs/academic/BizBize_Sinif_Sunumu.pdf) · [Konuşmacı notları](docs/academic/BIZBIZE_KONUSMACI_NOTLARI.md) · [Slayt metin kaynağı](docs/academic/BIZBIZE_SUNUM_KAYNAGI.json) | Ürün ve mimari, iOS sürümleri, imza hatası, bildirim tasarımı, kanıt sınırları ve 10 Aralık App Review başvurusu |
 | [Apple yayın günlüğü](docs/SPARK_IOS_STATUS.md) · [Ayrıntılı yayın kaydı](https://github.com/sanlibrk/BizBize/blob/ios/firebase-spark-notes/docs/RELEASE_PROGRESS_2026-12-07.md) | İmzalı paket, üç yerelleştirme, inceleme gönderimi ve yayın durumunun kanıtları |
 
-**Sürüm kesiti:** `104543f` → imzalı iOS `0.1.0 (2)` → App Store Connect `Waiting for Review` (7 Aralık 2026). İncelemeye gönderim, Apple onayı veya mağazada yayına çıkma değildir. Bu başvuru ana dalın PostgreSQL paketi ya da Android paketi için değildir.
+**Güncel sürüm kesiti:** iOS `0.1.0 (5)`, 10 Aralık 2026, App Store Connect `Waiting for Review`. Bu başvuru PostgreSQL ana dalını veya Flutter Android paketini kapsamaz. Android deneme APK’sı ve iOS App Store başvurusu ayrı iş akışlarıdır.
 
 ## Geliştirme ve mühendislik vaka çalışması
 
-Bu bölüm Apple’a gönderilmiş üründen ayrı olan geliştirme kaynaklarını anlatır. PostgreSQL ana dalındaki albüm ve fotoğraf işlevleri, 0.1.0 (2) iPhone paketinde bulunmaz.
+Bu bölüm Apple’a gönderilmiş üründen ayrı olan geliştirme kaynaklarını anlatır. PostgreSQL ana dalındaki albüm ve fotoğraf işlevleri, 0.1.0 (5) iPhone paketinde bulunmaz.
 
 Çalışmanın mühendislik odağı, aynı ürünün iki farklı backend yaklaşımıyla uygulanmasıdır: yönetilen kimlik/veri servisleriyle kurulan **Firebase sürümü** ve kimlikten veri silmeye kadar iş kurallarını uygulamanın üstlendiği **Fastify + PostgreSQL sürümü**. İki yaklaşımın kaynak kodu, güven sınırları, tutarlılık mekanizmaları ve işletim sorumlulukları birlikte incelenebilir.
 
@@ -111,7 +111,7 @@ flowchart TB
     Product["Biz Bize · Expo / React Native istemcisi"]
     Product --> Current["Aktif uygulama · HTTP API"]
     Product -. "Tarihsel uygulama" .-> Firebase["Firebase SDK + callable Functions"]
-    Product -. "iOS 0.1.0 (2)" .-> Spark["Firebase Spark: Authentication + Firestore"]
+    Product -. "iOS 0.1.0 (5)" .-> Spark["Firebase Spark: Authentication + Firestore"]
     Spark --> Data["Davet işlemleri, çift içi erişim, tarihli anılar"]
     Current --> Fastify["Fastify · kimlik ve iş kuralları"]
     Fastify --> Postgres[("PostgreSQL · ilişkiler, içerik ve posta kuyruğu")]
