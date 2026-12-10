@@ -212,10 +212,23 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
         if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
-        await setDoc(doc(room.ref,'messages',String(args.id)), { id:args.id, author_id:uid, couple_id:room.pid,
+        const notification = args.kind === 'text' && Constants.expoConfig?.extra?.bizBizeChatPush === true;
+        const messageRef = doc(room.ref, 'messages', String(args.id));
+        const message = { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
-          ...(args.kind === 'text' && Constants.expoConfig?.extra?.bizBizeChatPush === true ? { push_queued_at: serverTimestamp() } : {}),
-        }); return {};
+          ...(notification ? { push_queued_at: serverTimestamp() } : {}),
+        };
+        const recipient = room.pair.members.find(other => other !== uid);
+        if (notification && recipient && process.env.EXPO_PUBLIC_FIREBASE_PILOT_QUEUE === '1'
+            && /^biz-bize-push-pilot-[a-z0-9]{4,10}$/.test(process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? '')) {
+          const batch = writeBatch(db());
+          batch.set(messageRef, message);
+          batch.set(doc(db(), 'pushPilotQueue', String(args.id)), {
+            pair_id:room.pid, sender:uid, recipient, queued_at:serverTimestamp(),
+          });
+          await batch.commit();
+        } else await setDoc(messageRef, message);
+        return {};
       }
       case 'completeTask': {
         const room = await activePair();

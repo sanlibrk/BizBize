@@ -1,0 +1,51 @@
+    // Suite-specific read-only identity selected by console admins. No client may modify this record.
+    function pilotRelay() {
+      let cfg = /databases/$(database)/documents/pushPilotControl/relay;
+      return request.auth != null && exists(cfg) && get(cfg).data.enabled == true
+        && request.auth.uid == get(cfg).data.uid;
+    }
+    function pilotMessage(pid, mid) {
+      return /databases/$(database)/documents/sparkPairs/$(pid)/messages/$(mid);
+    }
+    function eligiblePilotEvent(d, mid) {
+      let p = get(pairPath(d.pair_id)).data;
+      let m = get(pilotMessage(d.pair_id, mid)).data;
+      return d.queued_at > request.time - duration.value(90, 's')
+        && p.status == 'active' && p.members.size() == 2
+        && d.sender != d.recipient && d.sender in p.members && d.recipient in p.members
+        && get(userPath(d.sender)).data.pair_id == d.pair_id
+        && get(userPath(d.recipient)).data.pair_id == d.pair_id
+        && m.author_id == d.sender && m.kind == 'text' && m.push_queued_at == d.queued_at
+        && !exists(blockPath(d.sender, d.recipient)) && !exists(blockPath(d.recipient, d.sender));
+    }
+    match /pushPilotQueue/{mid} {
+      allow list: if pilotRelay() && request.query.limit <= 2;
+      allow get: if pilotRelay() && eligiblePilotEvent(resource.data, mid);
+      allow create: if verified() && mid.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+        && request.resource.data.keys().hasOnly(['pair_id','sender','recipient','queued_at'])
+        && validPairId(request.resource.data.pair_id) && paired(request.resource.data.pair_id)
+        && request.resource.data.sender == me() && request.resource.data.recipient != me()
+        && request.resource.data.recipient in get(pairPath(request.resource.data.pair_id)).data.members
+        && request.resource.data.queued_at == request.time
+        && !exists(pilotMessage(request.resource.data.pair_id, mid))
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.author_id == me()
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.kind == 'text'
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.push_queued_at == request.time;
+      allow delete: if pilotRelay()
+        && resource.data.queued_at < request.time - duration.value(2, 'm');
+    }
+    match /pushPilotDispatch/{mid} {
+      allow create: if pilotRelay() && request.resource.data.keys().hasOnly(['claimed_at'])
+        && request.resource.data.claimed_at == request.time
+        && eligiblePilotEvent(get(/databases/$(database)/documents/pushPilotQueue/$(mid)).data, mid);
+    }
+    match /sparkPushDevices/{uid} {
+      // GET, never LIST. Only a current, opted-in device in a live pair is visible.
+      allow get: if pilotRelay() && resource.data.owner == uid && resource.data.platform == 'ios'
+        && resource.data.optIn == true && resource.data.sessionActive == true
+        && resource.data.expiresAt > request.time
+        && get(userPath(uid)).data.pair_id == resource.data.pair_id
+        && get(pairPath(resource.data.pair_id)).data.status == 'active'
+        && uid in get(pairPath(resource.data.pair_id)).data.members;
+    }
+

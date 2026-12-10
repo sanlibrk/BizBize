@@ -121,3 +121,60 @@ test('Spark verified pair: four accounts, private notes and location controls', 
     await assertSucceeds(deleteDoc(doc(dbA, 'sparkUsers', 'alice')));
   } finally { await env.cleanup(); }
 });
+
+test('IAM-free relay can read only its pilot queue and live opted-in device', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 90000,
+}, async () => {
+  const marker = '    match /{document=**} { allow read, write: if false; }';
+  const base = await readFile('firebase/firestore.spark.rules','utf8');
+  const overlay = await readFile('firebase/push-pilot.rules.fragment','utf8');
+  const env = await initializeTestEnvironment({projectId:'demo-biz-spark',
+    firestore:{rules:base.replace(marker,overlay+marker)}});
+  await env.clearFirestore();
+  const pid='ABCDEF012345', id='12345678-1234-4321-8234-123456789012';
+  const sender='fixtureAlice', recipient='fixtureBob', relay='fixtureRelay';
+  const user=env.authenticatedContext(sender,{email_verified:true}).firestore(),
+    worker=env.authenticatedContext(relay,{email_verified:false}).firestore();
+  const stamp=Timestamp.fromMillis(Date.now()-3000);
+  try {
+    await env.withSecurityRulesDisabled(async c=>{
+      const db=c.firestore(), batch=writeBatch(db);
+      batch.set(doc(db,'pushPilotControl','relay'),{uid:relay,enabled:true});
+      batch.set(doc(db,'sparkPairs',pid),{members:[sender,recipient],status:'active'});
+      batch.set(doc(db,'sparkUsers',sender),{pair_id:pid});
+      batch.set(doc(db,'sparkUsers',recipient),{pair_id:pid});
+      batch.set(doc(db,'sparkPushDevices',recipient),{owner:recipient,pair_id:pid,platform:'ios',optIn:true,
+        sessionActive:true,token:'ExpoPushToken[fixture_123456789]',language:'en',optedInAt:stamp,
+        expiresAt:Timestamp.fromMillis(Date.now()+60000)});
+      await batch.commit();
+    });
+    const e={pair_id:pid,sender,recipient,queued_at:serverTimestamp()};
+    await assertFails(setDoc(doc(user,'pushPilotQueue',id),e));
+    async function submit(extra:{recipient?:string;body?:string}={}) {
+      const b=writeBatch(user);
+      b.set(doc(user,'sparkPairs',pid,'messages',id),{id,couple_id:pid,author_id:sender,kind:'text',
+        body:'Synthetic only',completed_at:null,memory_id:null,created_at:new Date().toISOString(),push_queued_at:serverTimestamp()});
+      b.set(doc(user,'pushPilotQueue',id),{...e,...extra});
+      return b.commit();
+    }
+    await assertFails(submit({recipient:sender}));
+    await assertFails(submit({body:'private'}));
+    await assertSucceeds(submit());
+    await assertFails(submit());
+    await assertFails(getDocs(query(collection(user,'pushPilotQueue'),limit(2))));
+    await assertFails(getDocs(query(collection(worker,'pushPilotQueue'),limit(3))));
+    await assertSucceeds(getDocs(query(collection(worker,'pushPilotQueue'),limit(2))));
+    await assertSucceeds(getDoc(doc(worker,'pushPilotQueue',id)));
+    await assertFails(getDoc(doc(worker,'sparkPairs',pid,'messages',id)));
+    await assertFails(getDoc(doc(worker,'sparkUsers',recipient)));
+    await assertFails(getDocs(collection(worker,'sparkPushDevices')));
+    await assertSucceeds(getDoc(doc(worker,'sparkPushDevices',recipient)));
+    await assertFails(setDoc(doc(worker,'pushPilotControl','relay'),{uid:relay,enabled:true}));
+    await assertFails(setDoc(doc(user,'pushPilotDispatch',id),{claimed_at:serverTimestamp()}));
+    await assertSucceeds(setDoc(doc(worker,'pushPilotDispatch',id),{claimed_at:serverTimestamp()}));
+    await assertFails(setDoc(doc(worker,'pushPilotDispatch',id),{claimed_at:serverTimestamp()}));
+    await assertSucceeds(updateDoc(doc(user,'sparkPairs',pid),{status:'closed'}));
+    await assertFails(getDoc(doc(worker,'pushPilotQueue',id)));
+    await assertFails(getDoc(doc(worker,'sparkPushDevices',recipient)));
+  } finally { await env.cleanup(); }
+});
