@@ -8,6 +8,17 @@ const base = readFileSync(new URL('../firebase/firestore.spark.rules', import.me
 const fragment = readFileSync(new URL('../firebase/push-pilot.rules.fragment', import.meta.url), 'utf8');
 if (base.split(marker).length !== 2) throw new Error('Unexpected base rules');
 let scoped = fragment.replaceAll('pushPilot','pushRelease');
+const releaseQueue = '    match /pushReleaseQueue/{mid} {';
+const enqueue = 'allow create: if verified() && mid.matches';
+if (scoped.split(releaseQueue).length !== 2 || scoped.split(enqueue).length !== 2) {
+  throw new Error('Release queues require a dedicated activation gate.');
+}
+scoped = scoped.replace(releaseQueue, () => `
+    function releaseEnqueueEnabled() {
+      let cfg = /databases/$(database)/documents/pushReleaseControl/relay;
+      return exists(cfg) && get(cfg).data.enabled == true;
+    }
+` + releaseQueue).replace(enqueue, 'allow create: if verified() && releaseEnqueueEnabled() && mid.matches');
 const devices = '    match /sparkPushDevices/{uid} {';
 const condition = 'allow get: if pilotRelay() && resource.data.owner == uid';
 if (scoped.split(devices).length !== 2 || scoped.split(condition).length !== 2) {
