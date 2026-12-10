@@ -1,0 +1,52 @@
+name: BizBize iOS push simulator preflight
+on:
+  push:
+    branches: [ios/chat-push-simulator-check]
+permissions:
+  contents: read
+jobs:
+  simulator:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
+      EXPO_PUBLIC_FIREBASE_USE_EMULATORS: '1'
+      BIZBIZE_IOS_CHAT_PUSH: 'true'
+      BIZBIZE_APNS_ENV: development
+      BIZBIZE_IOS_BUNDLE_IDENTIFIER: com.sanlibrk.bizbize.pushpilot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - name: Check native notification capability
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import plistlib
+          values = [plistlib.loads(p.read_bytes()) for p in Path('ios').glob('*/*.entitlements')]
+          assert any(v.get('aps-environment') == 'development' for v in values), values
+          PY
+      - run: pod install --project-directory=ios
+      - name: Compile and launch the pilot in the iPhone simulator
+        run: |
+          set -eo pipefail
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(basename "$workspace" .xcworkspace)"
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; ds=[x for a in json.load(sys.stdin)["devices"].values() for x in a if x["name"]=="iPhone 17"]; print(ds[-1]["udid"] if ds else "")')"
+          test -n "$device"
+          xcrun simctl boot "$device" || true
+          xcodebuild build -quiet -workspace "$workspace" -scheme "$scheme" -configuration Release -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/push-sim" CODE_SIGNING_ALLOWED=NO
+          xcrun simctl bootstatus "$device" -b
+          app="$(find "$RUNNER_TEMP/push-sim/Build/Products/Release-iphonesimulator" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Info.plist" | grep -Fx 'com.sanlibrk.bizbize.pushpilot'
+          xcrun simctl install "$device" "$app"
+          xcrun simctl launch "$device" com.sanlibrk.bizbize.pushpilot
+          echo 'Build and launch only: no APNs delivery was tested.'
