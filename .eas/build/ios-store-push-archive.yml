@@ -1,0 +1,35 @@
+build:
+  name: Archive push-enabled BizBize 0.1.1 (6), no submission
+  steps:
+    - eas/checkout
+    - eas/install_node_modules
+    - run:
+        name: Verify production Firebase and Expo push build flags
+        command: |
+          set -euo pipefail
+          node scripts/ios-preflight.mjs --build
+          test "${EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE:-}" = 1
+          test "${BIZBIZE_IOS_CHAT_PUSH:-}" = true
+          test "${BIZBIZE_APNS_ENV:-}" = production
+    - eas/prebuild
+    - run:
+        name: Build and verify the unsigned physical iPhone archive
+        command: |
+          set -euo pipefail
+          entitlements="$(find ios -maxdepth 3 -name '*.entitlements' -not -path '*/Pods/*' -print -quit)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$entitlements")" = production
+          pod install --project-directory=ios
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(xcodebuild -list -json -workspace "$workspace" | ruby -rjson -e 'puts JSON.parse(STDIN.read).fetch("workspace").fetch("schemes").find { |s| s.gsub(/[^a-z]/i, "").casecmp?("BizBize") }')"
+          test -n "$scheme"
+          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=6 MARKETING_VERSION=0.1.1
+          plist="$(find /tmp/BizBize.xcarchive/Products/Applications -maxdepth 2 -name Info.plist -print -quit)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.sanlibrk.bizbize
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.1
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 6
+          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.1-6-unsigned.zip
+    - eas/upload_artifact:
+        inputs:
+          type: application-archive
+          path: /tmp/BizBize-0.1.1-6-unsigned.zip
