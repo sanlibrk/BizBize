@@ -1,3 +1,8 @@
+import { call } from '../lib/api';
+import { randomUUID } from 'expo-crypto';
+import { VOICE_PLACEHOLDER, voiceNotesEnabled } from '../lib/voiceNote';
+import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../components/VoiceNote';
+import { TaskPeople } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -6,11 +11,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, Reply, X } from 'lucide-react-native';
 import { useApp } from '../store';
+import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
 import SharedMap from '../components/SharedMap';
 import { Body, Button, C, Empty, Heading, IconButton, serif } from '../components/ui';
 import { dateLabel, locationState, relativeTime } from '../domain';
-import type { Coordinate, LiveLocation, Message } from '../types';
+import type { Coordinate, LiveLocation, Member, Message } from '../types';
 import type { DailyMemoryActions } from '../lib/dailyMemoryTypes';
 import DailyMemories from '../features/daily-memories/DailyMemories';
 import { watchSparkOpenTasks } from '../lib/sparkNotes';
@@ -25,6 +31,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
   const app = useApp();
   const router = useRouter();
   const { top: safeTop } = useSafeAreaInsets();
+  const chatStatus = useChatStatus(tab === 'chat');
   const avoidsKeyboard = Platform.OS === 'ios' && tab === 'chat';
   const [keyboardVisible, setKeyboardVisible] = useState(() => Platform.OS === 'ios' && Keyboard.isVisible());
   useEffect(() => {
@@ -54,7 +61,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     behavior={avoidsKeyboard ? 'padding' : undefined} keyboardVerticalOffset={avoidsKeyboard ? safeTop : 0}>
     <View style={s.header}>
       <View style={s.headerMark}><Heart size={20} color={C.pink} strokeWidth={2} /></View>
-      <View style={s.headerTitle}><Heading size={23}>{tab === 'map' ? t("Konum") : tab === 'chat' ? t("Sohbet") : t("Anılar")}</Heading><Text style={s.headerSubtitle}>{t("İkinize özel alan")}</Text></View>
+      <View style={s.headerTitle}><Heading size={23}>{tab === 'map' ? t("Konum") : tab === 'chat' ? t("Sohbet") : t("Anılar")}</Heading><Text style={s.headerSubtitle}>{chatStatus ?? t("İkinize özel alan")}</Text></View>
       <IconButton icon={SettingsIcon} label={t("Ayarlar ve konum paylaşımı")} onPress={() => setSheet('settings')} />
     </View>
     {(app.preview || backendMode === 'emulator' || /bağlantısı yok|^Bağlantı yok|kota/i.test(app.sync)) && <View style={s.modeBar}><View style={[s.tinyDot, { backgroundColor: C.pink }]} /><Text style={s.modeText}>{app.preview ? t("ÖNİZLEME · Örnek kişiler ve konumlar, canlı değil") : backendMode === 'emulator' ? t("FIREBASE EMÜLATÖRÜ · Yerel test · bulut değil") : t(app.sync)}</Text></View>}
@@ -82,6 +89,7 @@ function LocationCard({ me = false, location, preview, onPress }: { me?: boolean
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}><Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text><View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{me ? t("Sen") : t("Partnerin")} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
 }
 function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
+  const typing = useTypingEmitter();
   // Capture motion, not touch-down: taps on the field, send and task controls keep working.
   const dismissDrag = useMemo(() => PanResponder.create({
     onMoveShouldSetPanResponderCapture: (_event, gesture) => isComposerDismissDrag(gesture),
@@ -90,6 +98,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const { t } = useTranslation();
   const router = useRouter();
   const app = useApp(); const [body, setBody] = useState(''); const [task, setTask] = useState<TaskScope | null>(null); const [busy, setBusy] = useState(false); const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const receipts = useChatReceipts(app.data.messages);
   const atBottom = useRef(true);
   const composerInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [reply, setReply] = useState<{ pairId: string; messageId: string }>();
@@ -103,6 +112,18 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const taskOffsets = useRef(new Map<string, number>());
   const conversation = app.coupleId;
   const paired = app.data.members.length === 2;
+  const voiceRecording = useRef(false);
+  const recordingChanged = useCallback((value: boolean) => { voiceRecording.current = value; }, []);
+  const voice = useVoicePlayback(`${app.userId}:${conversation ?? ''}:${paired}`);
+  const canVoice = voiceNotesEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
+  const sendVoice = async (bytes: Uint8Array, duration: number) => {
+    if (!canVoice || !conversation) throw new Error('Pair unavailable');
+    const replyId = replySource?.id;
+    await call('sendMessage', { id: randomUUID(), kind: 'text', body: VOICE_PLACEHOLDER,
+      voiceBytes: bytes, voiceSeconds: duration, expectedPairId: conversation,
+      ...(replyId ? { reply_to: replyId } : {}) });
+    if (mounted.current && replyId) setReply(previous => previous?.messageId === replyId ? undefined : previous);
+  };
   const messagesById = useMemo(() => new Map(app.data.messages.filter(message => message.couple_id === conversation)
     .map(message => [message.id, message])), [app.data.messages, conversation]);
   const replySource = reply?.pairId === conversation ? messagesById.get(reply?.messageId ?? '') : undefined;
@@ -175,17 +196,25 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       } },
     ]);
   }, [convertTaskToMemory, setError, t]);
-  const measureTask = useCallback((id: string, y: number) => { taskOffsets.current.set(id, y); }, []);
+  const recordVisibility = receipts.onLayout;
+  const measureTask = useCallback((id: string, y: number, height: number) => {
+    taskOffsets.current.set(id, y); recordVisibility(id, y, height);
+  }, [recordVisibility]);
   const report = useCallback((id: string) => router.push({ pathname: '/report', params: { kind: 'message', id } }), [router]);
   const reportsAvailable = !app.preview && Boolean(app.coupleId);
   const rows = useMemo(() => app.data.messages.map(message => <ChatRow key={message.id}
-    {...message} viewer={app.userId} canReport={reportsAvailable}
+    {...message} taskMembers={message.kind === 'task' ? app.data.members : undefined} viewer={app.userId} canReport={reportsAvailable}
     canReply={replyAvailable && validChatReplyId(message.id)} onReply={chooseReply}
+    readByPartner={message.author_id === app.userId && message.id === receipts.outgoingId}
     quotedBody={message.reply_to ? messagesById.get(message.reply_to)?.body : undefined}
+    voiceControl={canVoice && message.voice_bytes && message.voice_seconds ? <VoicePlayButton
+      message={message} playing={voice.playing === message.id}
+      onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     completing={Boolean(completing[message.id])} onAction={onTaskAction} onConvert={convertTaskToMemory ? onConvertTask : undefined} onMeasure={measureTask} onReport={report} />),
-  [app.data.messages, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report]);
+  [app.data.messages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId]);
   const send = async () => {
     if (pending.current || !body.trim()) return;
+    typing.stop();
     pending.current = true;
     setBusy(true);
     const sentVersion = draftVersion.current;
@@ -231,11 +260,16 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
             style={s.pinCount} onPress={() => setDetailId(undefined)}><X size={17} color={C.pink} /></Pressable>
         </View>
         <ScrollView style={s.pinDetailBody} keyboardShouldPersistTaps="handled"><Body>{detail.body}</Body></ScrollView>
+        <TaskPeople task={detail} members={app.data.members} viewer={app.userId} />
         <TaskActionButtons message={detail} uid={app.userId} busy={!!completing[detail.id]} onAction={onTaskAction} />
       </View>}
     </View>}
-    <ScrollView ref={scroll} onContentSizeChange={() => { if (atBottom.current) scroll.current?.scrollToEnd({ animated: false }); }}
-      onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 90; }}
+    <ScrollView ref={scroll} onLayout={event => receipts.resize(event.nativeEvent.layout.height)}
+      onContentSizeChange={(_width, height) => {
+        receipts.contentChanged(height);
+        if (atBottom.current) scroll.current?.scrollToEnd({ animated: false });
+      }}
+      onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 90; receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
       scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8, flexGrow: 1 }}>
     {app.data.messages.length === 0 && <Empty title={t("İlk merhabayı sen söyle")} text={t("Bir mesaj gönder veya birlikte yapacağınız küçük bir görev paylaş.")} icon={MessageCircle} />}
     {rows}
@@ -263,16 +297,19 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
           <Text style={s.taskScopeHint}>{t(task === 'partner' ? "Yalnız partnerin tamamlayabilir." : "İkinizin de onayı gerekir.")}</Text>
         </View>
       )}
+      {canVoice && !task && <View style={{ alignItems: 'flex-end', marginBottom: 7 }}>
+        <VoiceComposer key={`${app.userId}:${conversation}`} send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />
+      </View>}
       <View style={s.composerRow}>
         <Pressable testID="chat-task-toggle" accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")}
           accessibilityState={{ selected: task !== null }}
-          onPress={() => { draftVersion.current++; setReply(undefined); setTask(value => value ? null : 'partner'); }}
+          onPress={() => { draftVersion.current++; setReply(undefined); typing.stop(); setTask(value => value ? null : 'partner'); }}
           style={[s.taskToggle, task && { backgroundColor: C.pink }]}>
           <ListTodo size={21} color={task ? C.white : C.pink} strokeWidth={1.6} />
         </Pressable>
         <TextInput ref={composerInput} testID="chat-compose-input" accessibilityLabel={task ? t("Görev metni") : t("Mesaj")}
           style={s.messageInput} placeholder={task ? t("Görevi yaz…") : t("İçinden geçen bir şey…")} placeholderTextColor={C.muted}
-          value={body} maxLength={2000} onChangeText={value => { draftVersion.current++; setBody(value); }} multiline />
+          value={body} maxLength={2000} onBlur={typing.stop} onChangeText={value => { draftVersion.current++; setBody(value); typing.note(!task && Boolean(value.trim())); }} multiline />
         <Pressable testID="chat-send" accessibilityRole="button" accessibilityLabel={t("Gönder")}
           accessibilityState={{ disabled: busy || !body.trim(), busy }} disabled={busy || !body.trim()}
           onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}>
@@ -282,10 +319,11 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   </View></View>;
 }
 type ChatRowProps = Message & {
-  viewer: string; canReport: boolean; canReply: boolean; completing: boolean; quotedBody?: string;
+  viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; completing: boolean; quotedBody?: string; voiceControl?: React.ReactNode;
   onAction: (message: Message, action: TaskAction) => void;
   onConvert?: (message: Message) => void;
-  onMeasure: (id: string, y: number) => void;
+  onMeasure: (id: string, y: number, height: number) => void;
+  readByPartner: boolean;
   onReport: (id: string) => void;
   onReply: (id: string) => void;
 };
@@ -309,7 +347,7 @@ function TaskActionButtons({ message, uid, busy, onAction }: {
 
 // Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
 const ChatRow = memo(function ChatRow({
-  viewer, canReport, canReply, completing, quotedBody, onAction, onConvert, onMeasure, onReport, onReply, ...message
+  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, onAction, onConvert, onMeasure, onReport, onReply, ...message
 }: ChatRowProps) {
   const { t, language, locale } = useTranslation();
   const isTask = message.kind === 'task';
@@ -353,9 +391,12 @@ const ChatRow = memo(function ChatRow({
       <Text style={s.replyText} numberOfLines={2}>{quotedBody
         ? chatQuoteExcerpt(quotedBody) : t("Orijinal mesaj burada görüntülenemiyor.")}</Text>
     </View>}
-    <Body>{message.body}</Body>
+    <Body>{message.voice_bytes ? t("Sesli mesaj") : message.body}</Body>
   </>;
-  return <View onLayout={isTask ? event => onMeasure(message.id, event.nativeEvent.layout.y) : undefined}
+  return <View onLayout={event => {
+    const { y, height } = event.nativeEvent.layout;
+    onMeasure(message.id, y, height);
+  }}
     style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 5 }}>
     <View {...(canReply ? replyDrag.panHandlers : {})} collapsable={false}>
       {canReply && <Animated.View pointerEvents="none" accessible={false} style={[s.swipeReplyIcon, { opacity: replyOpacity }]}>
@@ -374,7 +415,9 @@ const ChatRow = memo(function ChatRow({
             else if (event.nativeEvent.actionName === MESSAGE_REPLY_ACTION && canReply) onReply(messageId);
           }}>{bubbleText}</Pressable>
         : <View style={s.bubbleText}>{bubbleText}</View>}
+      {voiceControl}
       {isTask && <View style={s.bubbleTaskActions}>
+      {taskMembers && <TaskPeople task={message} members={taskMembers} viewer={viewer} />}
       <TaskActionButtons message={message} uid={viewer} busy={completing} onAction={onAction} />
       {isTask && !!message.completed_at && !message.task_resolution && (
         message.memory_id ? <Text style={s.taskScopeHint}>{t("Anıya dönüştürüldü")}</Text>
@@ -384,7 +427,7 @@ const ChatRow = memo(function ChatRow({
       </View>}
       </Animated.View>
     </View>
-    <Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{stamp}</Text>
+    <Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{stamp}{readByPartner ? ' · ' + t("Okundu") : ''}</Text>
   </View>;
 });
 const s = StyleSheet.create({

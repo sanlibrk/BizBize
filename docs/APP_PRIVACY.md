@@ -16,7 +16,7 @@ Bu eşleştirme kaynak koduna göre hazırlanmıştır. Son yanıtları App Stor
 
 Kaynak davranışına göre bu tablodaki veriler **Data Linked to You** ve **App Functionality** kapsamındadır; reklam takibi amacıyla kullanılmaz. E-posta, UID ve içerikler aynı hesap/eşleşmeyle ilişkilidir. İsteğe bağlı konum izni, konum toplamayı “toplanmıyor” olarak beyan etmek için gerekçe değildir. Kullanıcının destek için isteyerek yazdığı özel metinler ve güvenlik bildirimleri de fiili saklama/işletim biçimiyle değerlendirilir.
 
-Spark profilinin kendi kodunda fotoğraf/video, ses kaydı, ödeme, sağlık verisi, kişi rehberi veya Analytics/Crashlytics entegrasyonu yoktur. Depoda eski fotoğraflı kodun bulunması bu özelliklerin Spark sürümünde sunulduğu anlamına gelmez. Son SDK paketi ve sağlayıcıların fiili davranışı farklı veri topluyorsa form buna göre güncellenir.
+Spark profilinin kendi kodunda fotoğraf/video, ödeme, sağlık verisi, kişi rehberi veya Analytics/Crashlytics entegrasyonu yoktur. Depoda eski fotoğraflı kodun bulunması bu özelliklerin Spark sürümünde sunulduğu anlamına gelmez. Son SDK paketi ve sağlayıcıların fiili davranışı farklı veri topluyorsa form buna göre güncellenir.
 
 Bu belge App Store Connect formunun kaydedildiğini veya Apple tarafından kabul edildiğini doğrulamaz. Form kaydının tarihi, ilgili uygulama kaydı ve seçilen derleme yayın günlüğünde ayrıca kayıt altına alınır; özel hesap bilgileri GitHub'a konmaz.
 
@@ -29,3 +29,7 @@ Bu belge App Store Connect formunun kaydedildiğini veya Apple tarafından kabul
 - Apple'ın şifreleme anketi ile `ITSAppUsesNonExemptEncryption=false` değerinin nihai uygulamadaki standart TLS/şifreleme kullanımıyla uyumunu doğrulayın. Özel şifreleme eklenirse yeniden değerlendirin.
 
 Kaynaklar: [Apple App Privacy](https://developer.apple.com/app-store/app-privacy-details/), [Expo privacy manifest](https://docs.expo.dev/guides/apple-privacy/).
+
+## Sesli mesaj özelliği etkin olan 0.1.2 (10) için
+
+App Store Connect → App Privacy → **User Content → Audio Data**: gönderilen sesli mesajlar için **App Functionality**, **Data Linked to You** ve **Not Used for Tracking** (nihai paket ve sağlayıcı kullanımını doğrulayarak). Ses, gönderici kimliği ve eşleşmeye bağlı sohbet kaydında saklanır; medya reklam/analitik/izleme için kullanılmaz. İzin yalnız kayıt düğmesine ilk kez dokunulduğunda istenir. İsteğe bağlı olması, Firebase'e gönderilen sesin beyan edilmesini ortadan kaldırmaz. Bildirim yalnız yerelleştirilebilir genel “Sesli mesaj” etiketi taşır; ses içeriğini taşımaz. Kullanıcı göndermezse ses yüklenmez.

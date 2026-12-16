@@ -10,6 +10,7 @@ import { ChatPushLifecycle } from '../components/ChatPushLifecycle';
 import { applyEmailAction } from '../lib/auth';
 import { firebase } from '../lib/firebase';
 import { LanguageProvider } from '../i18n/provider';
+import { PresenceLifecycle, TypingSettingProvider } from '../components/PairStatus';
 
 function Routes() {
   const app = useApp();
@@ -40,6 +41,6 @@ function Routes() {
     <Stack.Screen name="password" options={{ presentation: 'modal' }} />
   </Stack><ChatPushLifecycle /></SafeAreaView></View>;
 }
-export default function Layout() { return <SafeAreaProvider><LanguageProvider><Provider><Routes /></Provider></LanguageProvider></SafeAreaProvider>; }
+export default function Layout() { return <SafeAreaProvider><LanguageProvider><Provider><TypingSettingProvider><PresenceLifecycle /><Routes /></TypingSettingProvider></Provider></LanguageProvider></SafeAreaProvider>; }
 const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#F2EAF0' }, frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });
 

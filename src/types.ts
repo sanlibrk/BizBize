@@ -9,6 +9,8 @@ export type Message = {
   id: string; couple_id: string; author_id: string; kind: 'text' | 'task';
   body: string; completed_at: string | null; memory_id: string | null; created_at: string;
   reply_to?: string;
+  voice_bytes?: import("firebase/firestore").Bytes;
+  voice_seconds?: number;
   task_scope?: TaskScope; task_resolution?: TaskResolution; task_approvals?: string[];
 };
 export type LiveLocation = Coordinate & {

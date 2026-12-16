@@ -1,0 +1,170 @@
+import { useEffect, useRef, useState } from 'react';
+import { Alert, AppState, Keyboard, Pressable, Text, View } from 'react-native';
+import { AudioQuality, createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
+import { File, Paths } from 'expo-file-system';
+import { randomUUID } from 'expo-crypto';
+import { Mic, Play, Square } from 'lucide-react-native';
+import { useTranslation } from '../i18n/provider';
+import { MAX_VOICE_SECONDS, validVoiceRecording } from '../lib/voiceNote';
+import type { Message } from '../types';
+import { C } from './ui';
+
+const preset = { ...RecordingPresets.HIGH_QUALITY, sampleRate: 22050, bitRate: 32000, numberOfChannels: 1,
+  ios: { ...RecordingPresets.HIGH_QUALITY.ios, audioQuality: AudioQuality.MEDIUM } };
+const clean = (file?: File) => { try { if (file?.exists) file.delete(); } catch { /* cache is OS-managed */ } };
+const removeUri = (uri: string | null) => { if (uri?.startsWith('file://')) clean(new File(uri)); };
+const mode = (recording: boolean) => setAudioModeAsync({
+  allowsRecording: recording, playsInSilentMode: false, allowsBackgroundRecording: false,
+  shouldPlayInBackground: false, interruptionMode: 'doNotMix',
+});
+
+export function VoiceComposer({ send, stopPlayback, recordingChanged }: {
+  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const recorder = useAudioRecorder(preset);
+  const [draft, setDraft] = useState<{ bytes: Uint8Array; seconds: number }>();
+  const [phase, setPhase] = useState<'idle' | 'preparing' | 'recording' | 'working'>('idle');
+  const current = useRef(phase);
+  const active = useRef(true);
+  const started = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const state = (value: typeof phase) => { current.current = value; recordingChanged(value === 'recording' || value === 'preparing'); if (active.current) setPhase(value); };
+  async function finish(keep: boolean) {
+    if (current.current !== 'recording') return;
+    state('working');
+    clearTimeout(timer.current);
+    try {
+      const seconds = Math.min(MAX_VOICE_SECONDS, Math.ceil((recorder.getStatus().durationMillis || (Date.now() - started.current)) / 1000));
+      if (recorder.getStatus().isRecording) await recorder.stop();
+      if (keep && active.current && recorder.uri) {
+        const bytes = await new File(recorder.uri).bytes();
+        if (!validVoiceRecording(bytes, seconds)) throw new Error('voice format');
+        if (active.current) setDraft({ bytes, seconds });
+      }
+    } catch { if (keep && active.current) Alert.alert(t('Ses kaydı alınamadı.')); }
+    finally {
+      removeUri(recorder.uri);
+      await mode(false).catch(() => {});
+      state('idle');
+    }
+  }
+  useEffect(() => {
+    active.current = true;
+    const background = AppState.addEventListener('change', next => {
+      if (next !== 'active') void finish(false);
+    });
+    return () => {
+      active.current = false;
+      background.remove();
+      clearTimeout(timer.current);
+      if (current.current === 'recording') void finish(false);
+    };
+    // Recorder and its lifecycle belong to this keyed composer, not the rendered phase.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recorder]);
+  async function start() {
+    if (current.current !== 'idle') return;
+    state('preparing');
+    let recordingMode = false;
+    try {
+      if (!(await requestRecordingPermissionsAsync()).granted) {
+        if (active.current) Alert.alert(t('Ses kaydı için mikrofon izni gerekiyor.'));
+        return;
+      }
+      if (!active.current || AppState.currentState !== 'active') return;
+      stopPlayback();
+      Keyboard.dismiss();
+      await mode(true); recordingMode = true;
+      if (!active.current) return;
+      await recorder.prepareToRecordAsync();
+      if (!active.current || AppState.currentState !== 'active') {
+        await recorder.stop().catch(() => {});
+        removeUri(recorder.uri);
+        return;
+      }
+      recorder.record({ forDuration: MAX_VOICE_SECONDS });
+      started.current = Date.now();
+      state('recording');
+      timer.current = setTimeout(() => void finish(true), MAX_VOICE_SECONDS * 1000);
+    } catch {
+      removeUri(recorder.uri);
+      if (active.current) Alert.alert(t('Ses kaydı alınamadı.'));
+    } finally {
+      if (current.current !== ('recording' as typeof phase)) {
+        if (recordingMode) await mode(false).catch(() => {});
+        state('idle');
+      }
+    }
+  }
+  async function confirm() {
+    if (!draft || current.current !== 'idle') return;
+    state('working');
+    try { await send(draft.bytes, draft.seconds); if (active.current) setDraft(undefined); }
+    catch { if (active.current) Alert.alert(t('Sesli mesaj gönderilemedi.')); }
+    finally { state('idle'); }
+  }
+  const label = draft ? t('Ses kaydını gönder') : phase === 'recording' ? t('Kaydı durdur') : t('Ses kaydet');
+  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+    {(draft || phase === 'recording') && <Pressable accessibilityRole="button" onPress={() => {
+      if (draft) setDraft(undefined); else void finish(false);
+    }} disabled={phase === 'working'} hitSlop={6}><Text style={{ color: C.pink }}>{t('Vazgeç')}</Text></Pressable>}
+    <Pressable testID="chat-voice-control" accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={{ busy: phase === 'preparing' || phase === 'working' }}
+      disabled={phase === 'preparing' || phase === 'working'} hitSlop={6}
+      onPress={() => { if (draft) void confirm(); else if (phase === 'recording') void finish(true); else void start(); }}>
+      {draft ? <Text style={{ color: C.pink }}>{draft.seconds}s {t('Gönder')}</Text>
+        : phase === 'recording' ? <Square size={22} color={C.pink} /> : <Mic size={23} color={C.pink} />}
+    </Pressable>
+  </View>;
+}
+
+export function useVoicePlayback(scope: string) {
+  const item = useRef<{ player: ReturnType<typeof createAudioPlayer>; file: File } | undefined>(undefined);
+  const generation = useRef(0);
+  const [playing, setPlaying] = useState<string>();
+  const stop = () => {
+    generation.current++;
+    const old = item.current;
+    if (old) { item.current = undefined; old.player.remove(); clean(old.file); }
+    setPlaying(undefined);
+  };
+  useEffect(() => {
+    const bg = AppState.addEventListener('change', state => { if (state !== 'active') stop(); });
+    return () => { bg.remove(); stop(); };
+  }, [scope]);
+  async function play(message: Message) {
+    const toggleOff = playing === message.id;
+    stop();
+    if (toggleOff || !message.voice_bytes || !message.voice_seconds) return;
+    const bytes = message.voice_bytes.toUint8Array();
+    if (!validVoiceRecording(bytes, message.voice_seconds)) throw new Error('Invalid voice note');
+    const ticket = generation.current;
+    await mode(false);
+    if (ticket !== generation.current) return;
+    const file = new File(Paths.cache, `biz-voice-${randomUUID()}.m4a`);
+    try {
+      await file.write(bytes);
+      if (ticket !== generation.current) { clean(file); return; }
+      const player = createAudioPlayer(file.uri);
+      item.current = { player, file };
+      player.addListener('playbackStatusUpdate', status => {
+        if (status.didJustFinish && ticket === generation.current) stop();
+      });
+      player.play();
+      setPlaying(message.id);
+    } catch (error) { clean(file); if (ticket === generation.current) stop(); throw error; }
+  }
+  return { play, playing, stop };
+}
+
+export function VoicePlayButton({ message, playing, onPress }: {
+  message: Message; playing: boolean; onPress: () => void;
+}) {
+  const { t } = useTranslation();
+  return <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('Oynatmayı durdur') : t('Sesli mesajı oynat')}
+    onPress={onPress} testID="chat-voice-play" style={{ flexDirection: 'row', gap: 7, alignItems: 'center', minHeight: 44, paddingHorizontal: 12 }}>
+    {playing ? <Square size={18} color={C.pink} /> : <Play size={18} color={C.pink} />}
+    <Text style={{ color: C.ink }}>{message.voice_seconds}s</Text>
+  </Pressable>;
+}

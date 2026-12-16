@@ -8,9 +8,16 @@ service cloud.firestore {
     function userPath(uid) { return /databases/$(database)/documents/sparkUsers/$(uid); }
     function consentPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/consents/$(uid); }
     function locationPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/locations/$(uid); }
+    function taskPath(pid, id) { return /databases/$(database)/documents/sparkPairs/$(pid)/messages/$(id); }
+    function notePath(pid, id) { return /databases/$(database)/documents/sparkPairs/$(pid)/notes/$(id); }
     function blockPath(uid, other) { return /databases/$(database)/documents/sparkBlocks/$(uid)/accounts/$(other); }
     function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }
     function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }
+    function canReadPairStatus(pid, uid) {
+      return paired(pid) && get(userPath(me())).data.pair_id == pid
+        && uid in get(pairPath(pid)).data.members && get(userPath(uid)).data.pair_id == pid
+        && (uid == me() || (!exists(blockPath(me(), uid)) && !exists(blockPath(uid, me()))));
+    }
     function ownRecord(pid) { return member(pid) && resource.data.author_id == me(); }
     function validPairId(pid) { return pid is string && pid.matches('^[A-F0-9]{12}$'); }
     function activeLink(uid, pid) { return exists(pairPath(pid)) && get(pairPath(pid)).data.status in ['pending', 'active'] && uid in get(pairPath(pid)).data.members; }
@@ -21,10 +28,10 @@ service cloud.firestore {
     }
     function iso(s) { return s is string && s.size() == 24 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{12}Z$'); }
     function day(s) { return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
-    function noteData(d, id) {
-      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at'])
+    function noteData(d, id, maxSize) {
+      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at','source_task_id'])
         && d.id == id && d.author_id == me() && day(d.day)
-        && d.body is string && d.body.size() > 0 && d.body.size() <= 600
+        && d.body is string && d.body.size() > 0 && d.body.size() <= maxSize
         && iso(d.created_at) && iso(d.updated_at);
     }
     // Keep the former Firebase edition's server-owned paths unchanged.
@@ -65,25 +72,137 @@ service cloud.firestore {
         || (me() in resource.data.members && resource.data.status in ['active','pending']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
           && request.resource.data.status == 'closed'));
+      match /presence/{uid} {
+        function isPreference(d) {
+          return d.keys().hasAll(['pair_id','online_enabled','last_seen_enabled','signal_at'])
+            && d.keys().hasOnly(['pair_id','online_enabled','last_seen_enabled','signal_at'])
+            && d.online_enabled is bool && d.last_seen_enabled is bool
+            && d.pair_id == pid;
+        }
+        function validSignal(d) {
+          return (d.online_enabled || d.last_seen_enabled) && d.signal_at == request.time
+            && (resource.data.signal_at == null || resource.data.signal_at <= request.time - duration.value(115, 's'));
+        }
+        allow get: if canReadPairStatus(pid, uid)
+          && (own(uid) || resource == null || resource.data.signal_at == null
+            || resource.data.last_seen_enabled == true
+            || (resource.data.online_enabled == true && resource.data.signal_at > request.time - duration.value(165, 's')));
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && isPreference(request.resource.data) && request.resource.data.signal_at == null;
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && isPreference(request.resource.data) &&
+          ((request.resource.data.signal_at == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['pair_id','online_enabled','last_seen_enabled']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signal_at']) && validSignal(request.resource.data)));
+        allow delete: if own(uid) && member(pid);
+      }
+      match /typing/{uid} {
+        function typingData(d) {
+          return d.keys().hasAll(['session_id','signal_at']) && d.keys().hasOnly(['session_id','signal_at'])
+            && d.session_id is string && d.session_id.matches('^[a-f0-9-]{36}$') && d.signal_at == request.time;
+        }
+        allow get: if canReadPairStatus(pid, uid)
+          && (own(uid) || resource == null || resource.data.signal_at > request.time - duration.value(7, 's'));
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && typingData(request.resource.data);
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && typingData(request.resource.data)
+          && resource.data.signal_at <= request.time - duration.value(4, 's');
+        allow delete: if own(uid) && member(pid);
+      }
+      match /receipts/{uid} {
+        function receiptShape(d) {
+          return d.keys().hasAll(['enabled','message_id','created_at'])
+            && d.keys().hasOnly(['enabled','message_id','created_at']) && d.enabled is bool;
+        }
+        function emptyReceipt(d) { return d.message_id == null && d.created_at == null; }
+        function confirmsIncoming(d) {
+          let message = get(taskPath(pid, d.message_id)).data;
+          return d.message_id is string && d.message_id.matches('^[a-zA-Z0-9_-]{1,100}$')
+            && message.author_id != uid && message.kind == 'text'
+            && iso(d.created_at) && d.created_at == message.created_at;
+        }
+        allow get: if canReadPairStatus(pid, uid);
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && receiptShape(request.resource.data)
+          && emptyReceipt(request.resource.data);
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && receiptShape(request.resource.data)
+          && ((request.resource.data.enabled != resource.data.enabled && emptyReceipt(request.resource.data))
+            || (resource.data.enabled == true && request.resource.data.enabled == true && confirmsIncoming(request.resource.data)));
+        allow delete: if own(uid) && member(pid);
+      }
       match /notes/{id} {
         allow read: if paired(pid) || ownRecord(pid);
-        allow create: if paired(pid) && noteData(request.resource.data, id);
-        allow update: if paired(pid) && ownRecord(pid) && noteData(request.resource.data, id)
+        function noteFromTask(n) {
+          let source = taskPath(pid, n.source_task_id);
+          let task = get(source).data;
+          return n.source_task_id is string && id == 'task-' + n.source_task_id
+            && task.kind == 'task' && iso(task.completed_at) && task.get('task_resolution', null) == null
+            && task.memory_id == null && getAfter(source).data.memory_id == id && n.body == task.body && noteData(n, id, 2000);
+        }
+        allow create: if paired(pid) && (request.resource.data.keys().hasAny(['source_task_id'])
+          ? noteFromTask(request.resource.data)
+          : !id.matches('^task-.*') && noteData(request.resource.data, id, 600));
+        allow update: if paired(pid) && ownRecord(pid) && noteData(request.resource.data, id,
+          resource.data.keys().hasAny(['source_task_id']) ? 2000 : 600)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day','body','updated_at']);
         allow delete: if ownRecord(pid);
       }
       match /messages/{id} {
         allow read: if paired(pid) || ownRecord(pid);
-        allow create: if paired(pid) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at'])
+        function validReply(d) {
+          return !('reply_to' in d) || (d.kind == 'text' && d.reply_to is string
+            && d.reply_to.matches('^[a-zA-Z0-9_-]{1,100}$') && d.reply_to != id
+            && exists(taskPath(pid, d.reply_to)));
+        }
+        function validVoice(d) {
+          return !d.keys().hasAny(['voice_bytes','voice_seconds'])
+            || (d.keys().hasAll(['voice_bytes','voice_seconds'])
+              && d.kind == 'text' && d.body == 'Sesli mesaj'
+              && d.voice_bytes is bytes && d.voice_bytes.size() > 16 && d.voice_bytes.size() <= 80000
+              && d.voice_seconds is int && d.voice_seconds >= 1 && d.voice_seconds <= 15
+              && get(userPath(me())).data.pair_id == pid
+              && get(pairPath(pid)).data.members.size() == 2);
+        }
+        allow create: if paired(pid) && validVoice(request.resource.data) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at','task_scope','reply_to','voice_bytes','voice_seconds'])
           && request.resource.data.id == id && request.resource.data.couple_id == pid
           && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
           && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
           && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at)
+          && validReply(request.resource.data)
+          && (!('task_scope' in request.resource.data) || (request.resource.data.kind == 'task'
+            && request.resource.data.task_scope in ['partner', 'shared']))
           && (!('push_queued_at' in request.resource.data) || (request.resource.data.kind == 'text'
             && request.resource.data.push_queued_at == request.time));
-        allow update: if paired(pid) && resource.data.kind == 'task' && resource.data.completed_at == null
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['completed_at'])
-          && iso(request.resource.data.completed_at);
+        function sharedTaskApproval(before, after, changed) {
+          let approvals = before.get('task_approvals', []);
+          let pairMembers = get(pairPath(pid)).data.members;
+          return pairMembers.size() == 2 && approvals is list && approvals.size() < 2
+            && approvals.hasOnly(pairMembers) && !(me() in approvals)
+            && after.task_approvals == approvals.concat([me()])
+            && ((approvals.size() == 0 && changed.hasOnly(['task_approvals']) && after.completed_at == null)
+              || (approvals.size() == 1 && changed.hasOnly(['task_approvals', 'completed_at']) && iso(after.completed_at)));
+        }
+        function canResolveTask() {
+          let before = resource.data;
+          let after = request.resource.data;
+          let changed = after.diff(before).affectedKeys();
+          let scope = before.get('task_scope', 'partner');
+          let sender = before.author_id == me();
+          return before.kind == 'task' && before.completed_at == null && before.get('task_resolution', null) == null
+            && scope in ['partner', 'shared']
+            && ((scope == 'partner' && changed.hasOnly(['completed_at']) && iso(after.completed_at) && !sender)
+              || (scope == 'shared' && sharedTaskApproval(before, after, changed))
+              || (changed.hasOnly(['task_resolution'])
+                && ((after.task_resolution == 'declined' && !sender && scope == 'partner')
+                  || (after.task_resolution == 'withdrawn' && sender))));
+        }
+        function canLinkTaskMemory() {
+          let memory = 'task-' + id;
+          let path = notePath(pid, memory);
+          let note = getAfter(path).data;
+          return resource.data.kind == 'task' && iso(resource.data.completed_at)
+            && resource.data.get('task_resolution', null) == null && resource.data.memory_id == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memory_id'])
+            && request.resource.data.memory_id == memory && !exists(path)
+            && note.author_id == me() && note.source_task_id == id;
+        }
+        allow update: if paired(pid) && (canResolveTask() || canLinkTaskMemory());
         allow delete: if ownRecord(pid);
       }
       match /consents/{uid} {

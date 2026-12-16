@@ -1,6 +1,9 @@
+import { PairAvatar } from '../components/PairAvatar';
+import { pairAvatar } from '../lib/pairAvatars';
 import { errorSource } from '../i18n/translate';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { ChatPushSettings } from '../components/ChatPushSettings';
+import { PairStatusSettings } from '../components/PairStatus';
 import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
@@ -56,6 +59,15 @@ export default function Settings({ close }: { close: () => void }) {
   ] satisfies { id: LocationOption; title: string; icon: typeof MapPin; apply: () => Promise<void> }[];
   return <ScrollView contentContainerStyle={{ padding: 24, gap: 20 }}><CloseRow title={t("Sana ait kontroller")} close={busy ? () => {} : close} />
     <LanguageSelector />
+    <PairStatusSettings />
+    {app.data.members.length === 2 && <View style={card}>
+      <Heading size={23}>{t("Profiller")}</Heading>
+      {app.data.members.filter(member => member.couple_id === coupleId && pairAvatar(member)).map(member =>
+        <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <PairAvatar member={member} size={34} />
+          <Body>{t(member.user_id === userId ? "Sen" : "Partnerin")} · {pairAvatar(member)}</Body>
+        </View>)}
+    </View>}
     {!app.preview && app.session?.user.emailVerified && app.coupleId && app.data.members.length === 2 &&
       <ChatPushSettings key={JSON.stringify([app.userId, app.coupleId])} uid={app.userId} pairId={app.coupleId} />}
     {app.preview && <View style={card}><Body style={{ color: C.pink }}>{t("Yerel önizleme")}</Body><Body muted>{t("Buradaki kişiler ve konumlar örnektir. Konum izni istenmez, bir partnere veri gönderilmez.")}</Body></View>}

@@ -1,16 +1,18 @@
+import { MAX_VOICE_SECONDS, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
 import { validChatReplyId } from './chatReply';
 import { isTaskScope, taskActionPatch, taskActions, taskIsOpen } from '../../firebase/functions/src/task-policy';
 import { commitChatMessage } from './chatCommit';
 import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
 import {
-  collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
+  Bytes, collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
 import { services } from './firebase';
+import { presenceAvailable } from './presence';
 import { normalizeInviteCode, isValidInviteCode } from './invites';
 import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '../types';
 import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
@@ -132,6 +134,11 @@ async function eraseAuthored(room: NonNullable<Awaited<ReturnType<typeof myPair>
   const batch = writeBatch(db());
   batch.delete(doc(room.ref, 'locations', uid));
   batch.delete(doc(room.ref, 'consents', uid));
+  if (presenceAvailable) {
+    batch.delete(doc(room.ref, 'presence', uid));
+    batch.delete(doc(room.ref, 'typing', uid));
+    batch.delete(doc(room.ref, 'receipts', uid));
+  }
   await batch.commit();
 }
 
@@ -221,6 +228,11 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           updated_at:now(), sharing:true, version:args.version }); return {};
       }
       case 'sendMessage': {
+        const voice = args.voiceBytes;
+        const duration = args.voiceSeconds;
+        if (voice !== undefined && (!voiceNotesEnabled || args.kind !== 'text' || args.body !== VOICE_PLACEHOLDER
+          || !(voice instanceof Uint8Array) || typeof duration !== 'number' || duration > MAX_VOICE_SECONDS
+          || !validVoiceRecording(voice, duration))) throw new Error('Ses kaydı geçersiz.');
         if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
         if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
@@ -234,6 +246,7 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
           ...(isTaskScope(scope) ? { task_scope: scope } : {}),
           ...(replyTo ? { reply_to: replyTo } : {}),
+          ...(voice instanceof Uint8Array ? { voice_bytes: Bytes.fromUint8Array(voice), voice_seconds: duration } : {}),
         };
         const recipient = room.pair.members.find(other => other !== uid);
         const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;

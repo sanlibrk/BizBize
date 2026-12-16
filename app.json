@@ -18,7 +18,8 @@
       "bundleIdentifier": "com.sanlibrk.bizbize",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSMicrophoneUsageDescription": "Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -32,7 +33,7 @@
           }
         ]
       },
-      "buildNumber": "9"
+      "buildNumber": "10"
     },
     "android": {
       "package": "com.example.bizbize",
@@ -51,8 +52,8 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Konumunu yaln\u0131zca izninle e\u015fle\u015fti\u011fin partnerinle payla\u015fmak i\u00e7in kullan\u0131yoruz.",
-          "locationAlwaysAndWhenInUsePermission": "Payla\u015f\u0131m a\u00e7\u0131kken, uygulama arka plandayken de son konumunu yaln\u0131zca partnerinle payla\u015fmak istiyoruz. Payla\u015f\u0131m\u0131 istedi\u011fin an kapatabilirsin.",
+          "locationWhenInUsePermission": "Konumunu yalnızca izninle eşleştiğin partnerinle paylaşmak için kullanıyoruz.",
+          "locationAlwaysAndWhenInUsePermission": "Paylaşım açıkken, uygulama arka plandayken de son konumunu yalnızca partnerinle paylaşmak istiyoruz. Paylaşımı istediğin an kapatabilirsin.",
           "locationAlwaysPermission": false,
           "locationFullAccuracyPermission": false,
           "motionUsagePermission": false,
@@ -70,7 +71,16 @@
         }
       ],
       "expo-router",
-      "expo-splash-screen"
+      "expo-splash-screen",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır.",
+          "recordAudioAndroid": false,
+          "enableBackgroundRecording": false,
+          "enableBackgroundPlayback": false
+        }
+      ]
     ],
     "locales": {
       "tr": "./locales/tr.json",

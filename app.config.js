@@ -1,8 +1,28 @@
+const { withInfoPlist } = require('expo/config-plugins');
+
 module.exports = ({ config }) => {
   const bundleIdentifier = process.env.BIZBIZE_IOS_BUNDLE_IDENTIFIER || config.ios?.bundleIdentifier;
   const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId;
   const chatPush = process.env.BIZBIZE_IOS_CHAT_PUSH === 'true';
   const apns = process.env.BIZBIZE_APNS_ENV;
+  const voice = process.env.EXPO_PUBLIC_FIREBASE_VOICE_NOTES === '1';
+  if (voice && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
+    throw new Error('Voice notes require the Spark Notes Firestore backend.');
+  }
+  if (voice && process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02'
+      && (process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1'
+        || process.env.BIZBIZE_VOICE_RULES_ACKNOWLEDGED !== '1')) {
+    throw new Error('Verify the deployed, backward-compatible voice rules/index and acknowledge the production voice gate before archiving.');
+  }
+  const presence = process.env.EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE === '1';
+  if (presence && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
+    throw new Error('Private chat status requires the Spark Notes Firestore backend.');
+  }
+  if (presence && process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02'
+      && (process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1'
+        || process.env.BIZBIZE_PRESENCE_RULES_ACKNOWLEDGED !== '1')) {
+    throw new Error('Verify the deployed, backward-compatible private chat status rules before archiving.');
+  }
   if (process.env.EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE === '1' && (
     !chatPush || apns !== 'production' || bundleIdentifier !== 'com.sanlibrk.bizbize' ||
     projectId !== '50c9cb19-c56a-4ab0-904f-1f1ffd0a9ab4' ||
@@ -13,10 +33,17 @@ module.exports = ({ config }) => {
   if (chatPush && apns !== 'development' && apns !== 'production') {
     throw new Error('Set BIZBIZE_APNS_ENV to match the signed iOS profile before enabling chat push.');
   }
-  return {
+  const result = {
     ...config,
     ios: { ...config.ios, bundleIdentifier },
     plugins: [...(config.plugins ?? []), ...(chatPush ? [['expo-notifications', {mode:apns}]] : [])],
     extra: { ...config.extra, bizBizeChatPush: chatPush, ...(projectId ? { eas: { ...config.extra?.eas, projectId } } : {}) },
   };
+  // Image Picker explicitly disables microphone access; the voice-only mod reinstates the prompt
+  // after all static plugins have run, and only when voice is enabled at build time.
+  return withInfoPlist(result, config => {
+    if (voice) config.modResults.NSMicrophoneUsageDescription =
+      'Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır.';
+    return config;
+  });
 };
