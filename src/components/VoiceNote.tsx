@@ -1,3 +1,4 @@
+import { useColors } from './AppearanceProvider';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Keyboard, Pressable, Text, View } from 'react-native';
 import { AudioQuality, createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
@@ -6,7 +7,6 @@ import { randomUUID } from 'expo-crypto';
 import { Mic, Play, Square } from 'lucide-react-native';
 import { useTranslation } from '../i18n/provider';
 import { MAX_VOICE_SECONDS, validVoiceRecording } from '../lib/voiceNote';
-import { C } from './ui';
 
 type PlayableVoice = { id: string; voice_bytes?: import('firebase/firestore').Bytes; voice_seconds?: number };
 
@@ -22,6 +22,8 @@ const mode = (recording: boolean) => setAudioModeAsync({
 export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false }: {
   send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean;
 }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   const recorder = useAudioRecorder(preset);
   const [draft, setDraft] = useState<{ bytes: Uint8Array; seconds: number }>();
@@ -162,6 +164,8 @@ export function useVoicePlayback(scope: string) {
 export function VoicePlayButton({ message, playing, onPress }: {
   message: PlayableVoice; playing: boolean; onPress: () => void;
 }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   return <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('Oynatmayı durdur') : t('Sesli mesajı oynat')}
     onPress={onPress} testID="chat-voice-play" style={{ flexDirection: 'row', gap: 7, alignItems: 'center', minHeight: 44, paddingHorizontal: 12 }}>

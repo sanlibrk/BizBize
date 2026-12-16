@@ -1,27 +1,35 @@
+import { pushLanguage } from '../i18n/languages';
+import { useColors } from './AppearanceProvider';
 import React, { useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 import { useTranslation } from '../i18n/provider';
 import { disableChatPush, enableChatPush, refreshChatPush, supportsChatPush } from '../lib/chatPushDevice';
-import { Body, Button, C, Heading } from './ui';
+import { Body, Button, Heading } from './ui';
+import { NotificationToneSettings } from './NotificationToneSettings';
+import { PushContentPreviewSettings } from './PushContentPreviewSettings';
+import { pushContentPreviewAvailable } from '../lib/chatPushPreviewPreference';
+import { hasPushToneSettings } from '../lib/notificationTones';
 
 const labels = {
-  tr: { title:'Mesaj bildirimleri', detail:'Yeni mesajları bildir. Kilit ekranında mesajın içeriği görünmez.',
+  tr: { title:'Mesaj bildirimleri', detail:'Yeni mesajları bildir. Varsayılan olarak kilit ekranına mesaj metni gönderilmez.',
     on:'Bu telefonda aç', off:'Bu telefonda kapat', active:'Bu telefonda açık', system:'Bildirimlere iPhone ayarlarından izin ver.',
     elsewhere:'Bildirimler bu telefonda açık değil. Açarsan diğer telefonun yerini alır.',
     pending:'Bağlantıyı kontrol edip tekrar dene. Ayarın güncellendiği doğrulanamadı.', settings:'iPhone ayarlarını aç' },
-  en: { title:'Message notifications', detail:'Get a private alert for new messages. Message text is not shown on the lock screen.',
+  en: { title:'Message notifications', detail:'Get a private alert for new messages. Message text is not sent to the lock screen by default.',
     on:'Enable on this iPhone', off:'Disable on this iPhone', active:'Enabled on this iPhone', system:'Allow notifications in iPhone Settings.',
     elsewhere:'Notifications are not enabled on this iPhone. Enabling replaces any previous device.',
     pending:'Check your connection and try again. This change wasn’t confirmed.', settings:'Open iPhone Settings' },
-  de: { title:'Nachrichtenmitteilungen', detail:'Bei neuen Nachrichten erscheint ein Hinweis ohne Nachrichtentext auf dem Sperrbildschirm.',
+  de: { title:'Nachrichtenmitteilungen', detail:'Standardmäßig wird kein Nachrichtentext an den Sperrbildschirm gesendet.',
     on:'Auf diesem iPhone aktivieren', off:'Auf diesem iPhone deaktivieren', active:'Auf diesem iPhone aktiviert', system:'Erlaube Mitteilungen in den iPhone-Einstellungen.',
     elsewhere:'Auf diesem iPhone nicht aktiv. Die Aktivierung ersetzt das bisherige Gerät.',
     pending:'Prüfe die Verbindung und versuche es erneut. Die Änderung wurde nicht bestätigt.', settings:'iPhone-Einstellungen öffnen' },
 } as const;
 
 export function ChatPushSettings({ uid, pairId }: { uid: string; pairId: string }) {
+  const C = useColors();
+
   const { language } = useTranslation();
-  const m = labels[language];
+  const m = labels[pushLanguage(language)];
   const [state, setState] = useState<'enabled' | 'off' | 'system-off' | 'elsewhere' | 'unknown'>('unknown');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -54,5 +62,7 @@ export function ChatPushSettings({ uid, pairId }: { uid: string; pairId: string 
     {state !== 'unknown' && state !== 'enabled' && state !== 'system-off' && <Button title={m.on} busy={busy} onPress={() => void run('enable')} />}
     {(state === 'enabled' || error) && <Button title={m.off} secondary busy={busy} onPress={() => void run('disable')} />}
     {error && <Body style={{color:C.pink}}>{m.pending}</Body>}
+    {pushContentPreviewAvailable && <PushContentPreviewSettings uid={uid} pairId={pairId} />}
+    {hasPushToneSettings && <NotificationToneSettings uid={uid} pairId={pairId} />}
   </View>;
 }

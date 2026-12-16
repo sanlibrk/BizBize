@@ -1,15 +1,20 @@
-import { LanguageSelector } from '../components/LanguageSelector';
+import { useColors } from '../components/AppearanceProvider';
+import type { ThemeColors } from '../lib/themePreferences';
+import { LanguageSettingsShortcut } from '../components/LanguageSelector';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, KeyboardAvoidingView, Platform } from 'react-native';
 import { ArrowRight, Heart, LockKeyhole, ArrowLeft, MessageCircle } from 'lucide-react-native';
-import { C, Heading, Body, Button, Field, Logo, Eyebrow } from '../components/ui';
+import { Heading, Body, Button, Field, Logo, Eyebrow } from '../components/ui';
 import { useApp } from '../store';
 import { isConfigured } from '../lib/firebase';
 import { authMessage, signUp, signIn, sendReset } from '../lib/auth';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 export default function Auth() {
+  const C = useColors();
+  const s = makes(C);
+
   const { t } = useTranslation();
   const app = useApp();
   const params = useLocalSearchParams<{ mode?: 'welcome' | 'signup' | 'login' | 'reset' }>();
@@ -39,7 +44,7 @@ export default function Auth() {
   };
   return <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}><ScrollView contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.brand}><Logo /><View style={s.pill}><Text style={s.pillText}>{t("SADECE İKİNİZE")}</Text></View></View>
-    <LanguageSelector />
+    <LanguageSettingsShortcut />
     {mode === 'welcome' ? <>
       <View style={s.hero} accessible={false}>
         <View style={s.heroIcon}><MessageCircle size={28} color={C.pink} strokeWidth={1.8} /></View>
@@ -67,5 +72,5 @@ export default function Auth() {
     <View style={s.privacy}><LockKeyhole size={12} color={C.muted} /><Text style={{ color: C.muted, fontSize: 10 }}>{t("İki kişilik alan. Konum paylaşımı senin kontrolünde.")}</Text></View>
   </ScrollView></KeyboardAvoidingView>;
 }
-const s = StyleSheet.create({ page: { padding: 27, flexGrow: 1, backgroundColor: C.cream }, brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, pill: { backgroundColor: C.pale, borderRadius: 20, padding: 8 }, pillText: { color: C.pink, fontSize: 8, letterSpacing: 1.2, fontWeight: '600' }, hero: { marginTop: 24, marginBottom: 24, padding: 18, backgroundColor: C.pale, borderRadius: 22, gap: 10 }, heroIcon: { alignSelf: 'flex-start', padding: 9, backgroundColor: C.white, borderRadius: 13 }, exampleBubble: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '90%', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 17 }, exampleIncoming: { alignSelf: 'flex-start', backgroundColor: C.white, borderBottomLeftRadius: 5 }, exampleOutgoing: { alignSelf: 'flex-end', backgroundColor: '#F0D5E4', borderBottomRightRadius: 5 }, exampleText: { fontSize: 15, color: C.ink, flexShrink: 1 }, preview: { alignItems: 'center', gap: 6, paddingTop: 21 }, previewText: { fontSize: 12, color: C.ink, textAlign: 'center' }, privacy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 29 }, info: { backgroundColor: C.pale, borderRadius: 14, padding: 14 } });
+const makes = (C: ThemeColors) => StyleSheet.create({ page: { padding: 27, flexGrow: 1, backgroundColor: C.cream }, brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }, pill: { backgroundColor: C.pale, borderRadius: 20, padding: 8 }, pillText: { color: C.pink, fontSize: 8, letterSpacing: 1.2, fontWeight: '600' }, hero: { marginTop: 24, marginBottom: 24, padding: 18, backgroundColor: C.pale, borderRadius: 22, gap: 10 }, heroIcon: { alignSelf: 'flex-start', padding: 9, backgroundColor: C.white, borderRadius: 13 }, exampleBubble: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '90%', paddingVertical: 9, paddingHorizontal: 12, borderRadius: 17 }, exampleIncoming: { alignSelf: 'flex-start', backgroundColor: C.white, borderBottomLeftRadius: 5 }, exampleOutgoing: { alignSelf: 'flex-end', backgroundColor: C.pale, borderBottomRightRadius: 5 }, exampleText: { fontSize: 15, color: C.ink, flexShrink: 1 }, preview: { alignItems: 'center', gap: 6, paddingTop: 21 }, previewText: { fontSize: 12, color: C.ink, textAlign: 'center' }, privacy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 29 }, info: { backgroundColor: C.pale, borderRadius: 14, padding: 14 } });
 

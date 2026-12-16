@@ -1,5 +1,5 @@
 build:
-  name: Archive push-enabled BizBize 0.1.2 (10), no submission
+  name: Archive push-enabled BizBize 0.1.2 (11), no submission
   steps:
     - eas/checkout
     - eas/install_node_modules
@@ -30,11 +30,11 @@ build:
           test -n "$workspace"
           scheme="$(xcodebuild -list -json -workspace "$workspace" | ruby -rjson -e 'puts JSON.parse(STDIN.read).fetch("workspace").fetch("schemes").find { |s| s.gsub(/[^a-z]/i, "").casecmp?("BizBize") }')"
           test -n "$scheme"
-          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=10 MARKETING_VERSION=0.1.2
+          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=11 MARKETING_VERSION=0.1.2
           plist="$(find /tmp/BizBize.xcarchive/Products/Applications -maxdepth 2 -name Info.plist -print -quit)"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.sanlibrk.bizbize
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.2
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 10
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 11
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist")"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist")"
           test "$(/usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSAllowsArbitraryLoads' "$plist")" = false
@@ -49,8 +49,8 @@ build:
           done
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$plist")" = 1
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$plist")" = 2
-          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.2-10-unsigned.zip
+          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.2-11-unsigned.zip
     - eas/upload_artifact:
         inputs:
           type: application-archive
-          path: /tmp/BizBize-0.1.2-10-unsigned.zip
+          path: /tmp/BizBize-0.1.2-11-unsigned.zip

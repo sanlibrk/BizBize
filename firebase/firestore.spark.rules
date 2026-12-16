@@ -54,10 +54,21 @@ service cloud.firestore {
       match /{group}/{id} { allow read: if group in ['memories','messages','locations'] && legacyMember(cid); }
     }
     match /sparkUsers/{uid} {
-      allow get: if own(uid);
+      allow get: if own(uid) || (verified() && exists(userPath(me()))
+        && resource.data.pair_id == get(userPath(me())).data.pair_id
+        && paired(resource.data.pair_id) && uid in get(pairPath(resource.data.pair_id)).data.members
+        && !exists(blockPath(me(), uid)) && !exists(blockPath(uid, me())));
       allow create, update: if own(uid) && request.resource.data.keys().hasOnly(['pair_id'])
         && ownsAfter(uid, request.resource.data.pair_id)
         && (!exists(userPath(uid)) || resource.data.pair_id == request.resource.data.pair_id || !activeLinkAfter(uid, resource.data.pair_id));
+      function validAvatar(a) {
+        return a is map && ((a.keys().hasOnly(['kind']) && a.kind in ['default','Rex','Teddy'])
+          || (a.keys().hasOnly(['kind','jpeg']) && a.kind == 'photo' && a.jpeg is string
+            && a.jpeg.size() >= 8 && a.jpeg.size() <= 53336 && a.jpeg.matches('^/9j/[A-Za-z0-9+/]+={0,2}$')));
+      }
+      allow update: if own(uid) && paired(resource.data.pair_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar','avatar_updated_at'])
+        && request.resource.data.avatar_updated_at == request.time && validAvatar(request.resource.data.avatar);
       allow delete: if own(uid) && !activeLink(uid, resource.data.pair_id);
     }
     match /sparkPairs/{pid} {
@@ -161,8 +172,10 @@ service cloud.firestore {
             || get(userPath(me())).data.pair_id == pid);
         allow delete: if ownRecord(pid);
       }
+      match /viewOncePayloads/{id} { allow read, write: if false; }
       match /messages/{id} {
-        allow read: if paired(pid) || ownRecord(pid);
+        allow read: if (paired(pid) && get(userPath(me())).data.pair_id == pid)
+          || (!('photo_sticker' in resource.data) && (paired(pid) || ownRecord(pid)));
         function validReply(d) {
           return !('reply_to' in d) || (d.kind == 'text' && d.reply_to is string
             && d.reply_to.matches('^[a-zA-Z0-9_-]{1,100}$') && d.reply_to != id
@@ -177,14 +190,31 @@ service cloud.firestore {
               && get(userPath(me())).data.pair_id == pid
               && get(pairPath(pid)).data.members.size() == 2);
         }
-        allow create: if paired(pid) && validVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
+        function validSticker(d) {
+          return !('sticker_id' in d) || (d.kind == 'text' && d.sticker_id is string
+            && d.sticker_id.matches('^((rex|teddy)-(laugh|love|eye-roll|pout|miss|shock|sleep|party|peek|wink|okay|cry|smile|rofl|tease|sad|happy|angry|embarrassed|proud|relieved|thankful|sorry|confused|nervous|hungry|bored|celebrate|good-morning|clap|thinking)|duo-(hug|high-five|peace)|rt-(0[1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-2][0-9]|33[0-3]))$')
+            && !d.keys().hasAny(['task_scope','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+            && get(userPath(me())).data.pair_id == pid
+            && get(pairPath(pid)).data.members.size() == 2);
+        }
+        function validPersonalSticker(d) {
+          let others = get(pairPath(pid)).data.members.removeAll([me()]);
+          return !('photo_sticker' in d) || (d.photo_sticker == true
+            && d.kind == 'text' && d.body == 'Fotoğraf'
+            && d.keys().hasAll(['photo_bytes','photo_width','photo_height'])
+            && d.photo_width == d.photo_height && d.photo_width <= 448
+            && others.size() == 1 && canReadPairStatus(pid, others[0])
+            && !d.keys().hasAny(['sticker_id','task_scope','voice_bytes','voice_seconds']));
+        }
+        allow create: if paired(pid) && validPersonalSticker(request.resource.data) && validVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
           && (!('photo_bytes' in request.resource.data) || (request.resource.data.kind == 'text'
-            && request.resource.data.body == 'Fotoğraf' && !('voice_bytes' in request.resource.data))) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at','task_scope','reply_to','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+            && request.resource.data.body == 'Fotoğraf' && !('voice_bytes' in request.resource.data))) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','server_created_at','push_queued_at','task_scope','reply_to','sticker_id','photo_sticker','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
           && request.resource.data.id == id && request.resource.data.couple_id == pid
           && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
           && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
           && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at)
-          && validReply(request.resource.data)
+          && (!('server_created_at' in request.resource.data) || request.resource.data.server_created_at == request.time)
+          && validReply(request.resource.data) && validSticker(request.resource.data)
           && (!('task_scope' in request.resource.data) || (request.resource.data.kind == 'task'
             && request.resource.data.task_scope in ['partner', 'shared']))
           && (!('push_queued_at' in request.resource.data) || (request.resource.data.kind == 'text'
@@ -222,7 +252,39 @@ service cloud.firestore {
             && request.resource.data.memory_id == memory && !exists(path)
             && note.author_id == me() && note.source_task_id == id;
         }
-        allow update: if paired(pid) && (canResolveTask() || canLinkTaskMemory());
+        function canMutateSentMessage(before) {
+          let others = get(pairPath(pid)).data.members.removeAll([me()]);
+          return before.kind == 'text' && before.author_id == me() && before.couple_id == pid && before.id == id
+            && !('deleted_at' in before) && others.size() == 1 && canReadPairStatus(pid, others[0]);
+        }
+        function withinChatMutationWindow(before) {
+          let sent = before.get('server_created_at', before.get('push_queued_at', null));
+          return sent is timestamp && request.time >= sent && request.time <= sent + duration.value(15, 'm');
+        }
+        function canEditSentMessage() {
+          let before = resource.data;
+          let after = request.resource.data;
+          let fields = after.diff(before).affectedKeys();
+          return canMutateSentMessage(before) && withinChatMutationWindow(before)
+            && !before.keys().hasAny(['photo_bytes','photo_width','photo_height','photo_sticker','sticker_id','voice_bytes','voice_seconds','task_scope','view_once','view_once_photo','photo_view_once','view_once_state'])
+            && fields.hasOnly(['body','edited_at']) && fields.hasAll(['body','edited_at'])
+            && after.edited_at == request.time && after.body is string && after.body.size() >= 1 && after.body.size() <= 2000
+            && after.body.matches('(?s).*[^[:space:]].*');
+        }
+        function canTombstoneSentMessage() {
+          let before = resource.data;
+          let after = request.resource.data;
+          return canMutateSentMessage(before) && withinChatMutationWindow(before) && before.get('view_once', false) != true
+            && after.keys().hasOnly(['id','couple_id','author_id','kind','body','created_at','completed_at','memory_id','server_created_at','deleted_at'])
+            && after.id == before.id && after.couple_id == before.couple_id && after.author_id == before.author_id
+            && after.kind == before.kind && after.created_at == before.created_at
+            && ('server_created_at' in after) == ('server_created_at' in before)
+            && after.get('server_created_at', null) == before.get('server_created_at', null)
+            && after.completed_at == null && after.memory_id == null
+            && after.body == 'Bu mesaj silindi' && after.deleted_at == request.time;
+        }
+        allow update: if paired(pid) && (resource.data.kind == 'task' ? (canResolveTask() || canLinkTaskMemory())
+          : ('deleted_at' in request.resource.data ? canTombstoneSentMessage() : canEditSentMessage()));
         allow delete: if ownRecord(pid);
       }
       match /consents/{uid} {
@@ -249,18 +311,27 @@ service cloud.firestore {
       }
     }
     function validPushDevice(uid, d) {
-      return d.keys().hasOnly(['owner','pair_id','registration_id','platform','optIn','sessionActive','token','language','optedInAt','expiresAt'])
+      return d.keys().hasOnly(['owner','pair_id','registration_id','platform','optIn','sessionActive','token','language','optedInAt','expiresAt','soundPreference','contentPreviewAt'])
         && d.owner == uid && validPairId(d.pair_id) && paired(d.pair_id) && get(userPath(uid)).data.pair_id == d.pair_id
         && d.registration_id is string && d.registration_id.matches('^[a-f0-9-]{36}$')
         && d.platform == 'ios' && d.optIn == true && d.sessionActive == true && d.language in ['tr','en','de']
+        && (!('soundPreference' in d) || d.soundPreference in ['system','chime','ripple','spark','dawn','pulse','echo','crystal'])
         && d.token is string && d.token.matches('^(ExponentPushToken|ExpoPushToken)\\[[a-zA-Z0-9_-]{10,200}\\]$')
         && d.expiresAt is timestamp && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(7, 'd');
+    }
+    function validPushPreviewDate(d, previous) {
+      return !('contentPreviewAt' in d)
+        || (d.contentPreviewAt is timestamp && (d.contentPreviewAt == request.time
+          || (d.registration_id == previous.get('registration_id', '')
+            && d.pair_id == previous.get('pair_id', '')
+            && d.contentPreviewAt == previous.get('contentPreviewAt', null))));
     }
     match /sparkPushDevices/{uid} {
       allow get, delete: if own(uid);
       allow create: if own(uid) && validPushDevice(uid, request.resource.data)
-        && request.resource.data.optedInAt == request.time;
+        && request.resource.data.optedInAt == request.time && validPushPreviewDate(request.resource.data, {});
       allow update: if own(uid) && validPushDevice(uid, request.resource.data)
+        && validPushPreviewDate(request.resource.data, resource.data)
         && (request.resource.data.optedInAt == request.time
           || (request.resource.data.optedInAt == resource.data.optedInAt
             && request.resource.data.registration_id == resource.data.registration_id

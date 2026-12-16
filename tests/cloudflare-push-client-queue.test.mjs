@@ -9,7 +9,7 @@ const str=stringValue=>({stringValue}), time=t=>({timestampValue:new Date(t).toI
 const event={name:root+'/pushPilotQueue/'+mid,fields:{pair_id:str(pairId),sender:str(sender),recipient:str(recipient),queued_at:{timestampValue:stamp}}};
 const dev={fields:{owner:str(recipient),pair_id:str(pairId),token:str('ExpoPushToken[123456789ABC]'),language:str('de'),optedInAt:time(now-3000),expiresAt:time(now+120000)}};
 
-function fake({eventStatus=200,claimStatus=200,deviceStatus=200,noSecondEvent=false,optedLate=false}={}){
+function fake({eventStatus=200,claimStatus=200,deviceStatus=200,noSecondEvent=false,optedLate=false,sound}={}){
   const calls=[], sent=[], store=new Map();
   let claimed=false, reads=0;
   const gateway=makeClientQueue({projectId,getIdToken:async()=>'fake',now:()=>now,transport:{send:async payload=>void sent.push(payload)},
@@ -36,7 +36,7 @@ function fake({eventStatus=200,claimStatus=200,deviceStatus=200,noSecondEvent=fa
       }
       if(pathname.endsWith('/sparkPushDevices/'+recipient)){
         if(optedLate)return Response.json({fields:{...dev.fields,optedInAt:time(now)}},{status:deviceStatus});
-        return Response.json(dev,{status:deviceStatus});
+        return Response.json(sound === undefined ? dev : {fields:{...dev.fields,soundPreference:str(sound)}},{status:deviceStatus});
       }
       throw Error('Path beyond the queue scope');
     }
@@ -59,5 +59,15 @@ test('fails closed after revoked pair, duplicate claim, device denial or consent
     const {gateway,sent}=fake(opts);
     assert.equal(await gateway.send({pairId,messageId:mid}),'skipped');
     assert.deepEqual(sent,[]);
+  }
+});
+test('background push includes only a recipient-selected allowlisted sound and no content', async()=>{
+  for (const [sound,expected] of [['chime','biz_chime.wav'],['ripple','biz_ripple.wav'],['spark','biz_spark.wav'],
+    ['system','default'],['silent',undefined],['https://host/sound.wav',undefined],[undefined,undefined]]) {
+    const {gateway,sent}=fake({sound});
+    assert.equal(await gateway.send({pairId,messageId:mid}),'accepted-by-transport');
+    assert.equal(sent[0].sound,expected);
+    assert.equal(Object.hasOwn(sent[0],'sound'),expected!==undefined);
+    assert.deepEqual(sent[0].data,{type:'chat-message'});
   }
 });

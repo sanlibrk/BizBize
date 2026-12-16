@@ -1,16 +1,19 @@
+import { useColors } from '../components/AppearanceProvider';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, Text, View, Linking, Platform } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Crypto from 'expo-crypto';
-import { Body, Button, C, CloseRow, Field, Heading } from '../components/ui';
+import { Body, Button, CloseRow, Field, Heading } from '../components/ui';
 import { useApp } from '../store';
 import { call, clearPhotoCache } from '../lib/api';
 import { haltLocalTracking } from '../lib/location';
 import { SUPPORT_EMAIL } from '../content/policies';
 const reasons = [['harassment', 'Taciz veya tehdit'], ['inappropriate', 'Uygunsuz içerik'], ['privacy', 'Gizlilik ihlali'], ['other', 'Diğer']] as const;
 export default function Report() {
+  const C = useColors();
+
   const { t } = useTranslation();
   const app = useApp(), router = useRouter();
   const params = useLocalSearchParams<{ kind?: string; id?: string }>();

@@ -1,3 +1,4 @@
+import { useColors } from './AppearanceProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Image, Keyboard, Modal, Pressable, Text, View } from 'react-native';
 import { ImageIcon } from 'lucide-react-native';
@@ -7,21 +8,29 @@ import { File, Paths } from 'expo-file-system';
 import { encode, decode } from 'base64-arraybuffer';
 import { useTranslation } from '../i18n/provider';
 import { cleanPrivateJpeg, MAX_PRIVATE_PHOTO_EDGE, type PrivatePhoto, type PrivatePhotoRecord, validPrivatePhoto } from '../lib/privatePhoto';
-import { Button, C } from './ui';
+import { PERSONAL_STICKER_EDGE } from '../lib/personalSticker';
+import { Button } from './ui';
+import { ChatPhotoEditor } from './ChatPhotoEditor';
+import { photoEditorAvailable } from '../lib/photoEditor';
 
-async function pickPhoto(kind:'gallery'|'camera') {
+export async function pickPhoto(kind:'gallery'|'camera', forSticker = false) {
   if (kind === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return 'denied';
   const select = kind === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-  const result = await select({ mediaTypes:['images'], allowsEditing:false, exif:false });
+  const result = await select({ mediaTypes:['images'], allowsEditing:forSticker, aspect:forSticker ? [1,1] : undefined, exif:false });
   if (result.canceled) return undefined;
   const source = result.assets[0];
   if (!source?.uri || !source.width || !source.height) throw new Error('Invalid image');
   try {
-  for (const [edge, quality] of [[MAX_PRIVATE_PHOTO_EDGE,.74],[900,.62],[720,.55],[560,.45]]) {
+  for (const [edge, quality] of (forSticker ? [[PERSONAL_STICKER_EDGE,.78],[320,.70],[240,.62]] : [[MAX_PRIVATE_PHOTO_EDGE,.74],[900,.62],[720,.55],[560,.45]])) {
     const context = ImageManipulator.manipulate(source.uri);
     let rendered: Awaited<ReturnType<typeof context.renderAsync>> | undefined;
-    const scale = Math.min(1, edge / Math.max(source.width,source.height));
-    if (scale < 1) context.resize({ width:Math.max(1,Math.round(source.width*scale)), height:Math.max(1,Math.round(source.height*scale)) });
+    const square = Math.min(source.width, source.height);
+    if (forSticker && source.width !== source.height) context.crop({
+      originX:Math.floor((source.width-square)/2), originY:Math.floor((source.height-square)/2), width:square, height:square,
+    });
+    const width = forSticker ? square : source.width, height = forSticker ? square : source.height;
+    const scale = Math.min(1, edge / Math.max(width,height));
+    if (scale < 1) context.resize({ width:Math.max(1,Math.round(width*scale)), height:Math.max(1,Math.round(height*scale)) });
     try {
       rendered = await context.renderAsync();
       const jpeg = await rendered.saveAsync({ format:SaveFormat.JPEG, compress:quality, base64:true });
@@ -39,12 +48,14 @@ async function pickPhoto(kind:'gallery'|'camera') {
     }
   }
 }
-const uriFor = (photo: PrivatePhoto): string | undefined =>
+export const uriFor = (photo: PrivatePhoto): string | undefined =>
   validPrivatePhoto(photo) ? 'data:image/jpeg;base64,'+encode(Uint8Array.from(photo.bytes).buffer) : undefined;
 
-export function PrivatePhotoPicker({ add, camera, onSelect, disabled }: {
-  add?: boolean; camera?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto) => Promise<void>;
+export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, disabled }: {
+  add?: boolean; camera?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>;
 }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   const [chooser,setChooser] = useState(false);
   const [draft,setDraft] = useState<PrivatePhoto>();
@@ -61,10 +72,10 @@ export function PrivatePhotoPicker({ add, camera, onSelect, disabled }: {
     catch { if (active.current) Alert.alert(t('Fotoğraf hazırlanamadı.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
-  const confirm = async () => {
-    if (!draft || lock.current || disabled) return;
+  const confirm = async (selected = draft, once = false) => {
+    if (!selected || lock.current || disabled || (once && !onSelectOnce)) return;
     lock.current=true; setBusy(true);
-    try { await onSelect(draft); if (active.current) setDraft(undefined); }
+    try { await (once ? onSelectOnce! : onSelect)(selected); if (active.current) setDraft(undefined); }
     catch { if (active.current) Alert.alert(t('Fotoğraf kaydedilemedi.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
@@ -82,16 +93,19 @@ export function PrivatePhotoPicker({ add, camera, onSelect, disabled }: {
     </View>}
     <Modal visible={!!preview} animationType="fade" transparent onRequestClose={() => { if (!busy) setDraft(undefined); }}>
       <View accessibilityViewIsModal style={{ flex:1, justifyContent:'center', padding:22, backgroundColor:'#000B' }}>
+        {!add && camera && photoEditorAvailable && draft ? <ChatPhotoEditor photo={draft} disabled={!!disabled || busy} onConfirm={confirm} onConfirmOnce={onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => setDraft(undefined)} /> : <>
         {preview && <Image source={{ uri:preview }} accessibilityLabel={t('Fotoğraf önizleme')} resizeMode="contain" style={{ height:'62%', width:'100%' }} />}
         <View style={{ alignSelf:'center', gap:8 }}>
           <Button title={t(add ? 'Fotoğrafı ekle' : 'Fotoğrafı gönder')} busy={busy} disabled={disabled} onPress={() => void confirm()} />
           <Button title={t('Vazgeç')} secondary disabled={busy} onPress={() => setDraft(undefined)} />
-        </View>
+        </View></>}
       </View>
     </Modal>
   </View>;
 }
-export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, card = false }: { photo?:PrivatePhotoRecord; draft?:PrivatePhoto; disabled?:boolean; thumbnail?:boolean; card?:boolean }) {
+export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, card = false, sticker = false }: { photo?:PrivatePhotoRecord; draft?:PrivatePhoto; disabled?:boolean; thumbnail?:boolean; card?:boolean; sticker?:boolean }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   const [open,setOpen] = useState(false);
   useEffect(() => {
@@ -104,15 +118,15 @@ export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, ca
     if (draft) return uriFor(draft);
     return cachedBytes && uriFor({ bytes:cachedBytes.toUint8Array(),width:width!,height:height! });
   }, [open,draft,cachedBytes,width,height]);
-  const inlinePhoto = useMemo(() => thumbnail && cachedBytes ? uriFor({bytes:cachedBytes.toUint8Array(),
-    width:width!,height:height!}) : undefined, [thumbnail,cachedBytes,width,height]);
+  const inlinePhoto = useMemo(() => (thumbnail || sticker) && cachedBytes ? uriFor({bytes:cachedBytes.toUint8Array(),
+    width:width!,height:height!}) : undefined, [thumbnail,sticker,cachedBytes,width,height]);
   if (!draft && !cachedBytes) return null;
   return <>
     <Pressable testID="private-photo-open" accessibilityRole="button" disabled={disabled} onPress={() => setOpen(true)}
       style={{ minHeight:44, flexDirection:'row', gap:8, alignItems:'center', paddingHorizontal:card ? 0 : 12,
         ...(card ? {height:220,justifyContent:'center',backgroundColor:C.pale,borderRadius:5} : {}) }}>
       {inlinePhoto ? <Image testID="memory-photo-thumbnail" source={{uri:inlinePhoto}} accessibilityIgnoresInvertColors
-        resizeMode="cover" style={{ width:'100%', height:220, borderRadius:5 }} />
+        resizeMode="cover" style={sticker ? { width:106,height:106,borderRadius:12 } : { width:'100%', height:220, borderRadius:5 }} />
         : <><ImageIcon color={C.pink} size={19} /><Text style={{ color:C.pink }}>{t('Fotoğrafı aç')}</Text></>}
     </Pressable>
     <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>

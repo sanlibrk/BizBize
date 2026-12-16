@@ -1,9 +1,12 @@
+import { useColors } from './AppearanceProvider';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
-import { Body, Button, C, Heading } from './ui';
+import { Body, Button, Heading } from './ui';
 import { useTranslation } from '../i18n/provider';
 
 export default function PairStartupLoading({ unavailable, retry }: { unavailable: boolean; retry: () => void }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   const [slow, setSlow] = useState(false);
   useEffect(() => {

@@ -6,7 +6,7 @@
 
 **İkinize özel sohbet, anılar ve isteğe bağlı konum paylaşımı.**
 
-Firebase Spark iPhone yayın adayı · Türkçe · English · Deutsch
+Firebase Spark · iPhone ve iPad yayın adayı · 8 arayüz dili
 
 [Yayın kontrolü](docs/RELEASE_CHECKLIST.md) · [Firebase Spark](docs/FIREBASE_SPARK.md) · [Mağaza metinleri](docs/APP_STORE_METADATA.md) · [Gizlilik](docs/PRIVACY_SPARK.md) · [Destek](docs/SUPPORT_SPARK.md)
 
@@ -16,34 +16,27 @@ Firebase Spark iPhone yayın adayı · Türkçe · English · Deutsch
 
 Biz Bize, iki kişinin tek kullanımlık davet koduyla eşleştiği özel bir alan. E-posta doğrulaması ve eşleşme tamamlandığında doğrudan **Sohbet** açılır. Konum ve Anılar alt menüden erişilebilir.
 
-## Özellikler
+## 0.1.2 (11) · yayın adayının kapsamı
 
-| Alan | Spark iPhone sürümü |
+| Alan | Adaydaki çalışma |
 |---|---|
-| Sohbet | Özel mesajlar, görev gönderme ve görev tamamlama |
-| Konum | Partnerin paylaştığı son konum, isteğe bağlı ön ve arka plan paylaşımı, tek dokunuşla durdurma |
-| Anılar | Tarihli metin notları, düzenleme ve silme, isteğe bağlı takvim |
-| Hesap | Kayıt, e-posta doğrulama, parola yenileme, davetle eşleşme ve hesap silme |
-| Güvenlik | Temel metin filtresi, içerik bildirme, partneri engelleme ve eşleşmeyi bitirme |
-| Diller | Uygulama içinden Türkçe, İngilizce veya Almanca seçimi |
-| Önizleme | Hesapsız örnek içerik ve canlı GPS kullanmadan arayüzü inceleme |
+| Özel sohbet | Davet oluşturma/girme, sağa kaydırarak yanıtlama, fotoğraf ve ses; ilk 15 dakikada metni düzenleme veya herkesten silme, cihazdan gizleme, metni kopyalama |
+| Çıkartmalar | 333 özgün Rex ve Teddy çizimi, kategori, arama ve son kullanılanlar; fotoğraftan kişisel çıkartma üretimi ve kendi kategorilerini oluşturma |
+| Konum ve Anılar | Açık izinle paylaşım; isteğe bağlı arka plan güncelleme; tarih, fotoğraf, not ve ses içeren anı kartları |
+| Profil ve ayarlar | Rex, Teddy veya profil fotoğrafı; 11 sohbet arka planı, açık/koyu/sistem görünümü, 8 arayüz dili |
+| Bildirimler | 7 özgün ses dosyası, sistem sesi veya sessiz modu; isteğe bağlı mesaj önizlemesi. Canlıya açılması, uyumlu kurallar ve bildirim hizmetinin doğrulanmasına bağlı. |
+| Güvenlik | İçerik bildirme, partner engelleme, hesap silme, eşleşme bazlı erişim; [tek görünümlük fotoğraf](docs/VIEW_ONCE_PHOTOS.md) prototipi adayda kapalı |
 
-## Güncel teknik durum
+Bu dal **yayın adayı kaynak koddur**, App Store'da yayında olduğu anlamına gelmez. [Gizlilik ve veri akışı](docs/APP_PRIVACY.md) · [Kabul testleri](docs/CHAT_INTERACTION_RELEASE_QA.md) · [Mağaza metni taslağı](docs/APP_STORE_0_1_2_DRAFT.md)
 
-Bu dal iPhone için seçilen yayın adayıdır. Firebase Authentication ve Firestore ücretsiz Spark planında çalışır. Fotoğraf yükleme kullanılmaz. Canlı Firebase doğrulamasının kapsamı yayın günlüğünde yer alır. [Yayın günlüğü](docs/RELEASE_PROGRESS_2026-12-07.md)
-
-**App Store kaydı:** BizBize Hasbihal `0.1.0 (2)`, [derlenen kaynak `104543f`](https://github.com/sanlibrk/BizBize/commit/104543f4b1488a21ef0f5a9e7128f846a6ea757c). Son doğrulanmış durum 7 Aralık 2026: `Waiting for Review`. Onay veya mağaza yayını doğrulanmadı. Bu daldaki sonraki belge güncellemeleri yeni bir derleme değildir.
-
-[PostgreSQL kullanan 0.2.0 geliştirme sürümü](https://github.com/sanlibrk/BizBize/tree/main) ve [Flutter Android istemcisi](https://github.com/sanlibrk/BizBize/tree/main/android-flutter) ayrıdır; bu iPhone başvurusuna dahil değildir.
-
-[Ders raporu, PDF ve sunum](https://github.com/sanlibrk/BizBize/tree/main/docs/academic) · [Kanıt ve sınırlılıklar](docs/RELEASE_PROGRESS_2026-12-07.md)
+[Ana daldaki PostgreSQL geliştirme sürümü, Android ve akademik belgeler](https://github.com/sanlibrk/BizBize/tree/main) bu adaya dahil değildir.
 
 ## Hızlı başlangıç
 
 Node.js 22.18 veya üzerini kullanın.
 
 ```bash
-git clone --branch ios/firebase-spark-notes https://github.com/sanlibrk/BizBize.git
+git clone --branch ios/0.1.2-build11-candidate https://github.com/sanlibrk/BizBize.git
 cd BizBize
 npm ci
 EXPO_PUBLIC_FIREBASE_PRODUCT=spark-notes npm run web

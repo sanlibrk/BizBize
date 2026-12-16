@@ -1,3 +1,4 @@
+import { useColors } from './AppearanceProvider';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Switch, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -9,7 +10,7 @@ import { relativeTime } from '../domain';
 import type { Message } from '../types';
 import { watchReceipt, setReceiptPref, confirmVisibleReceipt } from '../lib/receipts';
 import { chooseVisibleIncoming, READ_DWELL_MS, READ_THROTTLE_MS, type Receipt, type RowBounds, type Viewport } from '../lib/receiptPolicy';
-import { Body, C, Heading } from './ui';
+import { Body, Heading } from './ui';
 import { pingPresence, presenceAvailable, setPresencePreference, stopTyping, updateTyping, watchPresence, watchTyping } from '../lib/presence';
 import {
   PRESENCE_HEARTBEAT_MS, PRESENCE_LEASE_MS, presenceLabel, type PresenceData, type PresencePrefs,
@@ -90,6 +91,8 @@ export function TypingSettingProvider({ children }: { children: React.ReactNode 
 }
 
 export function PairStatusSettings() {
+  const C = useColors();
+
   const { t } = useTranslation();
   const [pairId, uid] = useStatusScope() ?? [];
   const snapshot = usePresence(uid, pairId);

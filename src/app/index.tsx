@@ -1,13 +1,15 @@
+import { useColors } from '../components/AppearanceProvider';
 import React from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Redirect } from 'expo-router';
 import { useApp } from '../store';
-import { C } from '../components/ui';
 import Auth from '../screens/Auth';
 import Pairing from '../screens/Pairing';
 import VerifyEmail from '../screens/VerifyEmail';
 import PairStartupLoading from '../components/PairStartupLoading';
 export default function Index() {
+  const C = useColors();
+
   const app = useApp();
   if (app.startup === 'auth-loading') return <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={C.pink} /></View>;
   if (app.startup === 'sign-in') return <Auth />;

@@ -1,3 +1,6 @@
+import { CHAT_DELETED_BODY, canDeleteOwnChatMessage, canDeleteOwnChatMessageForEveryone, canEditOwnChatMessage, chatMessageMutationsEnabled } from './chatMessageMutation';
+import { personalStickerPhoto } from './personalSticker';
+import { chatSticker, stickerLabel } from './chatStickers';
 import { MEMORY_PHOTO_PLACEHOLDER, PHOTO_PLACEHOLDER, privatePhotosEnabled, type PrivatePhoto, validPrivatePhoto } from './privatePhoto';
 import { MAX_VOICE_SECONDS, MEMORY_VOICE_PLACEHOLDER, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
 import { validChatReplyId } from './chatReply';
@@ -235,9 +238,17 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           updated_at:now(), sharing:true, version:args.version }); return {};
       }
       case 'sendMessage': {
+        const sticker = chatSticker(args.sticker_id);
+        if (args.sticker_id !== undefined && (!sticker || args.kind !== 'text' || args.task_scope !== undefined
+          || args.photo !== undefined || args.voiceBytes !== undefined || args.body !== stickerLabel(sticker, 'tr')))
+          throw new Error('Sticker gönderilemedi.');
         const voice = args.voiceBytes;
         const duration = args.voiceSeconds;
         const photo = args.photo as PrivatePhoto | undefined;
+        const photoSticker = args.photo_sticker;
+        if (photoSticker !== undefined && (photoSticker !== true || !photo || !personalStickerPhoto(photo)
+          || sticker || args.task_scope !== undefined || voice !== undefined || duration !== undefined))
+          throw new Error('Kişisel sticker geçersiz.');
         if (photo !== undefined && (!privatePhotosEnabled || !photo || voice !== undefined
           || args.kind !== 'text' || args.body !== PHOTO_PLACEHOLDER || !validPrivatePhoto(photo)))
           throw new Error('Fotoğraf hazırlanamadı.');
@@ -255,8 +266,11 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         const messageRef = doc(room.ref, 'messages', String(args.id));
         const message = { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
+          ...(chatMessageMutationsEnabled && args.kind === 'text' ? {server_created_at:serverTimestamp()} : {}),
           ...(isTaskScope(scope) ? { task_scope: scope } : {}),
           ...(replyTo ? { reply_to: replyTo } : {}),
+          ...(sticker ? { sticker_id: sticker.id } : {}),
+          ...(photoSticker === true ? { photo_sticker: true } : {}),
           ...(photo ? photoFields(photo) : {}),
           ...(voice instanceof Uint8Array ? { voice_bytes: Bytes.fromUint8Array(voice), voice_seconds: duration } : {}),
         };
@@ -274,6 +288,36 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           });
           return batch.commit();
         } : undefined, () => services().auth.currentUser?.uid === uid);
+        return {};
+      }
+      case 'editChatMessage':
+      case 'deleteChatMessage': {
+        if (!chatMessageMutationsEnabled) throw new Error('Mesaj güncellenemedi.');
+        const room = await activePair();
+        if (room.pid !== args.expectedPairId || room.pair.members.length !== 2 || services().auth.currentUser?.uid !== uid)
+          throw new Error('Eşleşme sona erdi.');
+        if (typeof args.id !== 'string' || !validChatReplyId(args.id)) throw new Error('Kayıt bulunamadı.');
+        const target = doc(room.ref, 'messages', args.id);
+        const editing = name === 'editChatMessage';
+        const body = editing && typeof args.body === 'string' ? args.body.trim() : '';
+        if (editing && (!body || body.length>2000 || !textAllowed(body)))
+          throw new Error('Bu metin içerik kurallarına uygun değil.');
+        await runTransaction(db(), async tx => {
+          const current = (await tx.get(target)).data();
+          if (services().auth.currentUser?.uid !== uid || !current || current.couple_id !== room.pid
+            || current.id !== target.id || !canDeleteOwnChatMessage(current,uid))
+            throw new Error(editing ? 'Mesaj güncellenemedi.' : 'Mesaj silinemedi.');
+          if (editing) {
+            // The local check is just immediate feedback. Firestore request.time is authoritative.
+            if (!canEditOwnChatMessage(current,uid)) throw new Error('Mesaj düzenleme süresi doldu.');
+            if (body !== current.body) tx.update(target,{ body, edited_at:serverTimestamp() });
+            return;
+          }
+          if (!canDeleteOwnChatMessageForEveryone(current,uid)) throw new Error('Herkesten silme süresi doldu.');
+          tx.set(target,{ id:current.id, couple_id:current.couple_id, author_id:current.author_id, kind:'text',
+            body:CHAT_DELETED_BODY, created_at:current.created_at, completed_at:null, memory_id:null,
+            ...(current.server_created_at ? {server_created_at:current.server_created_at} : {}), deleted_at:serverTimestamp() });
+        });
         return {};
       }
       case 'completeTask': {

@@ -30,7 +30,7 @@ export function makeFirestoreChatPushStore(db, auth) {
     const pair = pairSnap.data(), message = messageSnap.data();
     if (pair?.status !== 'active' || !Array.isArray(pair.members) || pair.members.length !== 2 ||
         !pair.members.every(identity) || pair.members[0] === pair.members[1] ||
-        !pair.members.includes(message?.author_id)) return null;
+        !pair.members.includes(message?.author_id) || message.deleted_at !== undefined) return null;
 
     const author = message.author_id;
     const partner = pair.members.find(uid => uid !== author);
@@ -57,7 +57,7 @@ export function makeFirestoreChatPushStore(db, auth) {
       device: uniqueEndpoint ? {
         owner: device.owner, platform: device.platform, optIn: device.optIn,
         sessionActive: device.sessionActive, optedInAtMs: timestamp(device.optedInAt),
-        expiresAtMs: timestamp(device.expiresAt), token: device.token, language: device.language,
+        expiresAtMs: timestamp(device.expiresAt), token: device.token, language: device.language, soundPreference: device.soundPreference,
       } : undefined,
       revision: revisionOf([pairSnap, messageSnap, authorSnap, partnerSnap, outboundBlock, inboundBlock, deviceSnap, ...sameToken]),
     };

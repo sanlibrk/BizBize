@@ -1,3 +1,5 @@
+import { PairProfileProvider } from './components/PairProfileProvider';
+import { chatSticker, stickerLabel } from './lib/chatStickers';
 import type { PairInvite } from './lib/invites';
 import { validChatReplyId } from './lib/chatReply';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
@@ -25,7 +27,7 @@ type Store = Partial<DailyMemoryActions> & {
   startup: StartupRoute; pairCheckUnavailable: boolean; pairCheckAttempt: number; retryPairStartup: () => void;
   coupleId?: string; pendingInvite?: PairInvite; sync: string; error: string; setError: (s: string) => void;
   openPreview: (empty?: boolean) => Promise<void>; exit: () => Promise<void>;
-  refresh: () => Promise<void>; send: (body: string, scope: TaskScope | null, replyTo?: string) => Promise<void>;
+  refresh: () => Promise<void>; send: (body: string, scope: TaskScope | null, replyTo?: string, stickerId?: string) => Promise<void>;
   convertTaskToMemory?: (id: string) => Promise<{ created: boolean }>;
   actOnTask: (id: string, action: TaskAction) => Promise<void>; addMemory: (draft: MemoryDraft, taskId?: string) => Promise<void>;
   removeMemory: (id: string) => Promise<void>; disconnect: () => Promise<void>; deleteAccount: () => Promise<void>;
@@ -134,8 +136,12 @@ export function Provider({ children }: { children: React.ReactNode }) {
     }
     epoch.current++; setPreview(false); setData(EMPTY_DATA); setError('');
   };
-  const send = async (body: string, scope: TaskScope | null, replyTo?: string) => {
-    const text = body.trim();
+  const send = async (body: string, scope: TaskScope | null, replyTo?: string, stickerId?: string) => {
+    const sticker = chatSticker(stickerId);
+    if (stickerId !== undefined && (!sticker || scope || (!preview && !isSparkNotes) || data.members.length !== 2))
+      throw new Error('Sticker gönderilemedi.');
+    const text = sticker ? stickerLabel(sticker, 'tr') : body.trim();
+    const stickerField = sticker ? { sticker_id: sticker.id } : {};
     if (!text || text.length > 2000 || !coupleId) throw new Error('1–2000 karakterlik bir mesaj yaz.');
     if (replyTo !== undefined && (!validChatReplyId(replyTo) || scope || (!preview && !isSparkNotes)
       || !data.messages.some(message => message.id === replyTo && message.couple_id === coupleId))) {
@@ -143,9 +149,9 @@ export function Provider({ children }: { children: React.ReactNode }) {
     }
     const reply = replyTo ? { reply_to: replyTo } : {};
     if (preview) setData(d => ({ ...d, messages: [...d.messages, { id: Crypto.randomUUID(), couple_id: DEMO_COUPLE,
-      author_id: DEMO_USER, ...reply, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, completed_at: null, memory_id: null, created_at: new Date().toISOString() }] }));
+      author_id: DEMO_USER, ...reply, ...stickerField, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, completed_at: null, memory_id: null, created_at: new Date().toISOString() }] }));
     else {
-      await call('sendMessage', { id: Crypto.randomUUID(), ...reply, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
+      await call('sendMessage', { id: Crypto.randomUUID(), ...reply, ...stickerField, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
       await refresh();
     }
   };
@@ -194,7 +200,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     await call('deleteAccount');
     await signOutAccount(); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
   };
-  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, pendingInvite: pair.status === 'pending' && pair.pairId === coupleId ? pair.invite : undefined, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory, convertTaskToMemory } : {}), openPreview, exit, refresh, send, actOnTask, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, pendingInvite: pair.status === 'pending' && pair.pairId === coupleId ? pair.invite : undefined, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory, convertTaskToMemory } : {}), openPreview, exit, refresh, send, actOnTask, addMemory, removeMemory, disconnect, deleteAccount }}><PairProfileProvider uid={userId} pairId={coupleId} members={data.members} preview={preview} verified={session?.user.emailVerified}>{children}</PairProfileProvider></Context.Provider>;
 }
 export function useApp() { const value = useContext(Context); if (!value) throw new Error('Provider missing'); return value; }
 

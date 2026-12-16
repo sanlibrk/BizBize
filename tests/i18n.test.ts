@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { english } from '../src/i18n/catalog';
+import { additionalCatalogs } from '../src/i18n/more';
+import { languages, isArabicScript, pushLanguage } from '../src/i18n/languages';
 import { german } from '../src/i18n/german';
 import { errorSource, intlLocale, parseLanguage, translate } from '../src/i18n/translate';
 import { privacySections, termsSections } from '../src/content/policies';
@@ -12,7 +14,7 @@ test('the persisted preference accepts only a supported language and defaults to
   assert.equal(parseLanguage('en'), 'en');
   assert.equal(parseLanguage('de'), 'de');
   assert.equal(intlLocale('de'), 'de-DE');
-  for (const saved of ['tr', 'fr', 'EN', '', null]) assert.equal(parseLanguage(saved), 'tr');
+  for (const saved of ['tr', 'he', 'EN', '', null]) assert.equal(parseLanguage(saved), 'tr');
   assert.equal(intlLocale('en'), 'en-US');
   assert.equal(intlLocale('tr'), 'tr-TR');
 });
@@ -70,4 +72,50 @@ test('German covers the English catalog, including interpolation values', () => 
   assert.equal(translate('de', 'Şifremi unuttum'), 'Passwort vergessen?');
   assert.match(dateLabel('2026-12-07', 'de'), /Dezember/);
   assert.equal(translate('de', '{0} dk önce', 2), 'Vor 2 Min.');
+});
+
+
+test('eight languages use real native labels, persisted IDs, locale dates and a safe push fallback', () => {
+  assert.deepEqual(languages.map(item => item.id), ['tr', 'en', 'de', 'fr', 'ru', 'ar', 'it', 'es']);
+  for (const {id, locale} of languages) { assert.equal(parseLanguage(id), id); assert.equal(intlLocale(id), locale); }
+  assert.equal(new Intl.DateTimeFormat(intlLocale('ar')).resolvedOptions().calendar, 'gregory');
+  assert.equal(pushLanguage('ar'), 'en');
+  assert.equal(pushLanguage('tr'), 'tr');
+  assert.equal(isArabicScript('💬 يكتب…'), true);
+  assert.equal(isArabicScript('123-ABCD'), false);
+});
+
+test('new core catalogs are independent, interpolate values and fall back explicitly', () => {
+  const core = ['Uygulama dili', 'Davet kodu', 'Giriş yap', 'Sohbet', 'Anılar', 'Konum',
+    'Gönder', 'Yanıtla', 'Okundu', 'Çevrimiçi', '💬 Yazıyor…', 'Gizlilik politikası', 'Hesabımı sil'];
+  const keys = Object.keys(additionalCatalogs.fr).sort();
+  assert.ok(keys.length >= 100);
+  for (const id of ['fr', 'ru', 'ar', 'it', 'es'] as const) {
+    const original = additionalCatalogs[id];
+    assert.deepEqual(Object.keys(original).sort(), keys);
+    for (const key of core) {
+      assert.ok(Object.hasOwn(original, key), id + ': ' + key);
+      assert.notEqual(translate(id, key), key);
+    }
+    const parameters = (text: string) => (text.match(/\{\d+\}/g) ?? []).sort();
+    for (const key of keys) assert.deepEqual(parameters(original[key]), parameters(key), id + ': ' + key);
+    assert.match(translate(id, 'Son görülme: {0}', '19:02'), /19:02/);
+    assert.equal(translate(id, 'Şifre değiştirme isteği geçersiz.'), translate('en', 'Şifre değiştirme isteği geçersiz.'));
+  }
+});
+
+test('the language list appears only in Settings, with a safe entry before pairing', () => {
+  for (const screen of ['Auth', 'VerifyEmail', 'Pairing']) {
+    const text = readFileSync('src/screens/' + screen + '.tsx', 'utf8');
+    assert.doesNotMatch(text, /<LanguageSelector\b/);
+    assert.match(text, /<LanguageSettingsShortcut\b/);
+  }
+  const settings = readFileSync('src/app/settings.tsx', 'utf8');
+  assert.match(settings, /app\.startup !== 'chat'/);
+  assert.match(settings, /<LanguageSelector\b/);
+  assert.match(readFileSync('src/screens/Settings.tsx', 'utf8'), /<LanguageSelector\b/);
+  const selector = readFileSync('src/components/LanguageSelector.tsx', 'utf8');
+  assert.match(selector, /accessibilityState=\{\{ expanded \}\}/);
+  assert.match(selector, /setLanguage\(item\.id\); setExpanded\(false\)/);
+  assert.doesNotMatch(selector, /forceRTL|allowRTL/);
 });

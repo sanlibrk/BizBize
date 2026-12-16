@@ -1,9 +1,20 @@
+const toneAssets = Object.values(require('./config/chat-push-tones.json')).filter(name => name.endsWith('.wav')).map(name => './assets/notification-tones/' + name);
 const { withInfoPlist } = require('expo/config-plugins');
 
 module.exports = ({ config }) => {
   const bundleIdentifier = process.env.BIZBIZE_IOS_BUNDLE_IDENTIFIER || config.ios?.bundleIdentifier;
   const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId;
   const chatPush = process.env.BIZBIZE_IOS_CHAT_PUSH === 'true';
+  const chatPushTones = chatPush && process.env.BIZBIZE_CHAT_PUSH_TONES === 'true';
+  if (chatPushTones && process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02'
+      && process.env.BIZBIZE_PUSH_TONE_ROLLOUT_ACKNOWLEDGED !== '1') {
+    throw new Error('Verify production push tone rules and relay with a signed candidate before enabling notification tone settings.');
+  }
+  const pushContentPreview = chatPush && process.env.BIZBIZE_PUSH_CONTENT_PREVIEW === 'true';
+  if (pushContentPreview && process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02'
+      && process.env.BIZBIZE_PUSH_PREVIEW_ROLLOUT_ACKNOWLEDGED !== '1') {
+    throw new Error('Verify the exact opt-in message-preview Rules and private release relay before enabling previews.');
+  }
   const apns = process.env.BIZBIZE_APNS_ENV;
   const storePush = chatPush && apns === 'production' && process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '0';
   const voice = process.env.EXPO_PUBLIC_FIREBASE_VOICE_NOTES === '1';
@@ -46,8 +57,8 @@ module.exports = ({ config }) => {
   const result = {
     ...config,
     ios: { ...config.ios, bundleIdentifier },
-    plugins: [...(config.plugins ?? []), ...(chatPush ? [['expo-notifications', {mode:apns}]] : [])],
-    extra: { ...config.extra, bizBizeChatPush: chatPush, ...(projectId ? { eas: { ...config.extra?.eas, projectId } } : {}) },
+    plugins: [...(config.plugins ?? []), ...(chatPush ? [['expo-notifications', {mode:apns, ...(chatPushTones ? {sounds:toneAssets} : {})}]] : [])],
+    extra: { ...config.extra, bizBizeChatPush: chatPush, bizBizeChatPushTones: chatPushTones, bizBizePushContentPreview:pushContentPreview, ...(projectId ? { eas: { ...config.extra?.eas, projectId } } : {}) },
   };
   // Image Picker explicitly disables microphone access; the voice-only mod reinstates the prompt
   // after all static plugins have run, and only when voice is enabled at build time.

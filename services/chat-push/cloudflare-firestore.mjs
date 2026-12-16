@@ -136,8 +136,8 @@ export function makeCloudflareFirestore({projectId, getAccessToken, fetcher = fe
   async function readEvent(request, transactionId, {pairId,messageId}) {
     const pairPath = 'sparkPairs/' + pairId;
     const [pairDoc,messageDoc] = await get(request,transactionId,[pairPath,pairPath + '/messages/' + messageId],
-      ['members','status','id','couple_id','kind','author_id']);
-    if (pairDoc.missing || messageDoc.missing) return null;
+      ['members','status','id','couple_id','kind','author_id','deleted_at']);
+    if (pairDoc.missing || messageDoc.missing || f(messageDoc).deleted_at !== undefined) return null;
     const members = arr(f(pairDoc).members)?.map(str);
     const author = str(f(messageDoc).author_id), kind = str(f(messageDoc).kind);
     const committedAtMs = time(messageDoc.createTime);
@@ -150,7 +150,7 @@ export function makeCloudflareFirestore({projectId, getAccessToken, fetcher = fe
     const [senderDoc,recipientDoc,outBlock,inBlock,deviceDoc] = await get(request,transactionId,
       ['sparkUsers/' + author,'sparkUsers/' + partner,
         'sparkBlocks/' + author + '/accounts/' + partner, 'sparkBlocks/' + partner + '/accounts/' + author,devicePath],
-      ['pair_id','owner','platform','optIn','sessionActive','optedInAt','expiresAt','token','language']);
+      ['pair_id','owner','platform','optIn','sessionActive','optedInAt','expiresAt','token','language','soundPreference']);
     const d = f(deviceDoc), token = str(d.token);
     let matching = [];
     if (outBlock.missing && inBlock.missing && !deviceDoc.missing && str(d.pair_id) === pairId && valid(PUSH_TOKEN,token)) {
@@ -170,7 +170,7 @@ export function makeCloudflareFirestore({projectId, getAccessToken, fetcher = fe
       blocked:!outBlock.missing || !inBlock.missing,
       device:unique ? {owner:str(d.owner),platform:str(d.platform),optIn:bool(d.optIn),sessionActive:bool(d.sessionActive),
         optedInAtMs:time(field(d.optedInAt,'timestampValue')),expiresAtMs:time(field(d.expiresAt,'timestampValue')),
-        token,language:str(d.language)} : undefined,
+        token,language:str(d.language),soundPreference:str(d.soundPreference)} : undefined,
       revision:await revisionOf([pairDoc,messageDoc,senderDoc,recipientDoc,outBlock,inBlock,deviceDoc,...matching]),
     };
   }

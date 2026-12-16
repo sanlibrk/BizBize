@@ -1,0 +1,2000 @@
+[
+  {
+    "id": "rt-01",
+    "label": "Kahkaha",
+    "section": "Rex tek başına",
+    "sha256": "7886ff525c8a3a7d89587fd5e0742916f5460ccaad35c621820214abd524583f"
+  },
+  {
+    "id": "rt-02",
+    "label": "Dalga geçiyorum",
+    "section": "Rex tek başına",
+    "sha256": "092b7f350a86d84dc07e6448a4997df0b4f97aec7fb73717bb059186725df060"
+  },
+  {
+    "id": "rt-03",
+    "label": "Gülmekten dağıldım",
+    "section": "Rex tek başına",
+    "sha256": "a244c692a6fe16238831ad019b31409b7c8aa4408ded650b9a0fa5a2de2c55dd"
+  },
+  {
+    "id": "rt-04",
+    "label": "Çok sevindim",
+    "section": "Rex tek başına",
+    "sha256": "332c7a303854dd1cb6b52bcdd95088242f1514b1b0cc040605fb545944b75bd2"
+  },
+  {
+    "id": "rt-05",
+    "label": "Moralim bozuk",
+    "section": "Rex tek başına",
+    "sha256": "b6b6f856ead41245f6455bcbd94338221af9300fd66c5582d8096806e3c123c4"
+  },
+  {
+    "id": "rt-06",
+    "label": "Ağlıyorum",
+    "section": "Rex tek başına",
+    "sha256": "90ba1ee007a16530cac43137d7b4d349a4cc024e6d3cd012d09595fc3adf2ab1"
+  },
+  {
+    "id": "rt-07",
+    "label": "Özledim",
+    "section": "Rex tek başına",
+    "sha256": "7eb6edbadcd81addb42da92251c449f155ab13d3938069a25b2904a0e6b35d5e"
+  },
+  {
+    "id": "rt-08",
+    "label": "Özür dilerim",
+    "section": "Rex tek başına",
+    "sha256": "2d9bc20d323da5aaddbd2029ef4f0acdd078ce6c9a5dcf7e3410e371a5db7339"
+  },
+  {
+    "id": "rt-09",
+    "label": "Şok oldum",
+    "section": "Rex tek başına",
+    "sha256": "a7c7ae1091a593add41882eae15de2cc72c613e065b445696d15fe968fb5ae08"
+  },
+  {
+    "id": "rt-10",
+    "label": "Sinirlendim",
+    "section": "Rex tek başına",
+    "sha256": "37d61d31ed3840c1836be0e83cf2ce2f235145074a7adb83cb87ba6a727ee1b5"
+  },
+  {
+    "id": "rt-11",
+    "label": "Hadi oradan",
+    "section": "Rex tek başına",
+    "sha256": "c9e9094d348aa785dda6b3cf237e5aba01e0f03d26011e720cb345c09e038bdb"
+  },
+  {
+    "id": "rt-12",
+    "label": "Çok utandım",
+    "section": "Rex tek başına",
+    "sha256": "8742da3af1e943a3cf365bb8b4df4e3b50f35c036e52b98ff6f421c5469d9569"
+  },
+  {
+    "id": "rt-13",
+    "label": "İyi geceler",
+    "section": "Rex tek başına",
+    "sha256": "5dc3ae94f0d9d09ab2760532ec7a4d4f74757422f9c31f12fb36cc840755dd7a"
+  },
+  {
+    "id": "rt-14",
+    "label": "Kutluyorum",
+    "section": "Rex tek başına",
+    "sha256": "051c2293e4558a6974f5d387e886da468004783557231c6530179b01dd043553"
+  },
+  {
+    "id": "rt-15",
+    "label": "Oldu bu iş",
+    "section": "Rex tek başına",
+    "sha256": "bca49eafd4ed4ed709b8cbbb51ee2f5f6c3e999654330097031b0c79c029fbb1"
+  },
+  {
+    "id": "rt-16",
+    "label": "Öpücük",
+    "section": "Rex tek başına",
+    "sha256": "d19b78235281ff80c2dc1b2980e6c822dc6a953d996b2a7f57205e032737de97"
+  },
+  {
+    "id": "rt-17",
+    "label": "Kahkaha",
+    "section": "Teddy tek başına",
+    "sha256": "b21bf06d097bf271392fc2558ed41f6ecd7fcfad12b77ce24de87dcea797edb8"
+  },
+  {
+    "id": "rt-18",
+    "label": "Takılıyorum sana",
+    "section": "Teddy tek başına",
+    "sha256": "6c97ff96d45f618b061f4b1cf6f53123d92320840a60100cd4d1bd0c979ebc89"
+  },
+  {
+    "id": "rt-19",
+    "label": "Gülmekten öldüm",
+    "section": "Teddy tek başına",
+    "sha256": "18fcb25543423565f412287ee301e1703002a9bec1d45101cf9bb7c93de82bac"
+  },
+  {
+    "id": "rt-20",
+    "label": "Çok mutluyum",
+    "section": "Teddy tek başına",
+    "sha256": "58cabdd214e9dfd3d105d0ff37f32ebb9725217fed8f2d116104625258995e76"
+  },
+  {
+    "id": "rt-21",
+    "label": "Üzüldüm",
+    "section": "Teddy tek başına",
+    "sha256": "45d8bcc1dfc6f99c0ce3019273791cd746c1d9bf0e8b3d1eee1e3845f3679d69"
+  },
+  {
+    "id": "rt-22",
+    "label": "Ağlıyorum",
+    "section": "Teddy tek başına",
+    "sha256": "76a6dbfc18a4e254b3ea855c68c3e7391fc2b478fb6d8037c37e19d2ae66261f"
+  },
+  {
+    "id": "rt-23",
+    "label": "Seni özledim",
+    "section": "Teddy tek başına",
+    "sha256": "c5008dd812c9ba4e1ff441152edb6aa6f7dd83476b888d9eeeca9f47a582a1c0"
+  },
+  {
+    "id": "rt-24",
+    "label": "Affet beni",
+    "section": "Teddy tek başına",
+    "sha256": "869f21bf2cf6db10404523ba7f6983dd36843c508b4ca08eee73f3232d6a31db"
+  },
+  {
+    "id": "rt-25",
+    "label": "Yok artık",
+    "section": "Teddy tek başına",
+    "sha256": "e1fca83a815e20c3bd80851c3cc50cd735770eff91ffec837829104d7d35d5c7"
+  },
+  {
+    "id": "rt-26",
+    "label": "Çok kızdım",
+    "section": "Teddy tek başına",
+    "sha256": "edca7a04fa84cc4e4e2086d5d77f29bfb22de3e4f2c9cce53abe425bb8aaebdb"
+  },
+  {
+    "id": "rt-27",
+    "label": "Göz devirdim",
+    "section": "Teddy tek başına",
+    "sha256": "513e97c7c4a911673bcccbb935d0d4cf7caa8cb1cf0fce2f6f12626be29618d4"
+  },
+  {
+    "id": "rt-28",
+    "label": "Yüzüm kızardı",
+    "section": "Teddy tek başına",
+    "sha256": "4e5be58f293c9cfb2819c1fc170205b49c2976cf68c3a61becc464905b7f251b"
+  },
+  {
+    "id": "rt-29",
+    "label": "Uyuyakaldım",
+    "section": "Teddy tek başına",
+    "sha256": "30b82686036ebc23e46001e96c3d27ef9818aa6987ea32e4b16783ebbe9180eb"
+  },
+  {
+    "id": "rt-30",
+    "label": "Hadi kutlayalım",
+    "section": "Teddy tek başına",
+    "sha256": "b4afdd46605f8db749bf1892e9c9b02ff112d3f048ae3cecb4f78120108db596"
+  },
+  {
+    "id": "rt-31",
+    "label": "İçim rahatladı",
+    "section": "Teddy tek başına",
+    "sha256": "cd606ca322ab030351af26eec2de085090ab0011e27dd85b90c5a07aa8ef9ce2"
+  },
+  {
+    "id": "rt-32",
+    "label": "Öpücük",
+    "section": "Teddy tek başına",
+    "sha256": "74d4fd54521657affeca0cabf0b24a4db6800d00776f7d55514b10e25cb3775e"
+  },
+  {
+    "id": "rt-33",
+    "label": "Kavuşma",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "2066d65b04593962f2014936d36449415185c33a7018d8f9ed9d37cffffc0f38"
+  },
+  {
+    "id": "rt-34",
+    "label": "Burun buruna",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "e335307bcdb5ff6ccd1f9a7a2816de4b8b7ea8315420d0041b95fcf9ae39f70a"
+  },
+  {
+    "id": "rt-35",
+    "label": "Yanak öpücüğü",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "6ada05f34188404bf8eb85157eeb8fabd2054e8b80a71ab466d47555c1835594"
+  },
+  {
+    "id": "rt-36",
+    "label": "Beraber kahkaha",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "385f28a460ccebedfe19a7d67c4f1278a0222908b2a04fa68cc03346d8b3e6b5"
+  },
+  {
+    "id": "rt-37",
+    "label": "Yanındayım",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "4930074296bf0003b64092c57575e2857bb5d04710d2194747e025594cc4a0f3"
+  },
+  {
+    "id": "rt-38",
+    "label": "Sana koşuyorum",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "7280927a3af354415295c93354b6fb60743f25dba8101ea89b1d522c164bd255"
+  },
+  {
+    "id": "rt-39",
+    "label": "Çak bir beşlik",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "0cfaa251f8ed4526c630fbdf1d8c588e98b22ef064d0b250869f77ceae9e8e38"
+  },
+  {
+    "id": "rt-40",
+    "label": "Trip attım",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "42eda2ba9c22662e9b38c0fffbb8fc1372dbccdaf205ed0f83c938a0eb0c4b21"
+  },
+  {
+    "id": "rt-41",
+    "label": "Barışalım",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "c0664c6114f6ad5d425f13a0210786e6532ec2d982b6e6ac47ffee8792a665f3"
+  },
+  {
+    "id": "rt-42",
+    "label": "Şakalaşıyoruz",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "bebd286aca279832e3ed88d4a4794b1fc22d2224b33527af2d25b8f0fd222d69"
+  },
+  {
+    "id": "rt-43",
+    "label": "Birlikte uyuyalım",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "7bdc1c2b24abe481ee962163e1626d1cfe5ceabfa3f3d4895082254273d62fa3"
+  },
+  {
+    "id": "rt-44",
+    "label": "Mutluluktan uçuyoruz",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "e77ac53df996fc0937515410810b28a509057b0fd2f87bfc89cf78493defd17f"
+  },
+  {
+    "id": "rt-45",
+    "label": "Sıkı sarılma",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "0630f7fcf3facc29834765aa26f052564e411ed5ab98f89dec0ad6fb38921110"
+  },
+  {
+    "id": "rt-46",
+    "label": "İki kişilik kalp",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "cd3e1057099fedf03baf49e7ec5aae115d49515fdbdf0b13493fcb969c398424"
+  },
+  {
+    "id": "rt-47",
+    "label": "Yan göz",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "8fbf83409f0c182d58a7d7f76cd5fa0b7528d1d2c0b9ca4bc37d782e965b08df"
+  },
+  {
+    "id": "rt-48",
+    "label": "El ele",
+    "section": "Rex ve Teddy birlikte",
+    "sha256": "1ab8e9c4d073de4adf23bc623dfbfc3647457d07f1d258d5c3938871222639a1"
+  },
+  {
+    "id": "rt-49",
+    "label": "Teddy’den yanak öpücüğü",
+    "section": "Aşk",
+    "sha256": "de346099a560a1b66a12dac5e91305b8e5a4352a5ab596b95f777e9529734807"
+  },
+  {
+    "id": "rt-50",
+    "label": "Rex’ten yanak öpücüğü",
+    "section": "Aşk",
+    "sha256": "a079e908ac9669af69d03f279a7bc622e88e8bdee0d9c8a1698f3cc0913f704c"
+  },
+  {
+    "id": "rt-51",
+    "label": "Teddy öpücük yolluyor",
+    "section": "Aşk",
+    "sha256": "09908c3c80e3d929677a05dfe542f72db3417c4c0b6b252ea79c3485ec591d4b"
+  },
+  {
+    "id": "rt-52",
+    "label": "Rex öpücük yolluyor",
+    "section": "Aşk",
+    "sha256": "50f9ea91f97e0bbd362fd755ae8ce5cbeea1938ac2b8dc20ce5d70837dcb0f1d"
+  },
+  {
+    "id": "rt-53",
+    "label": "Seni sımsıkı sardım",
+    "section": "Aşk",
+    "sha256": "ad1419eabe09c2e8c0e50e131a2f5ae65a0c4ff00634d72560ce0f3de2b796bf"
+  },
+  {
+    "id": "rt-54",
+    "label": "Alın alına",
+    "section": "Aşk",
+    "sha256": "4dce6d471846717d563b71de24bd582acedc1e06e861380313f0a0d8a148d15d"
+  },
+  {
+    "id": "rt-55",
+    "label": "Kalbimin diğer yarısı",
+    "section": "Aşk",
+    "sha256": "6513a47a2b127e381dec33d668652426b7c7f1109d1300fe66b24baede59414e"
+  },
+  {
+    "id": "rt-56",
+    "label": "Sevinçten havalara",
+    "section": "Aşk",
+    "sha256": "9c3a2d048876a3468e3f1ce632bf6ebfddc9f12531c575e3c89f76bf19761c89"
+  },
+  {
+    "id": "rt-57",
+    "label": "Sana bir gül",
+    "section": "Aşk",
+    "sha256": "7fe07c3c40f87cfffa0546da3cc6c26d41abfe5d5816b76748cf06cee1185fda"
+  },
+  {
+    "id": "rt-58",
+    "label": "Sana aşk mektubu",
+    "section": "Aşk",
+    "sha256": "606f10ebafe05f2e3bb9104944858db48bc1e04943993b186af756d10f3b0506"
+  },
+  {
+    "id": "rt-59",
+    "label": "Kalp gözler",
+    "section": "Aşk",
+    "sha256": "65b8ad1f86441933a5d709384d406b80e96234f775c12f60e420d35be6e62d0a"
+  },
+  {
+    "id": "rt-60",
+    "label": "Alnından öptüm",
+    "section": "Aşk",
+    "sha256": "1749c44047c7ac43836b091cee5a0c9da33b482db5ea2464faaf4c4a4816316e"
+  },
+  {
+    "id": "rt-61",
+    "label": "Söz veriyorum",
+    "section": "Aşk",
+    "sha256": "827cb05e2f949b6522edb85fd4e583bc6c4874ef64192e6ca21ebfa9f1509d8e"
+  },
+  {
+    "id": "rt-62",
+    "label": "Battaniye altında",
+    "section": "Aşk",
+    "sha256": "cdb7b2a42ee041096d92ddc68577c02a5f38df482c30f6b715c517ebe6566d78"
+  },
+  {
+    "id": "rt-63",
+    "label": "Öpücük öpücük",
+    "section": "Aşk",
+    "sha256": "d301c7223f8d7ff42cecf48755bc6eb20c92807d00ba4dbdeed694673f1b233d"
+  },
+  {
+    "id": "rt-64",
+    "label": "Yıldızların altında",
+    "section": "Aşk",
+    "sha256": "1ef107d3066d86bf09fb9a4045f40f0c7630131c2c602819945550cdaaa101dc"
+  },
+  {
+    "id": "rt-65",
+    "label": "Ciddi misin?",
+    "section": "Tepkiler",
+    "sha256": "41fe25ffaa602bcf356d80898da0457cd83e3b7ce55109f6643694167bfb4fd2"
+  },
+  {
+    "id": "rt-66",
+    "label": "Yok artık Rex",
+    "section": "Tepkiler",
+    "sha256": "fccff7ff27b9fc38371611581a522610d558616010dd9df5cc75cb9d7765c8a0"
+  },
+  {
+    "id": "rt-67",
+    "label": "Şüphelendim",
+    "section": "Tepkiler",
+    "sha256": "3db069523304bd0b98e96d86e71fec9ca7574028d7e82f79a5a47fd0b6b938df"
+  },
+  {
+    "id": "rt-68",
+    "label": "Şoktayım",
+    "section": "Tepkiler",
+    "sha256": "c28b284f753fcc7968886cc2e191ebada67eb3bdb328039d4b5d5ce21a08e081"
+  },
+  {
+    "id": "rt-69",
+    "label": "Hadi bakalım",
+    "section": "Tepkiler",
+    "sha256": "1c9081acac2025548fbeb9cb72d9a7a89880bac6c1f298a2fde8fe5ba89d76b9"
+  },
+  {
+    "id": "rt-70",
+    "label": "Trip attım",
+    "section": "Tepkiler",
+    "sha256": "33157d7e1bf7d4723899c1c438c71e670e39f6453a91ffc7da2f7302e3054d57"
+  },
+  {
+    "id": "rt-71",
+    "label": "Bakıyorum",
+    "section": "Tepkiler",
+    "sha256": "2f840e3ea009d192255b1d0cc8446f87ce7ea7fb9c657ab330f48983f30f887a"
+  },
+  {
+    "id": "rt-72",
+    "label": "Yerlere yattım",
+    "section": "Tepkiler",
+    "sha256": "214ddf16d67286ade196f29c7f959f0057e92d84b7a9800416751349e09976dc"
+  },
+  {
+    "id": "rt-73",
+    "label": "Mendil lazım",
+    "section": "Tepkiler",
+    "sha256": "103c0c27134bab2331b1c2f78a953e8a9d3bb700f91840b2a899b5ea0010cedf"
+  },
+  {
+    "id": "rt-74",
+    "label": "Yanındayım",
+    "section": "Tepkiler",
+    "sha256": "9b3f6d44140f30bef12f155ec00cb99ba4f9e67bd2b2a2c4c7b596b78c718c0d"
+  },
+  {
+    "id": "rt-75",
+    "label": "Küstüm sana",
+    "section": "Tepkiler",
+    "sha256": "5c06daa11a961e8f31ab2bdcc360eea9f605ae10891101973093174ca2268f78"
+  },
+  {
+    "id": "rt-76",
+    "label": "Anlamadım",
+    "section": "Tepkiler",
+    "sha256": "7d99a59b090bef045f217139d2221b682114ada59403b806ba0167885341bba8"
+  },
+  {
+    "id": "rt-77",
+    "label": "Hadi oradan",
+    "section": "Tepkiler",
+    "sha256": "239947ef22f22ffe0dd141f5a2ef9013ad7cfb3a2420908976fe14eeae3a7419"
+  },
+  {
+    "id": "rt-78",
+    "label": "Duymadım say",
+    "section": "Tepkiler",
+    "sha256": "41265109e1904f161f5b11fff0fd74886249fd16594066f13916c0cc51d86c7f"
+  },
+  {
+    "id": "rt-79",
+    "label": "Bir düşüneyim",
+    "section": "Tepkiler",
+    "sha256": "f0640742c8e5998a81759b2bc51f7d9aa89ca759fdaca6a5b58619a70b1be6ed"
+  },
+  {
+    "id": "rt-80",
+    "label": "Anlaştık",
+    "section": "Tepkiler",
+    "sha256": "226ae923840cc1f125bee94492373136cb4cee7112fdcfaa180344be8fa8eba5"
+  },
+  {
+    "id": "rt-81",
+    "label": "Bir çay içelim",
+    "section": "Günlük",
+    "sha256": "b9079cc086e7a613617ee758abeba7fd9e2710ddfd13a7350bead0f54db7c555"
+  },
+  {
+    "id": "rt-82",
+    "label": "Günaydın",
+    "section": "Günlük",
+    "sha256": "33b3ebea19a6e02314e20871ce5290f5439ad3456e7c5c0ef44f2e208cf520a5"
+  },
+  {
+    "id": "rt-83",
+    "label": "İyi geceler",
+    "section": "Günlük",
+    "sha256": "89c6fe1b694e3e3cbd63ccc75264ca33e070085690a526b3dbcb0a67dcedb5f2"
+  },
+  {
+    "id": "rt-84",
+    "label": "Geçmiş olsun",
+    "section": "Günlük",
+    "sha256": "1f977c9718682eebda2eae6f43adcb3de3d23ba97bfb205ebae2d210d72f13f6"
+  },
+  {
+    "id": "rt-85",
+    "label": "Sana çorba getirdim",
+    "section": "Günlük",
+    "sha256": "743cd9bfa145887de7b36981fdd95d7f8281a678f39f4d7000d519026ccf8f16"
+  },
+  {
+    "id": "rt-86",
+    "label": "Bekliyorum",
+    "section": "Günlük",
+    "sha256": "f7c824ba7cde04ebb1ed2205078017ec048a121affcb881bdd8e3a61cc70e42e"
+  },
+  {
+    "id": "rt-87",
+    "label": "Koşarak geliyorum",
+    "section": "Günlük",
+    "sha256": "aab56c7a5d2c42e7c118c439e85270b4b8d220c32cf6485b7ba2bb32d8617cf1"
+  },
+  {
+    "id": "rt-88",
+    "label": "Sana bir not",
+    "section": "Günlük",
+    "sha256": "3e2a3fe1075a51bd1a5171ccc078e1f7ef8bf6174e01f0552a66d37d50a1cbc1"
+  },
+  {
+    "id": "rt-89",
+    "label": "Kalbim sende",
+    "section": "Günlük",
+    "sha256": "5f71d6a4a18d304eae09ef04b8c65be30afdd4710276296b656d9ae508458089"
+  },
+  {
+    "id": "rt-90",
+    "label": "Çiçekler senin",
+    "section": "Günlük",
+    "sha256": "33c1edd25cb69fa3280b2ff4115bab4afd52feb4996707ef1917944dbaf609ae"
+  },
+  {
+    "id": "rt-91",
+    "label": "İyi ki doğdun",
+    "section": "Günlük",
+    "sha256": "92ddd1b3f85f4f0e62242180ebf4ba89a5eb439f016fa0f52c9a16dab685e5c9"
+  },
+  {
+    "id": "rt-92",
+    "label": "Kutlayalım",
+    "section": "Günlük",
+    "sha256": "ae8f685a7325337f9c6e2b4478ef61bd8cbf052235174bb851f66387d74947f0"
+  },
+  {
+    "id": "rt-93",
+    "label": "Derse dönelim",
+    "section": "Günlük",
+    "sha256": "43b4983c062d38ab674f7d1358f9cd40c4f79aeb45a517b9bd30112c454c8fbe"
+  },
+  {
+    "id": "rt-94",
+    "label": "Hadi dans edelim",
+    "section": "Günlük",
+    "sha256": "ff7da5a2c9a530ad012d2cce427d9c4bb608429f91e78079464fe6c9c8cf3a1a"
+  },
+  {
+    "id": "rt-95",
+    "label": "Havalı Rex",
+    "section": "Günlük",
+    "sha256": "24b1ddcc8bf0ae8f68c92d1dc9e20a43941f7ddb7e8287fdf9b68aed218022dd"
+  },
+  {
+    "id": "rt-96",
+    "label": "Görüşürüz",
+    "section": "Günlük",
+    "sha256": "2f3b070e067db45fb7a602db516ed483af82852760e68423d2fb6644452f8a3c"
+  },
+  {
+    "id": "rt-97",
+    "label": "İyi geceler",
+    "section": "Yazılı",
+    "sha256": "959162df5774e400b7cf02dec123f03935c1c9d7266307850537e65e7cf20ca2"
+  },
+  {
+    "id": "rt-98",
+    "label": "Tatlı rüyalar",
+    "section": "Yazılı",
+    "sha256": "4ccc6374575d032f55a14ee17e1f3ee72f5d8d12d3db4651b586f8e0c441e7e3"
+  },
+  {
+    "id": "rt-99",
+    "label": "Teşekkürler",
+    "section": "Yazılı",
+    "sha256": "a92599be5af4decf07ce47657cea39fd55f50f1aedbec1d2054baeb16c595334"
+  },
+  {
+    "id": "rt-100",
+    "label": "Üzgünüm",
+    "section": "Yazılı",
+    "sha256": "fb4be12fc19405240c1e7fb6b70b92663c8047ef2e6b594b5bcb273c605c4b1d"
+  },
+  {
+    "id": "rt-101",
+    "label": "Özledim",
+    "section": "Yazılı",
+    "sha256": "cecf13a42efb6e346d06795555454a55a6fc3eeb95540674a3b7e5457aeb0221"
+  },
+  {
+    "id": "rt-102",
+    "label": "Günaydın",
+    "section": "Yazılı",
+    "sha256": "3bed95512c614f6c27c27db47a0dd414a95abfe10a63f15fca8c5e1629831a27"
+  },
+  {
+    "id": "rt-103",
+    "label": "Geçmiş olsun",
+    "section": "Yazılı",
+    "sha256": "807568afbb49802623ad62333d8c2c098c3cf5804804e6f2dd8e88b0e561ac59"
+  },
+  {
+    "id": "rt-104",
+    "label": "Hadi barışalım",
+    "section": "Yazılı",
+    "sha256": "71623968678eb938eefc116e69c4a43c37ba3c270bfb3a5d5879cbd8c3f61040"
+  },
+  {
+    "id": "rt-105",
+    "label": "Seni seviyorum",
+    "section": "Yazılı",
+    "sha256": "3163ae259a43e375ddc1be38994edb16b2f214c5fe0701058484c63c6f8c2d27"
+  },
+  {
+    "id": "rt-106",
+    "label": "Sarılalım",
+    "section": "Yazılı",
+    "sha256": "27333ab38b1c6f804a890362eed0353a2dc9fc9eca43738f3c9e0892a9c904d7"
+  },
+  {
+    "id": "rt-107",
+    "label": "Yanındayım",
+    "section": "Yazılı",
+    "sha256": "6969ef8718f7eac0f9d64b57b22b972c70f8a08963943512cb893c21bb79bf02"
+  },
+  {
+    "id": "rt-108",
+    "label": "Çok güldüm",
+    "section": "Yazılı",
+    "sha256": "b9cca93a86fd102572d28260fd7251a71ec419c8ae0319cf33d44c4bea867df9"
+  },
+  {
+    "id": "rt-109",
+    "label": "İyi ki varsın",
+    "section": "Yazılı",
+    "sha256": "2323314edb53759b630ba04d6a20018a850266ceb3ab8aab6800324ebca8e051"
+  },
+  {
+    "id": "rt-110",
+    "label": "Tebrikler!",
+    "section": "Yazılı",
+    "sha256": "148424c46243f96e63c000550abaad472012cf421f38ad38c84477051e7914d3"
+  },
+  {
+    "id": "rt-111",
+    "label": "Bir dakika",
+    "section": "Yazılı",
+    "sha256": "16b52666494a123c1050f6316263aba9e56fe8cf35be3bbd0b7e7d4354f80891"
+  },
+  {
+    "id": "rt-112",
+    "label": "Görüşürüz",
+    "section": "Yazılı",
+    "sha256": "1d2d4f0baba2ec77d55b492420301b86334510be33eddf3d1f21bedd1bb897a0"
+  },
+  {
+    "id": "rt-113",
+    "label": "Kravatını düzelteyim",
+    "section": "Aşk, küçük jestler",
+    "sha256": "74ac0462d1be9db1ddab0f4c9a68153b6d0176676c0d741fe657574f9741b66e"
+  },
+  {
+    "id": "rt-114",
+    "label": "Öpücük yakaladım",
+    "section": "Aşk, küçük jestler",
+    "sha256": "28d2a6eae4d68e5abb0db148ccb9fbf1a259a48cad122f2755c49a52f3a9f85e"
+  },
+  {
+    "id": "rt-115",
+    "label": "Gel yanıma",
+    "section": "Aşk, küçük jestler",
+    "sha256": "042e80ceb88aa8e0059e95a6008a9296a304910cdfac6b29a0506665f04781c3"
+  },
+  {
+    "id": "rt-116",
+    "label": "Sen ıslanma",
+    "section": "Aşk, küçük jestler",
+    "sha256": "acff2f50eb8116924bf0e81e33377dc1e9a2b0974a6840ea90770ebd4be526d5"
+  },
+  {
+    "id": "rt-117",
+    "label": "Yanağında izim",
+    "section": "Aşk, küçük jestler",
+    "sha256": "a30b5343491f11ee9f3264122004557e49b1e4ebaeee577a6a41a18f405c4483"
+  },
+  {
+    "id": "rt-118",
+    "label": "Sana uzun bir mektup",
+    "section": "Aşk, küçük jestler",
+    "sha256": "ba97bd032055c88e5f8186a1b1172c4f11226f366f78940d6ed1ba9a472fda10"
+  },
+  {
+    "id": "rt-119",
+    "label": "Kalbin yarısı sende",
+    "section": "Aşk, küçük jestler",
+    "sha256": "69914749b9c9e1abe607f548e250099e7ef78122169adbad75fe9deb140903c3"
+  },
+  {
+    "id": "rt-120",
+    "label": "Sana yer açtım",
+    "section": "Aşk, küçük jestler",
+    "sha256": "672fed285a39bf3ac45fd4d1ea0b6d14fa22aa6375fc9839358718b1c90c4976"
+  },
+  {
+    "id": "rt-121",
+    "label": "Yoluna çiçek döktüm",
+    "section": "Aşk, küçük jestler",
+    "sha256": "70f81df73c361f4d86fd7ad52fff3d4df60228274c81c50c9474f0f91db47d96"
+  },
+  {
+    "id": "rt-122",
+    "label": "Kapüşonunu aldım",
+    "section": "Aşk, küçük jestler",
+    "sha256": "0fffa557645bf57614e5f85ae53a12a47ef4ac74d2cbef72d107715e69172dc6"
+  },
+  {
+    "id": "rt-123",
+    "label": "Bu çiçek sana",
+    "section": "Aşk, küçük jestler",
+    "sha256": "4cda45a7c64143e92323da38e63ffc695c5f534b0a24f6ed6bd8734cb5b8336a"
+  },
+  {
+    "id": "rt-124",
+    "label": "Sesin yeter",
+    "section": "Aşk, küçük jestler",
+    "sha256": "31ae2814e23b29c1f015c7b54b220a7dac71f2ce2d5a80a2245ebaf8d879903f"
+  },
+  {
+    "id": "rt-125",
+    "label": "Kuyruğuna sarıldım",
+    "section": "Aşk, küçük jestler",
+    "sha256": "24db88489c2cfc0560fab510e118a5d30b24a5fffa14955aa867aaac6ba371ac"
+  },
+  {
+    "id": "rt-126",
+    "label": "Uyu, ben buradayım",
+    "section": "Aşk, küçük jestler",
+    "sha256": "431cec249c75665fb44003cb3291762abe4776a17ab3c8e2b59b96d54b75fa1b"
+  },
+  {
+    "id": "rt-127",
+    "label": "Gece yarısı öpücüğü",
+    "section": "Aşk, küçük jestler",
+    "sha256": "988695ac09c318c8deed6e01106b3fa662aa7c890b14d65ed43d048fadd67a8c"
+  },
+  {
+    "id": "rt-128",
+    "label": "Dünyamız iki kişilik",
+    "section": "Aşk, küçük jestler",
+    "sha256": "b46e6fab9a69bb9eb2b342cb92e34cf4a3759aabdcbc82802d799249fd6b650c"
+  },
+  {
+    "id": "rt-129",
+    "label": "Sonra ne oldu?",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "7356ba8c67ccf12723a9714bb8fda59ed0a9598ba626a1ac508fd37f89f61def"
+  },
+  {
+    "id": "rt-130",
+    "label": "Iyy, bu ne?",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "18acd5b9f43e3ee8c6c4d815e781785d6f22992df87465f453c73da63fac8640"
+  },
+  {
+    "id": "rt-131",
+    "label": "Durduk yere ben",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "fb4c51dac77794ed54f95030fcbdfd415e145c195ac40b3655cb8297086fc5c5"
+  },
+  {
+    "id": "rt-132",
+    "label": "Kafamda düğüm oldu",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "c1c40726ea760b006a16930ac77c2c166e3496c0e90bc0de59fdc2dc333fe125"
+  },
+  {
+    "id": "rt-133",
+    "label": "İncelemeye aldım",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "900f1863ba16952adb6645dcc3c2448c501111bab223fd81f3eb0bd6015a2212"
+  },
+  {
+    "id": "rt-134",
+    "label": "Masaya düştüm",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "5b2da1de6ab96d1dd0313808a069295325795727fec23aca6a84a81dab3a968c"
+  },
+  {
+    "id": "rt-135",
+    "label": "Garip bir sessizlik",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "e96567756705a26bf5aa4d17c4088623dcf7f5dab625bcc2038004bb53457fa3"
+  },
+  {
+    "id": "rt-136",
+    "label": "Vallahi ben değilim",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "92e0f2977a0e1125f886041a72c9821ca24050353b8f8750347e543791827b89"
+  },
+  {
+    "id": "rt-137",
+    "label": "Panik bitti",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "826eb06cc01b3dc00b7457f4cf296c11ce945a06e02fbbd7b9460ed71dbea390"
+  },
+  {
+    "id": "rt-138",
+    "label": "Mikrofon sende",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "3f218e46b83a9c7640d3afcf0bcff7161ca96565837df9aecc3d4b2b0cc5a0b4"
+  },
+  {
+    "id": "rt-139",
+    "label": "Gülmemem lazım",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "ed7bbd3a559d46f1abe6345ec849cfcc58c1c873b9453479b17fd9ebcd1871c2"
+  },
+  {
+    "id": "rt-140",
+    "label": "Sandalyeden düştüm",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "4e0703d6e6c99b95315a050d2651b422a84e4a8ac4163db91fdbb0e368152c6d"
+  },
+  {
+    "id": "rt-141",
+    "label": "Biri şokta, biri çayda",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "baaad848a43bb6ae84da109c40cb9b3d262f14cc03eb7b001e4ae57e737a9ade"
+  },
+  {
+    "id": "rt-142",
+    "label": "Yavaş alkış",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "2972cf6f9b6f6e2e8116c4424b54646741abbe1818944be9377250e474d4c106"
+  },
+  {
+    "id": "rt-143",
+    "label": "Bi’ geri sar",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "e6da8c77814903532fb8972ad32a366d1a5a8fed7d92769c17cfe04cb7a468a4"
+  },
+  {
+    "id": "rt-144",
+    "label": "Pastam gitti",
+    "section": "Tepkiler ve sohbet mizahı",
+    "sha256": "17b5214110ea0fcbb96ece1654f084cd06171121bf8c9b28562744d38744abd1"
+  },
+  {
+    "id": "rt-145",
+    "label": "Uyumuş numarası",
+    "section": "Trip, naz ve barışma",
+    "sha256": "3718dcbf8c48d11af446bb993d163c34eef46813e8b7027bf221385c66882d65"
+  },
+  {
+    "id": "rt-146",
+    "label": "Arkama bile bakmadım",
+    "section": "Trip, naz ve barışma",
+    "sha256": "fb632d4445df4e95ea83a5151913ae51f5b0c4f6b517e40e98021265762dab64"
+  },
+  {
+    "id": "rt-147",
+    "label": "Kalbim kırıldı ama az",
+    "section": "Trip, naz ve barışma",
+    "sha256": "1e8553f14a1f97bb7ded473d6d16b1ae43604c11a1d3285e84467419eb986116"
+  },
+  {
+    "id": "rt-148",
+    "label": "Yanım boş kaldı",
+    "section": "Trip, naz ve barışma",
+    "sha256": "356355b32b1b428b1bdc952bd580833f27318feb7257aab7688446529f4bee46"
+  },
+  {
+    "id": "rt-149",
+    "label": "Sırt sırta trip",
+    "section": "Trip, naz ve barışma",
+    "sha256": "7982dd8a5aa9a4544b27eb2fdf858e44620bddebac83114c6a0aa2e7c9b02298"
+  },
+  {
+    "id": "rt-150",
+    "label": "Şikâyet listesi",
+    "section": "Trip, naz ve barışma",
+    "sha256": "d08a13ada1643bf27c458329df30ba80ae9da0608c033bf59f33891d0fe6b9ad"
+  },
+  {
+    "id": "rt-151",
+    "label": "Gidiyorum… sayılır",
+    "section": "Trip, naz ve barışma",
+    "sha256": "3731b58639e160b7aabd4dd78abd6dd12250ea6646afd8ca1128a371f06bde22"
+  },
+  {
+    "id": "rt-152",
+    "label": "Kalbini tamir ettim",
+    "section": "Trip, naz ve barışma",
+    "sha256": "d5ec39dd5542b6f2a81ae9fa23a45517a8010d59b8778a7136a7d7f0f0046db4"
+  },
+  {
+    "id": "rt-153",
+    "label": "Kalbi ben itmedim",
+    "section": "Trip, naz ve barışma",
+    "sha256": "937daf5aa5139849d580416a64aa933407cd87e06171df8d81b0ccee00bf8aca"
+  },
+  {
+    "id": "rt-154",
+    "label": "Küsüm ama gel",
+    "section": "Trip, naz ve barışma",
+    "sha256": "8a06c174b38556d3d26a6822ae03f3e6caf9b1579ede49f3b7f59cb2a864ae0e"
+  },
+  {
+    "id": "rt-155",
+    "label": "Trip kaskı",
+    "section": "Trip, naz ve barışma",
+    "sha256": "36564a76046f24850d5536baf8a7aec67a6ea833510eed43ceaf65ec3e153de1"
+  },
+  {
+    "id": "rt-156",
+    "label": "Hop, bi’ dur",
+    "section": "Trip, naz ve barışma",
+    "sha256": "4a8ee1316b0fedfee2d63cf8ad1b17dac65676c818ddfc3649e1d65a21882bfb"
+  },
+  {
+    "id": "rt-157",
+    "label": "Göz devirmeden duramadım",
+    "section": "Trip, naz ve barışma",
+    "sha256": "02404de9c88dce7d0a303ac9662a5c74cc8e297ede7215e88475ef2c2bceb3a1"
+  },
+  {
+    "id": "rt-158",
+    "label": "Yastık sınırı",
+    "section": "Trip, naz ve barışma",
+    "sha256": "5ce00aeb2d35f580d43c5c8aa7d12178c1c1d8adf0fdcabdf20b21cd5c8df40c"
+  },
+  {
+    "id": "rt-159",
+    "label": "Gözlüğün üstünden bakış",
+    "section": "Trip, naz ve barışma",
+    "sha256": "761cc4f02d0b36686cc10699e671781bd43b3c08107c95734d331e8ed94260f1"
+  },
+  {
+    "id": "rt-160",
+    "label": "Gülümsememi saklıyorum",
+    "section": "Trip, naz ve barışma",
+    "sha256": "f680d9bbad8c74058b6849bd45596cb51a673fa3a58dd8bd8b81fc44b5410b81"
+  },
+  {
+    "id": "rt-161",
+    "label": "Bakış attım",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "7a5ee3a98908fb76a69ff639e8f65b9f4dcf0c39a774c892ca72d8aec8ffe3c0"
+  },
+  {
+    "id": "rt-162",
+    "label": "Not ettim",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "b800c63fa8ea4ea1b5c7f1a007a571d5706920dedc8fd5dff9c84655051f517d"
+  },
+  {
+    "id": "rt-163",
+    "label": "Ben çıktım",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "061f3823f434772a8fca6c6f3d798ffbefb8f38486ceb6b41399260656ab8fb5"
+  },
+  {
+    "id": "rt-164",
+    "label": "Bir öpücük borçlusun",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "d19471a895c4c3ad94f1e1ed34d06b74c784b52382a5a7eb41e3dd0062372fb8"
+  },
+  {
+    "id": "rt-165",
+    "label": "Ben yapmadım",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "4f182cb7f92cee64e7f5b4b78b41275f93d10e1627adfe29fe5ca0fc0bd1be87"
+  },
+  {
+    "id": "rt-166",
+    "label": "Devam et, izliyorum",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "80dc9af885ce9cca9c33a44e4af4972bf167426e60c8d9f6050a8dd779ed44bc"
+  },
+  {
+    "id": "rt-167",
+    "label": "Peki tabii",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "c6d2cd2800bbed3386680b0160c1c719d7162d26ecb570eb7f50fbd94f57a4df"
+  },
+  {
+    "id": "rt-168",
+    "label": "Kalbime kaydettim",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "3c9dee8e15ed498d032011f0c3dae9fd285a39bc6a01c4b9517e2cddcb2dd434"
+  },
+  {
+    "id": "rt-169",
+    "label": "Bekliyorum",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "b27ff67b77cd3816b1c354e26dee893ba5d78181e644122b046796a0cda7a00b"
+  },
+  {
+    "id": "rt-170",
+    "label": "Trip modu",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "ae014b71e82b3c2f329479157299fcd9308d65e114c5bd89ec6758a20ee96a13"
+  },
+  {
+    "id": "rt-171",
+    "label": "Konu nasıl buraya geldi?",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "3910bd10dce18d5489bc97dab206b5684b2faebc0c69624c8d65db681a3f5863"
+  },
+  {
+    "id": "rt-172",
+    "label": "Barış paketi",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "bfe7fade7ba52a551b61dc589c6d43ed0b47ce0bbf611c295242d197b4a11211"
+  },
+  {
+    "id": "rt-173",
+    "label": "İyi ki sen",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "ad31bb8ce103808e3f8b5956f69655313e92695583b270617b1696a15a746511"
+  },
+  {
+    "id": "rt-174",
+    "label": "Bir saniye, ben kayboldum",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "35880d47d11e367cba5f2fb72588778294a4b8b1bb215116af0419c89b2427a0"
+  },
+  {
+    "id": "rt-175",
+    "label": "Seni tanıdığıma göre…",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "c65bce08611ee52f6c4edbfbf817ed511e91a605a767d6192472a6bbb9bf8b19"
+  },
+  {
+    "id": "rt-176",
+    "label": "Bu kalp sana",
+    "section": "Yazılı / Tepkiler",
+    "sha256": "cb67fb6f4d1a4329bf30f45cf9e24da0b9bbadcc52189d60e81789418855d74d"
+  },
+  {
+    "id": "rt-177",
+    "label": "Bunu duymamış olayım",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "56e356f35c06e9d79c53b48be4c5ba2d3defc1219e3c6c070d19b717836a9ca4"
+  },
+  {
+    "id": "rt-178",
+    "label": "Aşk teslimatı",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "9d6db3a33e340012475a654385466127514acb8fd4bce734a86efab874bca57b"
+  },
+  {
+    "id": "rt-179",
+    "label": "Gel buraya sen",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "0b6f573868168ce63539b64dbf4624b880ac64f6e41422aab11f98b056b1da7d"
+  },
+  {
+    "id": "rt-180",
+    "label": "Gönül almaya geldim",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "47f8f066dce08bdd48baf206dc398e64f9598b7f4eb7f22426554766084ed21b"
+  },
+  {
+    "id": "rt-181",
+    "label": "Cevap geliyor mu?",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "fb272856b4943133f7ad1d8beedc74cbe91bca45c2d7be4a5f4efbc26021c1ce"
+  },
+  {
+    "id": "rt-182",
+    "label": "Bir tık abarttım",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "11c7d6f5bc508dbe619c4a984d20b4161f2fee54634d27c0a2d8b9fabbfbee29"
+  },
+  {
+    "id": "rt-183",
+    "label": "Biliyordum zaten",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "ab9f624443fd1a5bb47d77ae7ff783169baf2c50145519cd1cf18b719719397b"
+  },
+  {
+    "id": "rt-184",
+    "label": "Sarılma eksik",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "04e33af093182278f8f040dabe1a7cb9d5c01fe9a0cc385a13d077667af8442e"
+  },
+  {
+    "id": "rt-185",
+    "label": "Konu kapandı mı?",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "24b05cf1807be71584a2117b64667cbf0d0e5ff53d57eeb37069da0bf52f0863"
+  },
+  {
+    "id": "rt-186",
+    "label": "Bugün de çok güzelsin",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "094da8723c8c8ffeb7979f0f0ebe20612dda8524d0d9658a5268c15078c17c27"
+  },
+  {
+    "id": "rt-187",
+    "label": "Trip değil, tavır",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "e1998d7299d83b0941a16f95d53d55f06efb795e9f75b8bd3931a4456e15a040"
+  },
+  {
+    "id": "rt-188",
+    "label": "Beynim yükleniyor",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "9ef79cacc88d6aacd1111cd6ba3cfa22389cda4eeec1a9206b90584162a276a4"
+  },
+  {
+    "id": "rt-189",
+    "label": "Yakala kalbimi",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "65f42cffec7439d4b5f2be7916ad088340841ec3b78e06bee25f72e69168c1d9"
+  },
+  {
+    "id": "rt-190",
+    "label": "Mesaj değil, özlem",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "6b827c4819803477b184f67954e8e6bc16e1c76e6432a9e08aa681add3f1ce3e"
+  },
+  {
+    "id": "rt-191",
+    "label": "Gülmüyorum, hayır",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "e7e0aa7688675f9c3cd9a6ffd9f0df497353aeb182a17f093c9ffbb374b1f468"
+  },
+  {
+    "id": "rt-192",
+    "label": "Hayranınızım",
+    "section": "Yazılı / Aşk ve atışma",
+    "sha256": "ddd84ab8aa52a8f5decbe8f4a0304a34799c880a2a81182808796f90e878cd4e"
+  },
+  {
+    "id": "rt-193",
+    "label": "Vay be, kalbim",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "28532f8ae68a464b6958b499116550e84fdb334eb801668fae6ff2d5c1fc8d0f"
+  },
+  {
+    "id": "rt-194",
+    "label": "Birisine yüz verdik",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "b02126ad14e3ca16d7b6f9ae5a11d5710759a8f9caeec4e39fbe1950ca27032e"
+  },
+  {
+    "id": "rt-195",
+    "label": "Deliller elimde",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "c8e9856966612a20d27c0b7d00be503a63cc838f18fae608ba4d604f092fbc44"
+  },
+  {
+    "id": "rt-196",
+    "label": "Bize kahve yaptım",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "a553d2e4ab4163c10eec075d91433ffd7476c6496899f630cd6a257cecf67053"
+  },
+  {
+    "id": "rt-197",
+    "label": "Ben normalim",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "4221c754ec82d96abbb2a6c4acc2affaa69a632666ec1af6e9652f2a54cdb0cb"
+  },
+  {
+    "id": "rt-198",
+    "label": "Kızdım ama öptüm",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "e63f4429f0ba64be6406a1208c5bae48b2361fd3ddc2d8d9ec6b68089fde43a4"
+  },
+  {
+    "id": "rt-199",
+    "label": "Senaryo değişti",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "cc9cfd42dbd7e15c4d4f51366bfbab512508fcd705051d31c045358131b75a7a"
+  },
+  {
+    "id": "rt-200",
+    "label": "Bırakmam ki",
+    "section": "Yazılı / Çift hâlleri",
+    "sha256": "52bf175e8f3e10a2b6c0f2bf46a65ee6284d9ab585de4726f38fa073815da1d8"
+  },
+  {
+    "id": "rt-201",
+    "label": "Yatakta kahvaltı",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "3e7bb8c34fa4571402774d3e27bb54b4ea644a38e0c0c223b9e75ef52803debf"
+  },
+  {
+    "id": "rt-202",
+    "label": "Taştan taşa el ele",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "59544b864f9a50617f78b7ee5f0852b7ed2cca28dd629a37ee944109dab26bfe"
+  },
+  {
+    "id": "rt-203",
+    "label": "Kalbim avucunda",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "a90d16e6832de733271cab4abe942dd948cd7310ddd0ba960ddde9d5d78a4ddf"
+  },
+  {
+    "id": "rt-204",
+    "label": "Ay ve yıldızım",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "8070d1d0fe1dd1b7d7c9354b4d453f3639143faca201823a837254c6a3a9aa5c"
+  },
+  {
+    "id": "rt-205",
+    "label": "Bir atkı iki kişi",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "cf7970c1c41dd84c3ee914722a5b5cded1e66c02d6d4c351e0ae7da9e820da5c"
+  },
+  {
+    "id": "rt-206",
+    "label": "Yanağına bir tane",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "00e73c9a6574d1d210bbaae20e8bc3158c3b85cf66bea6951613e70b6db54e87"
+  },
+  {
+    "id": "rt-207",
+    "label": "Elimi bırakma",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "002cda033c9e63ae0fb48c29f95a14c1cd2816c62103e3e71cbdc9c08bd56e4a"
+  },
+  {
+    "id": "rt-208",
+    "label": "Kalbini sakladım",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "10ed49ca7a8b5ee235c2679595e24fe1a81652af932352727d53e8a30886fe2d"
+  },
+  {
+    "id": "rt-209",
+    "label": "Yağmurda dans",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "ce14d9928cc7543f631b6c607fb8fab786a758b99dcfb481c1f9d2ead2cce391"
+  },
+  {
+    "id": "rt-210",
+    "label": "Son lokma senin",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "9ff60ff7487806ead232225e2296222041584ca829a5e2fe7e03d9dc9f2ecd21"
+  },
+  {
+    "id": "rt-211",
+    "label": "Uykun gelince",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "923dfa4d8b5632ef59000ce49d26dae5fbd0d3ce13a2e054481ef99d846a5e40"
+  },
+  {
+    "id": "rt-212",
+    "label": "Sımsıkı sarıl",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "dd3b5a4909c598b994efd4e6c5bf5f61f7ffdc531a9957db50a6398d262ea278"
+  },
+  {
+    "id": "rt-213",
+    "label": "Uçan öpücük",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "7741e779e68d4cf1b264bcd75351fae8013163cfec1e8be02a1774a38f3b709d"
+  },
+  {
+    "id": "rt-214",
+    "label": "Burnunu ver",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "68a1df2584dfbac1c732ebc6653209f15e214cd928f8f9445ba2fa02a27c66f4"
+  },
+  {
+    "id": "rt-215",
+    "label": "Karnımda kelebekler",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "dd65a9792f097226273601288753adf7a88d23f2c238acbbec958dc7b5216227"
+  },
+  {
+    "id": "rt-216",
+    "label": "Sana çiçek getirdim",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "cbe6c05a37b868ec975372108c6d4c41cd036c46d26ca200e0931f33e45b1b3f"
+  },
+  {
+    "id": "rt-217",
+    "label": "Aynı tatlıdan iki kaşık",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "ead42e8590a1f75524167d6cd12a5172537e6794f3c28de24e36a86416a664b5"
+  },
+  {
+    "id": "rt-218",
+    "label": "Utangaç sarılma",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "83c5bd168425818a0c576f68fb23b1bb735967ef9e5ac24ea99d7a9ee5615763"
+  },
+  {
+    "id": "rt-219",
+    "label": "Sana küçük bir sürpriz",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "70a37446eb51a89f1c2087f13b6edd00621bd6908c1bb20c293ea6d2c60af05c"
+  },
+  {
+    "id": "rt-220",
+    "label": "Gökteki yıldızı indirdim",
+    "section": "İki kişilik küçük anlar",
+    "sha256": "f0ed8efaf0846917a27aec8cad76de4821e3fb8166aee6ec6573a606bd14e185"
+  },
+  {
+    "id": "rt-221",
+    "label": "Bir çiçek bir dondurma",
+    "section": "Randevu ve kavuşma",
+    "sha256": "7a83d5f41832a57a74b19b0e73124a585145a4709ffda46f4063f89049d5530d"
+  },
+  {
+    "id": "rt-222",
+    "label": "Sıcak çikolata randevusu",
+    "section": "Randevu ve kavuşma",
+    "sha256": "054acf3b086c9445397b2cf7e92ad2235dbdce44632cf373ac1036c9eeb929ae"
+  },
+  {
+    "id": "rt-223",
+    "label": "Biletleri aldım",
+    "section": "Randevu ve kavuşma",
+    "sha256": "f7a522edfc06da0d48ce128d3786b026c58f4d99a7add653c0f2323810d86da6"
+  },
+  {
+    "id": "rt-224",
+    "label": "Piknikte son kırıntı",
+    "section": "Randevu ve kavuşma",
+    "sha256": "5ff9fbb24ff5ed6db4fb714beb75979d063062631170649470d73a3440a4c728"
+  },
+  {
+    "id": "rt-225",
+    "label": "Bankta baş başa",
+    "section": "Randevu ve kavuşma",
+    "sha256": "a86e62d320298b5f68ebd634de554f33d93efb9e8bcbeb137b143fe739b3090d"
+  },
+  {
+    "id": "rt-226",
+    "label": "Sıradaki şarkı bizim",
+    "section": "Randevu ve kavuşma",
+    "sha256": "3d9c0475e07c302fc02c89d66e10f68cd429b5dae50d8462e6f07fd7c4a837ce"
+  },
+  {
+    "id": "rt-227",
+    "label": "Pastayı bölüşelim",
+    "section": "Randevu ve kavuşma",
+    "sha256": "4679661fcf1af0f954e3319c33f055d4dfbc398e58ef9b37c42ae287e8954e9f"
+  },
+  {
+    "id": "rt-228",
+    "label": "Bizim selfie",
+    "section": "Randevu ve kavuşma",
+    "sha256": "788460e332a088aad008cdd201ce9da58a184a50777c5e357296ece881591bbd"
+  },
+  {
+    "id": "rt-229",
+    "label": "Çekine çekine çiçek",
+    "section": "Randevu ve kavuşma",
+    "sha256": "f25d07ac32e91fc9994f4406db78c627cc59ee59cf38e621c3f1d95677d3f8dd"
+  },
+  {
+    "id": "rt-230",
+    "label": "Sürpriz kutusu",
+    "section": "Randevu ve kavuşma",
+    "sha256": "5030ff9e0048e2dd4f49b0526de5c387f504335ba0e63f10ec6e48148111f114"
+  },
+  {
+    "id": "rt-231",
+    "label": "Bahanem sarılmak",
+    "section": "Randevu ve kavuşma",
+    "sha256": "a1d3a29df9343b30ab0e1b1a441e607c570238d7bd33b2eb095a5d744952c00a"
+  },
+  {
+    "id": "rt-232",
+    "label": "Birbirimize uyduk",
+    "section": "Randevu ve kavuşma",
+    "sha256": "fb94ade2b620128c7bda8f8505bbc7aedb6927829f5e348dd7a069fe40e25a52"
+  },
+  {
+    "id": "rt-233",
+    "label": "Soğukta yan yanayız",
+    "section": "Randevu ve kavuşma",
+    "sha256": "e77f0517f9552206161082f4038e9dc57b139f74ff82508bfa17417c1d08a2f0"
+  },
+  {
+    "id": "rt-234",
+    "label": "Buluşmayı bekliyorum",
+    "section": "Randevu ve kavuşma",
+    "sha256": "d8ccf8b6d2cf35ecd7a1a7534fdbaecb7645a888e9845d2ade6c01c47f183d5d"
+  },
+  {
+    "id": "rt-235",
+    "label": "Bir kavanoz mutluluk",
+    "section": "Randevu ve kavuşma",
+    "sha256": "313d3d637851bc54624831c05a07bed6a9d4ddbdb29b09fd5fe469ef32747d90"
+  },
+  {
+    "id": "rt-236",
+    "label": "Çilekli piknik",
+    "section": "Randevu ve kavuşma",
+    "sha256": "65f9448106cea506a13757f3278cec601335578ac3e092a3adc2a68cd933f954"
+  },
+  {
+    "id": "rt-237",
+    "label": "Dans pistinde biz",
+    "section": "Randevu ve kavuşma",
+    "sha256": "2eeb02a2565d3ee39c71f949d32ea0c44427fa1e624f7f20cdc71e2a2788efa8"
+  },
+  {
+    "id": "rt-238",
+    "label": "Atkını uzat",
+    "section": "Randevu ve kavuşma",
+    "sha256": "8839f60882c460fc07fcf3ffd16ac5f6dce597e27a4577d66ec2cbacd6684d1d"
+  },
+  {
+    "id": "rt-239",
+    "label": "Kavuşma zıplaması",
+    "section": "Randevu ve kavuşma",
+    "sha256": "431de9bd0cf12e71c1f1252f279b11d3ad94512e9e590638034b8fc1b0dc9217"
+  },
+  {
+    "id": "rt-240",
+    "label": "İlk kar",
+    "section": "Randevu ve kavuşma",
+    "sha256": "dc9478c848dcb126531e279cf56a56a5f9b97f7a493ed7938dffafdd276dd2f9"
+  },
+  {
+    "id": "rt-241",
+    "label": "Konudan ışınlanıyorum",
+    "section": "Sohbetin komik anları",
+    "sha256": "c8a44d34650991ea2ed0501cbcd2b2b37ad6dd440606887a4e95501cfc706008"
+  },
+  {
+    "id": "rt-242",
+    "label": "Jeton düştü",
+    "section": "Sohbetin komik anları",
+    "sha256": "1359109cf43e52fbdd705cca658d6c3f10adca6116160e9de3cd5a02821533c4"
+  },
+  {
+    "id": "rt-243",
+    "label": "Çay elimden uçtu",
+    "section": "Sohbetin komik anları",
+    "sha256": "bcfb32e95c4943a0c937203f7c6b4fd418036c17caabbda3d0881ecb8fc5eacd"
+  },
+  {
+    "id": "rt-244",
+    "label": "Ben burada yokum",
+    "section": "Sohbetin komik anları",
+    "sha256": "f08df6100888e39e4a493a0595d10e525f68fbe2be9a196bb85aa77961e62047"
+  },
+  {
+    "id": "rt-245",
+    "label": "Bu ne şimdi?",
+    "section": "Sohbetin komik anları",
+    "sha256": "a35371f973e5566972d31ba06969cdef4d192e7437522faec8e31404cd2b40d3"
+  },
+  {
+    "id": "rt-246",
+    "label": "Beş dakika önce hazırdın",
+    "section": "Sohbetin komik anları",
+    "sha256": "b9dfa468a32e22f6f1e650927db2c886551cab96900a80d731c9e91f1813c3c6"
+  },
+  {
+    "id": "rt-247",
+    "label": "Kurabiye mahkemesi",
+    "section": "Sohbetin komik anları",
+    "sha256": "5a8a957e5257393e272a2287ffc5471d333db3ab0adedbaca50431f82aa4e126"
+  },
+  {
+    "id": "rt-248",
+    "label": "Bir rüzgâr esti",
+    "section": "Sohbetin komik anları",
+    "sha256": "5b2b279d0664187d3e257d855ccfa1fa01eee104a8d16a45a56e19b582d2ed56"
+  },
+  {
+    "id": "rt-249",
+    "label": "Şarjım sıfır",
+    "section": "Sohbetin komik anları",
+    "sha256": "fe5d36e02f393b1d09a6531e2ba7d1c829d0e0e38d893abb2891d846c967ad92"
+  },
+  {
+    "id": "rt-250",
+    "label": "Trip mesafesi",
+    "section": "Sohbetin komik anları",
+    "sha256": "00484b6bc539f723cbb018a912e677a06557e8fe46fd0178e522ade00220e02a"
+  },
+  {
+    "id": "rt-251",
+    "label": "İplikleri çözdüm",
+    "section": "Sohbetin komik anları",
+    "sha256": "0f53537f216530552f80c7ad8b2d54b38b4c2f2d13bad83387d453522a7ff87c"
+  },
+  {
+    "id": "rt-252",
+    "label": "Gülmemek için direniyorum",
+    "section": "Sohbetin komik anları",
+    "sha256": "b1019bfedf6d2341df48fa6737bfacddaef60fedbc7cc397716e7173fbcaab34"
+  },
+  {
+    "id": "rt-253",
+    "label": "Masumiyet numarası",
+    "section": "Sohbetin komik anları",
+    "sha256": "78781b1847b477762826ac8f5a5fe7b14004ed4654901817f2b1b9a5b4229af0"
+  },
+  {
+    "id": "rt-254",
+    "label": "Ağzım açık kaldı",
+    "section": "Sohbetin komik anları",
+    "sha256": "93694eaaea0f55707f601992709a73816ff6b4c2c49b791c78ec5456d14b8602"
+  },
+  {
+    "id": "rt-255",
+    "label": "Sırrın anahtarı",
+    "section": "Sohbetin komik anları",
+    "sha256": "b13540dc006b1272b4427cf8e23fe31a5deeeafb6e442f9052f374af0ae507c4"
+  },
+  {
+    "id": "rt-256",
+    "label": "Bunu suya bırakıyorum",
+    "section": "Sohbetin komik anları",
+    "sha256": "ddf2c470925ca35b6cf52895af7a25c628092222db2d0c70a4cc03857a23c903"
+  },
+  {
+    "id": "rt-257",
+    "label": "Dikkat, ilan var",
+    "section": "Sohbetin komik anları",
+    "sha256": "e0fa22476355b561ee65012a8ac2422142cfb08e9bdfb31591474cfa7ffa3122"
+  },
+  {
+    "id": "rt-258",
+    "label": "İki inatçı yan yana",
+    "section": "Sohbetin komik anları",
+    "sha256": "4aaff751a8e3d4b13a59e901b0ee9eea6ea3f4bd4b33fad50085d65e2963d830"
+  },
+  {
+    "id": "rt-259",
+    "label": "Kırıntı dedektifi",
+    "section": "Sohbetin komik anları",
+    "sha256": "9a8e4e39e2cf9999c8e685aa8d0693fbeb38f96c680803dd3060cf89d4615704"
+  },
+  {
+    "id": "rt-260",
+    "label": "Sürpriz, ben geldim",
+    "section": "Sohbetin komik anları",
+    "sha256": "b6b267e5a9389e12a9decb9191560b81537f4d9274d8a559a5f2fa225abef179"
+  },
+  {
+    "id": "rt-261",
+    "label": "Gördüm, düşünme aşamasındayım",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "53b9134166fb90112795c27170e2dbe6cae846cacb3d1ad20037a25d42139478"
+  },
+  {
+    "id": "rt-262",
+    "label": "Bahanelerin dosyasını getirdim",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "8d5b535b1c4f7cca029939de30d83c91df2ae882a7c0a97ba9cfe0e47b05486f"
+  },
+  {
+    "id": "rt-263",
+    "label": "Duymuyorum, duymuyorum",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "bacea311f077b17f8866bd7083f14ad8c6b9b38dbc9e6e6b766b568c2c447249"
+  },
+  {
+    "id": "rt-264",
+    "label": "Küsme taburesi",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "3c89809db293f62e3bbdec1ef479873b6543ba06e42530094c92b257e7b7e059"
+  },
+  {
+    "id": "rt-265",
+    "label": "Neşeme tek engel sensin",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "5510207027b895668b7241b048735cb4ba312df255962c34680fdcb9edfe2d1d"
+  },
+  {
+    "id": "rt-266",
+    "label": "Bu kalp de küstü",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "f749c06a1d42e509bb8c58d858026ba19d921f181fa3f65323bb7de01c0949f3"
+  },
+  {
+    "id": "rt-267",
+    "label": "Nazlı gönül",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "0ccb24366178af77def5b53b83f6208d7c7a63952aeb4bd79405c9744d1079fc"
+  },
+  {
+    "id": "rt-268",
+    "label": "Trip faizi işliyor",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "b396a8b0daa1896aa6859dfe6d8aa4b4510c90c86e3d624d90d22d556a9370ed"
+  },
+  {
+    "id": "rt-269",
+    "label": "Kendi kendime küstüm",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "c9a092c3934f0e611e67cc897228fbc29383dcd8ced0d3fed9a6e1114cd376b2"
+  },
+  {
+    "id": "rt-270",
+    "label": "Çiçekle kandırma beni",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "ad89c2409709bef6580adca1fbb10a908f9d726a31c2e28f3eda343b345a6731"
+  },
+  {
+    "id": "rt-271",
+    "label": "Sarılma yok dedim",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "06f8a1060af12f3e6be1bc4c6eda3a96ba0a6b8f7b6fa5d188c3fcbc20a8ae33"
+  },
+  {
+    "id": "rt-272",
+    "label": "Bu kalp taştan mı?",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "09a1757fb8b51585c2640d365ae47e44e13eb77fecee51f4265872fb84a9a6bf"
+  },
+  {
+    "id": "rt-273",
+    "label": "Ben anlatıyorum, o uyuyor",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "b28ec4ac786473dd9f48063f24eb463e55eb3cd51dcadc9108b61b761d853614"
+  },
+  {
+    "id": "rt-274",
+    "label": "Sabır göstergesi",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "cb882810d405df6927596a23fcb0e616e1b4d47916e5ac44d22bc3c36f5d9428"
+  },
+  {
+    "id": "rt-275",
+    "label": "Fermuarı çektim",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "d8acb6430a22784cfa78c56251aa78bb3772c5ba94b60be29d7e4c0ab1f35c77"
+  },
+  {
+    "id": "rt-276",
+    "label": "Kızdım ama bunu al",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "bb8104d6c94ca4204de9ea0723796bd454e70434586f92e2d877706937b5f937"
+  },
+  {
+    "id": "rt-277",
+    "label": "Öpücük var, af yok",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "6d876b1ea6e02277054d4d0586ae9c7a0b7d2d69b3a61ebe83c88ae2c1b4d07a"
+  },
+  {
+    "id": "rt-278",
+    "label": "Kapı açık, gurur kapalı",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "a8af5bf97d998256ad806cc552a8dae19011f5aebcc49877a83015fc73d404a6"
+  },
+  {
+    "id": "rt-279",
+    "label": "Atkılı ateşkes",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "0305b97c978afb01c37590ef9e040aaa5cdfec52fc7818f4312df25f7093d77a"
+  },
+  {
+    "id": "rt-280",
+    "label": "Barışsak mı?",
+    "section": "Trip, naz ve gönül alma",
+    "sha256": "17c162dbfd7019e33a19c504480dfe162f9bcd733bf06e6666d239c595c020a9"
+  },
+  {
+    "id": "rt-281",
+    "label": "İyi ki karşıma çıktın",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "4ad612fc0a850c02a76dec807a94b419d0522d921fe509b061bf71f2be165c13"
+  },
+  {
+    "id": "rt-282",
+    "label": "Sana bir öpücük",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "6748fb8f348a31c7343e08abfe755b02dd3ce5857f2cc0f22c11a9ac2b9f5a48"
+  },
+  {
+    "id": "rt-283",
+    "label": "Bize bir battaniye yeter",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "557a96c2071615b120c8ecec2a8cd6b76c18123e039620b0a4a7138d85f09bfb"
+  },
+  {
+    "id": "rt-284",
+    "label": "Gel sarılayım",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "bd333125a4442208d7a5fdb1dfc1da53b1fd0286c2b8fe4a24d29f7700badbf4"
+  },
+  {
+    "id": "rt-285",
+    "label": "Kalbim sende dursun",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "68292cb50365f3f17baf69a288c8d0568af4c20d21004359f97b0a7e2a76beb9"
+  },
+  {
+    "id": "rt-286",
+    "label": "Yanağını ver",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "8575d616a79f5fca49dc618894448f8edeb817361f3c7d0068b5b715fb06a916"
+  },
+  {
+    "id": "rt-287",
+    "label": "İyi geceler sevgilim",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "8c2db74776012ff14705d70ec4cc63f7dc58c8ea26f241abb834cdc8d7768a3a"
+  },
+  {
+    "id": "rt-288",
+    "label": "En sevdiğim manzara",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "5e19f8938e3f10b299e524fc9d5d4e1ac6cc621d8ecd3c30e981647891f89faf"
+  },
+  {
+    "id": "rt-289",
+    "label": "Biraz daha sarıl",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "e1504f5acbde41fb1c442e9c646d9b7a46a231f4058b767cf88fe519477a539c"
+  },
+  {
+    "id": "rt-290",
+    "label": "Eve hoş geldin",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "56bbf6f9aabd94dab0b8f543d5523cfa1dd333fa30ec9baef071161c2b6bf24f"
+  },
+  {
+    "id": "rt-291",
+    "label": "Yolum hep sana çıkar",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "e4c920f02b3305e2750f6f0e54d8809d17e8483e79aca1361f8ac91f9481f2d2"
+  },
+  {
+    "id": "rt-292",
+    "label": "Sana kahve yaptım",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "fb59a94999c8e79095bfbbea3eb5e89291a69d69c7acad6f724838f709534d42"
+  },
+  {
+    "id": "rt-293",
+    "label": "Yanındayım, tamam mı?",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "9897e4f34506884d2a0625b7849bc5fd79265af8915cd1b80527ec9956c0237e"
+  },
+  {
+    "id": "rt-294",
+    "label": "Ayı bile kıskandırdın",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "a72e5e31b9f1945e89acc656657804e5f971f48445e8d46cbaf119af184c4de6"
+  },
+  {
+    "id": "rt-295",
+    "label": "Öptüm, kaçtım",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "91e5df65189ab025c152b98a5e75668faf312ef7b5f8d0223aaa9ee4f2d805e6"
+  },
+  {
+    "id": "rt-296",
+    "label": "Utandın mı sen?",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "ba297938d610e48535ca2864046a947408a97cfcd5b33dcff97ec7f5a72011cd"
+  },
+  {
+    "id": "rt-297",
+    "label": "Atkım sende kalsın",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "287b5edc08173abaa29a203ed1f9b4a7935a0660e69506143b8919f214690314"
+  },
+  {
+    "id": "rt-298",
+    "label": "Birlikte yapınca güzel",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "f29e79ce118d91f014edadd1e35e6ee7bddbf1ae59acd9458962747ea9011692"
+  },
+  {
+    "id": "rt-299",
+    "label": "Gitme, az daha kal",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "558a32ab6e80873d6127477d4582a00a2ae343e14a6abf7d79f52aa5c1c95d9c"
+  },
+  {
+    "id": "rt-300",
+    "label": "Bugünün çiçeği sana",
+    "section": "Yazılı / Yakınlık",
+    "sha256": "5cb39bb1db83fcbdfc05106655fc2c0cb9703f9a4c97ffbc36244ddc3f8693ad"
+  },
+  {
+    "id": "rt-301",
+    "label": "Dizilim bozuldu",
+    "section": "Yazılı / Laf arası",
+    "sha256": "de8240bf6b29d1a0dbe9849b8b51c9a45ceb281abcf4ce54f309b59b90fbfa83"
+  },
+  {
+    "id": "rt-302",
+    "label": "Uyuyor sanmıştım",
+    "section": "Yazılı / Laf arası",
+    "sha256": "97a4418b92146f59ac23d365fdc558c82c0d9afab413b8980b0f321ea846315a"
+  },
+  {
+    "id": "rt-303",
+    "label": "Hiç de komik değil",
+    "section": "Yazılı / Laf arası",
+    "sha256": "e0e9b2c3c91c73556116671bf2214d8e7fd60f89dbac5d0acd7591018570eac2"
+  },
+  {
+    "id": "rt-304",
+    "label": "Kalp krizi değil, aşk",
+    "section": "Yazılı / Laf arası",
+    "sha256": "e8f385a86de051f9e5497198768ca2acafbfefbef3ea619992e19a342ae65ddb"
+  },
+  {
+    "id": "rt-305",
+    "label": "Beynim güncelleniyor",
+    "section": "Yazılı / Laf arası",
+    "sha256": "899cbf609e07ed95cb9242e5afeaa9f185de2a0849864f7e4ca2ca5c6c98c1cd"
+  },
+  {
+    "id": "rt-306",
+    "label": "Şüpheli hareketler",
+    "section": "Yazılı / Laf arası",
+    "sha256": "35d3f116c8a6884dcf01eda37d645939423e55c7135b2884a13da6fbb5ad0b11"
+  },
+  {
+    "id": "rt-307",
+    "label": "Zincirleme trip",
+    "section": "Yazılı / Laf arası",
+    "sha256": "7e4f4cb5ced94b8eac74cae13135f2dc902079978f0ecb7300e473073d3b0418"
+  },
+  {
+    "id": "rt-308",
+    "label": "Yastığa anlatıyorum",
+    "section": "Yazılı / Laf arası",
+    "sha256": "612e78104c0012b42f155c33eb6eedd79c3402257cacbf827890e09401c15ff4"
+  },
+  {
+    "id": "rt-309",
+    "label": "Drama başlıyor",
+    "section": "Yazılı / Laf arası",
+    "sha256": "8695c2d33d042f25e8d1f8b9726207ad7a405a26b65fc4cf5df5773581dd7004"
+  },
+  {
+    "id": "rt-310",
+    "label": "Kriz masası kuruldu",
+    "section": "Yazılı / Laf arası",
+    "sha256": "65aff8d68a3159f422bd38dca63a14f241948c749620a8e9b687b066baa75c77"
+  },
+  {
+    "id": "rt-311",
+    "label": "Dedektif Teddy",
+    "section": "Yazılı / Laf arası",
+    "sha256": "669534e1fa9fc2e8e154004a96df8d207257304168c33f1c4c9a39616cc4df1b"
+  },
+  {
+    "id": "rt-312",
+    "label": "Çayla toparlanırım",
+    "section": "Yazılı / Laf arası",
+    "sha256": "357b076a282084ceb9f3fad5e11cc55039e2b00797b992787c48ac1990655077"
+  },
+  {
+    "id": "rt-313",
+    "label": "Bakmaya kıyamadım",
+    "section": "Yazılı / Laf arası",
+    "sha256": "67ee568993dbcecf76f5c0bf837e7c227f04969170162a2f855eee989cd0fb85"
+  },
+  {
+    "id": "rt-314",
+    "label": "O bakışı tanıyorum",
+    "section": "Yazılı / Laf arası",
+    "sha256": "c8a786a7d20a3446d7761bd339c91e62b824f148f3e3741b34f5d9e484107be7"
+  },
+  {
+    "id": "rt-315",
+    "label": "Bir lokma kalmadı mı?",
+    "section": "Yazılı / Laf arası",
+    "sha256": "f71f6bb70a926cc11bfb2ce5b30ad3694d36f38bdd4240450517362a519b85ac"
+  },
+  {
+    "id": "rt-316",
+    "label": "Dikkat, kalp çıkabilir",
+    "section": "Yazılı / Laf arası",
+    "sha256": "50eeb6336a506d61c1e2c02c20a57e8fc9393b31f5945c99d87affade43d1054"
+  },
+  {
+    "id": "rt-317",
+    "label": "Son lokmayı ben aldım",
+    "section": "Yazılı / Laf arası",
+    "sha256": "d886334879c322d50f32e863b8785e26559de5db67a01065ab4018a17a30a1bd"
+  },
+  {
+    "id": "rt-318",
+    "label": "Gerilmeden gülelim",
+    "section": "Yazılı / Laf arası",
+    "sha256": "a4769392f4c93c6e026c220ac84a28153246d96f28d7fc2cc1522438e6ea00c1"
+  },
+  {
+    "id": "rt-319",
+    "label": "Soğuk yaptım biraz",
+    "section": "Yazılı / Laf arası",
+    "sha256": "8a70b6e0b4afa90bd7394dac91a6c85aeb37dc592d12cb0e22fef617e02a9250"
+  },
+  {
+    "id": "rt-320",
+    "label": "Ben demiş miydim?",
+    "section": "Yazılı / Laf arası",
+    "sha256": "9d189c065ee22cd3a2eb843f8362499c5b11df74eb1fd3d81d0699a8910714c0"
+  },
+  {
+    "id": "rt-321",
+    "label": "Su içtin mi?",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "e05722aa16bd735cc94a78ad8fff0389f45722b31ab306eab8b7d8d717181730"
+  },
+  {
+    "id": "rt-322",
+    "label": "Tatlı rüyalar",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "d77e2d01b1fa040fd5d2116d170416090fae98e16d155726e5cc3db35084dd5d"
+  },
+  {
+    "id": "rt-323",
+    "label": "Eve geliyorum",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "125ff43d9aa099190393657a5f75597a3c873cd4a8dcaa21574d3ba90b8e70f5"
+  },
+  {
+    "id": "rt-324",
+    "label": "Eve vardın mı?",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "720bc7aea6bf414142206c70bdc1441ecedd0e05da550de0abd864e3c8edc3fd"
+  },
+  {
+    "id": "rt-325",
+    "label": "Günaydın, kahven hazır",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "a0cd0ab1f635365b2a7af7bd52be83bd9b907da20b3da74ea699c52b69d7b089"
+  },
+  {
+    "id": "rt-326",
+    "label": "Oh be, geldin",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "d4c806fe4e519ed4b2e371e53c10326576b6ee24d2dbce0cf5d602d6f76c2655"
+  },
+  {
+    "id": "rt-327",
+    "label": "Biraz daha uyu",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "3100c71a0dfd6972e69f95945bccdfb1278d2ce56348183fc2b17d3cb3a55430"
+  },
+  {
+    "id": "rt-328",
+    "label": "Bir lokma ye",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "986796ef24fbe30f5e87f2ca8b12305d748ce77df80a3303107df293f7fcf443"
+  },
+  {
+    "id": "rt-329",
+    "label": "Müsaitsen ara",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "03cfdc4ff62511605ff07831f39d6aa07941c54803f3b0e5e1f8bedff9ccae52"
+  },
+  {
+    "id": "rt-330",
+    "label": "Tatlı aldım",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "6c68e34e1135930258881180f64ae614450c314521aabe877919e00ef3f0fee3"
+  },
+  {
+    "id": "rt-331",
+    "label": "Bugünü unutma",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "d75adf626168c5a52365e325f15ae6e6e8efc008f7ff3a94ec7164a16d9d23bc"
+  },
+  {
+    "id": "rt-332",
+    "label": "Sarılmak serbest",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "ae06a6c0eb02b2e5b20993e9df974daca5a58f1d735e4ad642e629638cde84b8"
+  },
+  {
+    "id": "rt-333",
+    "label": "Gülmekten yorulduk",
+    "section": "Yazılı / Günlük şefkat",
+    "sha256": "419442b52075ab7438efe6e762c337ab4718be62221be2bec4aec50701986927"
+  }
+]

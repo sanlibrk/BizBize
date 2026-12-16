@@ -6,6 +6,16 @@ export type Memory = Coordinate & {
   happened_on: string; photo_path: string; photo_url?: string; created_at: string;
 };
 export type Message = import("./lib/privatePhoto").PrivatePhotoRecord & {
+  sticker_id?: string;
+  photo_sticker?: true;
+  server_created_at?: import("firebase/firestore").Timestamp;
+  push_queued_at?: import("firebase/firestore").Timestamp;
+  edited_at?: import("firebase/firestore").Timestamp;
+  deleted_at?: import("firebase/firestore").Timestamp;
+  view_once?: true;
+  view_once_opened_at?: string;
+  view_once_expires_at?: string;
+  view_once_expired?: true;
   id: string; couple_id: string; author_id: string; kind: 'text' | 'task';
   body: string; completed_at: string | null; memory_id: string | null; created_at: string;
   reply_to?: string;

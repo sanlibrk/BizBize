@@ -1,0 +1,10 @@
+{
+  "system": "default",
+  "chime": "biz_chime.wav",
+  "ripple": "biz_ripple.wav",
+  "spark": "biz_spark.wav",
+  "dawn": "biz_dawn.wav",
+  "pulse": "biz_pulse.wav",
+  "echo": "biz_echo.wav",
+  "crystal": "biz_crystal.wav"
+}

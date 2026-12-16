@@ -12,7 +12,7 @@
     "scheme": "bizbize",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.sanlibrk.bizbize",
@@ -33,7 +33,7 @@
           }
         ]
       },
-      "buildNumber": "10"
+      "buildNumber": "11"
     },
     "android": {
       "package": "com.example.bizbize",

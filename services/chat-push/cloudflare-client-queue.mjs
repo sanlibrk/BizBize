@@ -1,3 +1,5 @@
+import { notificationPreview } from './notification-preview.mjs';
+import { notificationSoundFields } from './notification-tones.mjs';
 import {pushScope} from './push-scope.mjs';
 import {createHash} from 'node:crypto';
 const ID=/^[a-zA-Z0-9_-]{10,128}$/, PAIR=/^[A-F0-9]{12}$/;
@@ -6,7 +8,7 @@ const TOKEN=/^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]{10,200}\]$/;
 const LABEL={tr:'Yeni mesajın var.',en:'You have a new message.',de:'Du hast eine neue Nachricht.'};
 const iso=t=>new Date(t).toISOString();
 
-export function makeClientQueue({projectId,mode='pilot',getIdToken,storage,transport,now=Date.now,fetcher=fetch}){
+export function makeClientQueue({projectId,mode='pilot',allowContentPreview=false,getIdToken,storage,transport,now=Date.now,fetcher=fetch}){
   const {queue,dispatch}=pushScope(projectId,mode);
   const path='projects/'+projectId+'/databases/(default)/documents';
   const root='https://firestore.googleapis.com/v1/'+path;
@@ -65,15 +67,42 @@ export function makeClientQueue({projectId,mode='pilot',getIdToken,storage,trans
     });
     const claim=await call(':commit',{writes:claimWrites},true);
     if(claim?.writeResults?.length!==claimWrites.length)return 'skipped';
-    const device=await call('/sparkPushDevices/'+event.recipient,undefined,true);
+    const devicePath='/sparkPushDevices/'+event.recipient;
+    const device=await call(devicePath,undefined,true);
     const f=device?.fields??{}, token=f.token?.stringValue, lang=f.language?.stringValue;
     if(!TOKEN.test(token??'')||f.owner?.stringValue!==event.recipient||f.pair_id?.stringValue!==pairId||
        !(Date.parse(f.optedInAt?.timestampValue)<=atMs)||!(Date.parse(f.expiresAt?.timestampValue)>now()))return 'skipped';
     if((await fresh())?.stamp!==event.stamp||now()-atMs>=90_000)return 'skipped';
+    let preview;
+    const consent = f.contentPreviewAt?.timestampValue;
+    const reg = f.registration_id?.stringValue;
+    if (mode==='release' && allowContentPreview && MID.test(reg??'') && Date.parse(consent)<=atMs) {
+      const messagePath='/sparkPairs/'+pairId+'/messages/'+messageId;
+      const result=await call(messagePath+'?mask.fieldPaths=body',undefined,true).catch(()=>null);
+      if(result?.name===path+messagePath && typeof result.updateTime==='string' && Object.keys(result.fields??{}).length===1)
+        preview=notificationPreview(result.fields?.body?.stringValue);
+      if(preview) {
+        // Don't send to a device superseded during the exact preview read.
+        const again=(await call(devicePath,undefined,true).catch(()=>null))?.fields;
+        if(again?.token?.stringValue!==token || again?.registration_id?.stringValue!==reg
+           || again?.owner?.stringValue!==event.recipient || again?.pair_id?.stringValue!==pairId
+           || again?.optIn?.booleanValue!==true || again?.sessionActive?.booleanValue!==true
+           || !(Date.parse(again?.expiresAt?.timestampValue)>now())) return 'skipped';
+        if(again.contentPreviewAt?.timestampValue!==consent) preview=undefined;
+        if((await fresh())?.stamp!==event.stamp||now()-atMs>=90_000)return 'skipped';
+        if(preview) {
+          // The final check reads only the ID and server version, never another copy of the body.
+          const unchanged=await call(messagePath+'?mask.fieldPaths=id',undefined,true).catch(()=>null);
+          if(unchanged?.name!==path+messagePath || unchanged.updateTime!==result.updateTime ||
+             unchanged.fields?.id?.stringValue!==messageId || Object.keys(unchanged.fields??{}).length!==1)
+            preview=undefined;
+        }
+      }
+    }
     await storage.put(limitKey,at);
     try {
-      await transport.send({to:token,title:'BizBize Hasbihal',body:Object.hasOwn(LABEL,lang)?LABEL[lang]:LABEL.tr,
-        data:{type:'chat-message'},expiration:Math.floor((atMs+90_000)/1000)});
+      await transport.send({to:token,title:'BizBize Hasbihal',body:preview ?? (Object.hasOwn(LABEL,lang)?LABEL[lang]:LABEL.tr),
+        ...notificationSoundFields(f.soundPreference?.stringValue),data:{type:'chat-message'},expiration:Math.floor((atMs+90_000)/1000)});
       return 'accepted-by-transport';
     } catch {return 'transport-unconfirmed';}
   };

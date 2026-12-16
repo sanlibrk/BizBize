@@ -1,3 +1,4 @@
+import { useColors } from '../components/AppearanceProvider';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
@@ -7,12 +8,14 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import * as Location from 'expo-location';
 import { Camera, MapPin, LocateFixed, Check } from 'lucide-react-native';
 import { useApp } from '../store';
-import { Button, Body, C, CloseRow, Field } from '../components/ui';
+import { Button, Body, CloseRow, Field } from '../components/ui';
 import SharedMap from '../components/SharedMap';
 import type { Coordinate, MemoryDraft } from '../types';
 import { localDate, validateDraft } from '../domain';
 
 export default function MemoryEditor({ close, taskId }: { close: () => void; taskId?: string }) {
+  const C = useColors();
+
   const { t } = useTranslation();
   const app = useApp();
   const [photo, setPhoto] = useState<{ uri: string; base64?: string }>({ uri: '' });

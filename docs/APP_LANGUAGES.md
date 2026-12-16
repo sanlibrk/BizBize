@@ -1,13 +1,7 @@
-# Uygulama dilleri · Türkçe, İngilizce ve Almanca
-
-- İlk açılış Türkçedir. Giriş / kayıt, e-posta doğrulama, eşleşme ve Ayarlar ekranlarında **Türkçe / English / Deutsch** seçenekleri bulunur.
-- Seçim anında uygulanır; cihazda saklanır ve uygulama yeniden açıldığında geçerlidir. Hesabın, eşleşen kişinin veya başka cihazların ayarını değiştirmez.
-- Arayüz, erişilebilirlik etiketleri, tarih gösterimi, bilinen işlem hataları, gizlilik ve kullanım koşulları seçilen dili kullanır. Kullanıcıların mesajları, notları ve yer adları kaydedildiği biçimde görünür; otomatik olarak çevrilmez. Örnek senaryonun içerikleri de kullanıcı içeriği gibi korunur.
-- Firebase Auth, doğrulama ve parola sıfırlama isteklerinde seçilen dil kodunu alır. Firebase konsolunda kullanılan e-posta şablonlarının ve haricî işlem sayfalarının dilini canlı projede ayrıca doğrulayın. İşletim sistemi izinleri ve harita kaynağı kendi dil ayarlarını izler; uygulama içindeki seçim bunları zorla değiştirmez.
-- App Store açıklaması, ekran görüntüleri ve varsa işletim sistemi izin gerekçelerinin yerelleştirmesi ayrı paketleme / mağaza adımlarıdır.
-
-## Yayın adayı için elle doğrulama
-
-1. Hesap olmadan giriş ekranında English ve Deutsch dillerini sırayla seçin. Giriş, kayıt, parola yenileme, koşullar ve gizlilik akışlarındaki kopyayı kontrol edin.
-2. Yerel önizlemeyi açın: harita, sohbet, anı notları, takvim ve Ayarlar'da etiketleri kontrol edin. Anıya Türkçe bir özel not yazın; dili değiştirip notun birebir korunduğunu doğrulayın.
-3. Uygulamayı kapatıp yeniden açın; son dil korunmalı. Canlı Firebase projesiyle ayrı iki deneme hesabında İngilizce e-posta, davet, hata iletileri ve kapalı konum paylaşımı davranışını kontrol edin.
+# Uygulama dilleri · 0.1.2
+- Ayarlar → Uygulama dili: Türkçe, English, Deutsch, Français, Русский, العربية, Italiano, Español. Giriş, doğrulama ve eşleşmede dil şeritleri yok; Ayarlar düğmesi aynı dil açılır listesini gösterir, hesap veya sohbet ayarlarını değil.
+- İlk açılış Türkçe; seçim anında uygulanır, AsyncStorage’da mevcut dil anahtarıyla cihazda saklanır. Aynı hesapla başka cihazın dilini değiştirmez.
+- TR/EN/DE mevcut geniş kataloglarını korur. FR/RU/AR/IT/ES için ana hesap, eşleşme, sohbet, ses ve fotoğraf, görev, anı, harita, gizlilik kontrolü, görünüm ve profil etiketleri ayrı ayrı çevrildi. İkincil kopyalar, bazı tasarım yardımcıları, uzun hukuki metinler ve bazı bildirim metinleri bu beş dilde İngilizceye dönebilir. Bildirim sesi ve kilit ekranı mesaj önizlemesi ayarları sekiz dilde çevrilmiştir. Çeviri mevcut olmadan sekiz dilde tam yerelleştirme iddiası yapılmaz.
+- Mesaj ve anı içerikleri otomatik çevrilmez. Arapça metin yönü desteklenir; parolalar ve Latin e-posta adresleri soldan sağa yazılır; iOS kaydırma hareketleri, gezinme ve cihaz yönü uygulamadan zorla tersine çevrilmez. Takvimde Gregoryen tarih korunur.
+- Firebase Auth seçilen dil kodunu alır; canlı e-posta ve harici sayfa şablonları ayrıca doğrulanmalıdır. Mevcut push rölesi TR/EN/DE destekler ve diğer dillerde İngilizceye döner. İşletim sistemi izinleri, mağaza metinleri ve harita kaynağının dili ayrı doğrulanmalıdır.
+- İmzalı adayda Ayarlar açılır listesini, yeniden açılışta kalıcılığı ve Arapça metni iPhone/iPad’de gerçek cihazda test edin. Ünite testlerinde katı dil seçimi, yerel tarih, Arapça metin tipi, yer tutucular ve açık İngilizce geri dönüşü kontrol edilir.

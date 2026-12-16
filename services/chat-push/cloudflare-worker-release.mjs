@@ -21,7 +21,7 @@ export class ChatPushRelease extends DurableObject {
       ...JSON.parse(env.RELEASE_FIREBASE_CLIENT), mode:'release', projectId:RELEASE_PROJECT,
     });
     const handlers = makeClientQueue({
-      projectId:RELEASE_PROJECT, mode:'release', getIdToken, storage:ctx.storage, transport,
+      projectId:RELEASE_PROJECT, allowContentPreview:env.BIZ_PUSH_CONTENT_PREVIEW_ENABLED === 'true', mode:'release', getIdToken, storage:ctx.storage, transport,
     });
     this.job = createPilotAlarm({storage:ctx.storage, enabled:()=>enabled(env), ...handlers});
   }

@@ -1,3 +1,4 @@
+import { notificationSoundFields } from './notification-tones.mjs';
 // Server-only delivery core. There is intentionally no HTTP/public handler.
 import { createHash } from 'node:crypto';
 
@@ -33,7 +34,7 @@ export function makeChatPushSender({ store, transport, clock = Date.now }) {
     const data = await store.readCanonical({ pairId, messageId });
     if (data === null || !data) return 'skipped';
     const { message, pair, recipientAccount, senderAccount, device, blocked, revision } = data;
-    if (!message || message.id !== messageId || message.coupleId !== pairId || message.kind !== 'text' ||
+    if (!message || message.id !== messageId || message.coupleId !== pairId || message.kind !== 'text' || message.deleted === true ||
         !Number.isSafeInteger(message.committedAtMs) || message.committedAtMs > now ||
         now - message.committedAtMs >= MAX_AGE_MS ||
         pair?.id !== pairId || pair.status !== 'active' ||
@@ -61,6 +62,7 @@ export function makeChatPushSender({ store, transport, clock = Date.now }) {
       await transport.send({
         to: device.token, title: 'BizBize Hasbihal',
         body: Object.hasOwn(LABELS, device.language) ? LABELS[device.language] : LABELS.tr,
+        ...notificationSoundFields(device.soundPreference),
         data: { type: 'chat-message' },
         expiration: Math.floor((message.committedAtMs + MAX_AGE_MS) / 1_000),
       });

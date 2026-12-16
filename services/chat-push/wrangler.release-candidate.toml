@@ -7,6 +7,7 @@ preview_urls = false
 
 [vars]
 BIZ_PUSH_RELEASE_ENABLED = "false"
+BIZ_PUSH_CONTENT_PREVIEW_ENABLED = "false"
 RELEASE_FIREBASE_PROJECT = "biz-bize-65c02"
 
 [triggers]

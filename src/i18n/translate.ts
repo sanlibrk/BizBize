@@ -1,18 +1,22 @@
 import { english } from './catalog';
 import { german } from './german';
 
-export type Language = 'tr' | 'en' | 'de';
+import { languages, type Language } from './languages';
+import { additionalCatalogs } from './more';
+export type { Language } from './languages';
+
 export const LANGUAGE_KEY = 'bizbize.language.v1';
 export const DEFAULT_LANGUAGE: Language = 'tr';
 
 export function parseLanguage(setting: string | null): Language {
-  return setting === 'en' || setting === 'de' ? setting : DEFAULT_LANGUAGE;
+  return languages.find(item => item.id === setting)?.id ?? DEFAULT_LANGUAGE;
 }
-
-const locales: Record<Language, string> = { en: 'en-US', tr: 'tr-TR', de: 'de-DE' };
-const catalogs: Record<Exclude<Language, 'tr'>, Readonly<Record<string, string>>> = { en: english, de: german };
-
-export function intlLocale(language: Language) { return locales[language]; }
+export function intlLocale(language: Language) {
+  return languages.find(item => item.id === language)?.locale ?? languages[0].locale;
+}
+const catalogs: Record<Exclude<Language, 'tr'>, Readonly<Record<string, string>>> = {
+  en: english, de: german, ...additionalCatalogs,
+};
 
 const errorCopy: Readonly<Record<string, string>> = {
   'permission-denied': 'Bu işlemi yapma iznin yok.',
@@ -31,7 +35,8 @@ const errorCopy: Readonly<Record<string, string>> = {
 /** Only for app copy and known service messages, never arbitrary messages or other user content. */
 export function translate(language: Language, source: string, ...values: (string | number)[]): string {
   const catalog = language === 'tr' ? undefined : catalogs[language];
-  const message = catalog && Object.hasOwn(catalog, source) ? catalog[source] : source;
+  const message = catalog && Object.hasOwn(catalog, source) ? catalog[source]
+    : catalog && Object.hasOwn(english, source) ? english[source as keyof typeof english] : source;
   return message.replace(/\{(\d+)\}/g, (matched, index: string) => values[Number(index)]?.toString() ?? matched);
 }
 

@@ -70,6 +70,7 @@ const inactiveCases = [
   ['wrong message document', x => {x.message.id = 'elsewhere'}],
   ['message belongs to a different pair', x => {x.message.coupleId = 'BBBBBBBBBBBB'}],
   ['task, not private message', x => {x.message.kind = 'task'}],
+  ['message retracted before delivery', x => {x.message.deleted = true}],
   ['historical replay', x => {x.message.committedAtMs = now - 91_000}],
   ['future timestamp', x => {x.message.committedAtMs = now + 10}],
   ['closed pairing', x => {x.pair.status = 'closed'}],

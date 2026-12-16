@@ -1,3 +1,5 @@
+import { useColors } from '../../components/AppearanceProvider';
+import type { ThemeColors } from '../../lib/themePreferences';
 import { PrivatePhotoPicker, PrivatePhotoView } from '../../components/PrivatePhoto';
 import { MEMORY_PHOTO_PLACEHOLDER, privatePhotosEnabled } from '../../lib/privatePhoto';
 import { Bytes } from 'firebase/firestore';
@@ -7,7 +9,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Platform, PanResponder } from 'react-native';
 import { BookHeart, CalendarDays, ChevronLeft, ChevronRight, Heart, Pencil, Plus, Trash2 } from 'lucide-react-native';
-import { Body, Button, C, Empty, Field, Heading, IconButton } from '../../components/ui';
+import { Body, Button, Empty, Field, Heading, IconButton } from '../../components/ui';
 import { useTranslation } from '../../i18n/provider';
 import { errorSource } from '../../i18n/translate';
 import type { DailyMemory, DailyMemoryActions, DailyMemoryInput } from '../../lib/dailyMemoryTypes';
@@ -21,6 +23,9 @@ type Draft = { day: string; body: string; id?: string; voiceEdit?: DailyMemoryIn
 export default function DailyMemories({ userId, preview, cloud, pairId }: {
   userId: string; preview: boolean; pairId?: string; cloud: Partial<DailyMemoryActions>;
 }) {
+  const C = useColors();
+  const s = makes(C);
+
   const router = useRouter();
   const { t, language, locale } = useTranslation();
   const notes = useDailyMemories(userId, preview, cloud);
@@ -259,7 +264,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
   </ScrollView>;
 }
 
-const s = StyleSheet.create({
+const makes = (C: ThemeColors) => StyleSheet.create({
   page: { padding: 17, gap: 13, flexGrow: 1 },
   intro: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   introIcon: { width: 43, height: 43, alignItems: 'center', justifyContent: 'center', borderRadius: 15, backgroundColor: C.pale },
