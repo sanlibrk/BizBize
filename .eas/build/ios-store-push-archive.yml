@@ -8,6 +8,7 @@ build:
         command: |
           set -euo pipefail
           node scripts/ios-preflight.mjs --build
+          node scripts/check-native-config.mjs
           test "${EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE:-}" = 1
           test "${BIZBIZE_IOS_CHAT_PUSH:-}" = true
           test "${BIZBIZE_APNS_ENV:-}" = production
@@ -36,6 +37,16 @@ build:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 10
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist")"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist")"
+          test "$(/usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSAllowsArbitraryLoads' "$plist")" = false
+          ! /usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSExceptionDomains' "$plist" >/dev/null 2>&1 || exit 1
+          ! /usr/libexec/PlistBuddy -c 'Print NSLocalNetworkUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
+          appdir="$(dirname "$plist")"
+          for locale in tr en de; do
+            strings="$appdir/$locale.lproj/InfoPlist.strings"
+            test -s "$strings"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$strings")"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$strings")"
+          done
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$plist")" = 1
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$plist")" = 2
           ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.2-10-unsigned.zip

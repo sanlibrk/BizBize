@@ -5,6 +5,7 @@ module.exports = ({ config }) => {
   const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId;
   const chatPush = process.env.BIZBIZE_IOS_CHAT_PUSH === 'true';
   const apns = process.env.BIZBIZE_APNS_ENV;
+  const storePush = chatPush && apns === 'production' && process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '0';
   const voice = process.env.EXPO_PUBLIC_FIREBASE_VOICE_NOTES === '1';
   if (voice && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
     throw new Error('Voice notes require the Spark Notes Firestore backend.');
@@ -51,6 +52,10 @@ module.exports = ({ config }) => {
   // Image Picker explicitly disables microphone access; the voice-only mod reinstates the prompt
   // after all static plugins have run, and only when voice is enabled at build time.
   return withInfoPlist(result, config => {
+    if (storePush) {
+      // The shipping client uses HTTPS; do not inherit Expo's local-development exceptions.
+      config.modResults.NSAppTransportSecurity = { NSAllowsArbitraryLoads: false };
+    }
     if (voice) config.modResults.NSMicrophoneUsageDescription =
       'Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır.';
     if (photos) config.modResults.NSCameraUsageDescription =
