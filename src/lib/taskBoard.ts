@@ -2,6 +2,7 @@ import { taskActions, taskApprovals, taskIsOpen } from '../../firebase/functions
 import type { Message } from '../types';
 
 export const taskBoardOrder=['yours','waiting','finished'] as const;
+export const recentCompletedTaskLimit=5;
 export type TaskBoardSection=typeof taskBoardOrder[number];
 
 /** The open feed may include older tasks, but completed tasks come only from loaded history. */
@@ -18,11 +19,13 @@ export function taskBoardSections(open:readonly Message[],history:readonly Messa
     sections[taskActions(task,viewer).includes('complete')?'yours':'waiting'].push(task);
   }
   for(const task of history) {
-    if(!eligible(task)||task.task_resolution!=null||!task.completed_at||seen.has(task.id))continue;
+    if(!eligible(task)||task.task_resolution!=null||!task.completed_at||!Number.isFinite(Date.parse(task.completed_at))||seen.has(task.id))continue;
     seen.add(task.id);
     sections.finished.push(task);
   }
-  for(const tasks of Object.values(sections))tasks.sort((a,b)=>b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
+  for(const tasks of [sections.yours,sections.waiting])tasks.sort((a,b)=>b.created_at.localeCompare(a.created_at)||a.id.localeCompare(b.id));
+  sections.finished.sort((a,b)=>Date.parse(b.completed_at!)-Date.parse(a.completed_at!)||a.id.localeCompare(b.id));
+  sections.finished=sections.finished.slice(0,recentCompletedTaskLimit);
   return sections;
 }
 

@@ -10,7 +10,7 @@
 | Çıkartma ve fotoğraf düzenleme | Arama, duygu ve karakter seçimi, sabit kategori menüsü, geçmiş, ayrı kişisel kitaplık; kişisel çıkartma oluşturma ve kategoriye ayırma. |
 | Görünüm ve bildirim | 11 hazır arka plan, cihazdaki galeri fotoğrafı, koyu mod, bildirim sesi ve isteğe bağlı metin önizlemesi. |
 | Fotoğraf ve ses | Mevcut özel sohbet/Anılar akışında, sınırlandırılmış boyutta. Bu sürüm telefon/tablet kurulumunun ve Firebase canlı ayarlarının doğrulanmasını gerektirir. |
-| Görevler | Sohbet araç satırındaki Görevler düğmesi üç bölümlü bir liste açar; eski sabitleme bandı kaldırıldı. Açıklar mevcut görev dinleyicisinden, tamamlananlar yüklenmiş sohbetten gelir. Mevcut atama, onay ve Anılar’a çevirme kuralları değişmez. |
+| Görevler | Sohbet araç satırındaki Görevler düğmesi üç bölümlü bir liste açar; eski sabitleme bandı kaldırıldı. Açık görev varsa düğmede küçük bir uyarı simgesi ve sayı görünür. Açıklar mevcut görev dinleyicisinden gelir; tamamlananlarda yüklenmiş sohbetten bitiş tarihine göre en fazla 5 görev gösterilir. Mevcut atama, onay ve Anılar’a çevirme kuralları değişmez. |
 
 **Ücretsiz altyapıyı koruyan prensipler:** Yeni arama ve filtreler için Firebase okuması/yazması, harici arama, bağlantı önizleme isteği veya ücretli depolama eklenmedi. Tek görünümlük içerik arama sonuçlarına dahil edilmez. Mesajlar veya galeri arka planları arama sağlayıcısına gönderilmez.
 

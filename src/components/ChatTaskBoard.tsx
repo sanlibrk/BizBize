@@ -23,7 +23,7 @@ export function ChatTaskBoard({groups,members,viewer,peer,loaded,close,onJump,ac
         <SectionList<Message,{key:TaskBoardSection; data:Message[]}> sections={sections} keyExtractor={item=>item.id}
           stickySectionHeadersEnabled={false} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<Body muted>{labels.empty}</Body>}
-          ListFooterComponent={sections.length?<Text style={{color:C.muted,fontSize:12,paddingTop:8}}>{labels.loaded}</Text>:undefined}
+          ListFooterComponent={groups.finished.length?<Text style={{color:C.muted,fontSize:12,paddingTop:8}}>{labels.loaded}</Text>:undefined}
           renderSectionHeader={({section})=><Text accessibilityRole="header" style={[styles.section,{color:C.ink}]}>
             {labels[section.key]} · {section.data.length}
           </Text>}

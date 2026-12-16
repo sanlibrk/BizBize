@@ -34,3 +34,14 @@ test('approval count shows only distinct actual pair members',()=>{
   assert.equal(boardApprovals(task(2,{task_scope:'shared',task_approvals:[viewer,peer]}),viewer,peer),2);
   assert.equal(boardApprovals(task(3),viewer,peer),undefined);
 });
+
+test('board shows only the five most recently completed tasks by completion time, not creation time',()=>{
+  const history=Array.from({length:8},(_,i)=>task(i+1,{
+    completed_at:new Date((24-i)*3600000).toISOString(),
+  }));
+  const open=Array.from({length:7},(_,i)=>task(i+20));
+  const malformed=task(40,{completed_at:'invalid'});
+  const sections=taskBoardSections(open,[...history.reverse(),malformed],pair,viewer,peer);
+  assert.deepEqual(ids(sections.finished),['id1','id2','id3','id4','id5']);
+  assert.equal(sections.waiting.length,7);
+});
