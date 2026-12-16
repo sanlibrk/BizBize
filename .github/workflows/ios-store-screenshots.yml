@@ -67,7 +67,7 @@ jobs:
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b
-          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState unplugged --batteryLevel 100
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100
           xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Export and validate storefront dimensions
         env:
