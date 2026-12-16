@@ -1,5 +1,5 @@
 name: BizBize iPhone & iPad storefront screenshots
-run-name: BizBize 0.1.2 native screenshots · ${{ github.sha }}
+run-name: BizBize 0.1.2 native screenshots (extended build window) · ${{ github.sha }}
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ jobs:
   capture:
     if: github.event.repository.visibility == 'public'
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -58,6 +58,7 @@ jobs:
           scheme.save_as(path, 'BizBizeStoreCapture', true)
           RUBY
       - name: Capture real application screens
+        timeout-minutes: 90
         env:
           FORM: ${{ matrix.form }}
         run: |
@@ -71,7 +72,7 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           xcrun simctl addmedia "$device" "$RUNNER_TEMP/bizbize-sim-photo.jpg"
           xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100
-          xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/bizbize-screenshot-build.log"
       - name: Export and validate storefront dimensions
         env:
           FORM: ${{ matrix.form }}
@@ -108,10 +109,16 @@ jobs:
           path: storefront/*.jpg
           if-no-files-found: error
           retention-days: 7
+      - name: Preserve recent build diagnostics
+        if: ${{ !success() && !cancelled() }}
+        continue-on-error: true
+        run: tail -n 250 "$RUNNER_TEMP/bizbize-screenshot-build.log" > "$RUNNER_TEMP/bizbize-screenshot-tail.txt" || true
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !success() && !cancelled() }}
         with:
           name: bizbize-store-diagnostics-${{ matrix.form }}
-          path: ${{ runner.temp }}/BizBizeStoreCapture.xcresult
+          path: |
+            ${{ runner.temp }}/BizBizeStoreCapture.xcresult
+            ${{ runner.temp }}/bizbize-screenshot-tail.txt
           if-no-files-found: ignore
           retention-days: 3
