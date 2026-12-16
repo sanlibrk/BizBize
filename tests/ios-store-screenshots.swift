@@ -109,19 +109,25 @@ final class StoreScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["Anı notu yaz"].waitForExistence(timeout: 12))
         let card = node("memory-photo-card")
         XCTAssertTrue(card.waitForExistence(timeout: 8))
-        let thumbnail = card.descendants(matching: .any).matching(identifier: "memory-photo-thumbnail").firstMatch
-        let date = card.descendants(matching: .any).matching(identifier: "memory-photo-date").firstMatch
-        let note = card.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Yağmur dinene kadar")).firstMatch
-        let memoryVoice = card.descendants(matching: .any).matching(identifier: "chat-voice-play").firstMatch
-        XCTAssertTrue(thumbnail.waitForExistence(timeout: 8))
-        XCTAssertTrue(date.exists && note.exists && memoryVoice.exists)
+        // Pressable groups its UIImageView under an accessible button on iOS.
+        // Check the postcard's interactive image slot and validate the actual rendered
+        // thumbnail in the exported native screenshot, not an accessibility-only child.
+        let photo = app.buttons.matching(identifier: "private-photo-open").firstMatch
+        let date = node("memory-photo-date")
+        let note = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Yağmur dinene kadar")).firstMatch
+        let memoryVoice = node("chat-voice-play")
+        XCTAssertTrue(photo.waitForExistence(timeout: 8), "Postcard's photo button missing")
+        XCTAssertTrue(date.exists && note.exists && memoryVoice.exists, "Postcard date, note or voice player missing")
         XCTAssertEqual(memoryVoice.label, "Sesli mesajı oynat")
         if !memoryVoice.isHittable {
             let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.78))
             let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.63))
             a.press(forDuration: 0.05, thenDragTo: b)
         }
-        let imageY = thumbnail.frame, dateY = date.frame, noteY = note.frame, audioY = memoryVoice.frame
+        let imageY = photo.frame, dateY = date.frame, noteY = note.frame, audioY = memoryVoice.frame
+        XCTAssertTrue(card.frame.insetBy(dx: -2, dy: -2).contains(imageY))
+        XCTAssertTrue(card.frame.insetBy(dx: -2, dy: -2).contains(audioY))
+        XCTAssertTrue(photo.isHittable)
         XCTAssertGreaterThan(imageY.height, 100)
         XCTAssertLessThanOrEqual(imageY.maxY, dateY.minY + 2)
         XCTAssertLessThanOrEqual(dateY.maxY, noteY.minY + 2)
@@ -131,6 +137,9 @@ final class StoreScreenshotTests: XCTestCase {
         XCTAssertTrue(memoryVoice.isHittable)
         // No audio playback, microphone access, or live account used for this shot.
         save("06-memories-postcard")
+        photo.tap()
+        XCTAssertTrue(node("store-capture-open-photo-image").waitForExistence(timeout: 8))
+        app.buttons["Kapat"].tap()
 
         visit("home-tab-map")
         see("Örnek konum")
