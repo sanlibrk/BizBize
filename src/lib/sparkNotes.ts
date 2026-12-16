@@ -1,3 +1,5 @@
+import { validChatReplyId } from './chatReply';
+import { isTaskScope, taskActionPatch, taskActions, taskIsOpen } from '../../firebase/functions/src/task-policy';
 import { commitChatMessage } from './chatCommit';
 import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
@@ -12,6 +14,7 @@ import { services } from './firebase';
 import { normalizeInviteCode, isValidInviteCode } from './invites';
 import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '../types';
 import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
+import { civilDate } from '../features/daily-memories/calendar';
 
 const db = () => services().firestore;
 const pairRef = (pid: string) => doc(db(), 'sparkPairs', pid);
@@ -213,9 +216,16 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         if (typeof args.body !== 'string' || !textAllowed(args.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
         const room = await activePair();
         if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
+        const scope = args.task_scope;
+        if (scope !== undefined && (args.kind !== 'task' || !isTaskScope(scope))) throw new Error('Görev türü geçersiz.');
+        const replyTo = args.reply_to;
+        if (replyTo !== undefined && (args.kind !== 'text' || !validChatReplyId(replyTo) || replyTo === args.id))
+          throw new Error('Yanıtlanan mesaj artık kullanılamıyor.');
         const messageRef = doc(room.ref, 'messages', String(args.id));
         const message = { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
+          ...(isTaskScope(scope) ? { task_scope: scope } : {}),
+          ...(replyTo ? { reply_to: replyTo } : {}),
         };
         const recipient = room.pair.members.find(other => other !== uid);
         const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
@@ -235,7 +245,35 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
       }
       case 'completeTask': {
         const room = await activePair();
-        await updateDoc(doc(room.ref,'messages',String(args.id)), { completed_at:now() }); return {};
+        const action = args.action ?? 'complete';
+        if (action !== 'complete' && action !== 'decline' && action !== 'withdraw') throw new Error('Görev işlemi geçersiz.');
+        if ((args.expectedPairId !== undefined && room.pid !== args.expectedPairId)
+          || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
+        const task = doc(room.ref, 'messages', String(args.id));
+        await runTransaction(db(), async tx => {
+          const current = (await tx.get(task)).data();
+          if (!current || !taskActions(current, uid).includes(action)) throw new Error('Bu görev için bu işlemi yapamazsın.');
+          tx.update(task, taskActionPatch(current, uid, action, now()));
+        });
+        return {};
+      }
+      case 'convertTaskToMemory': {
+        const room = await activePair();
+        if (room.pid !== args.expectedPairId || services().auth.currentUser?.uid !== uid) throw new Error('Eşleşme sona erdi.');
+        if (typeof args.id !== 'string' || !/^[a-zA-Z0-9_-]{1,100}$/.test(args.id)) throw new Error('Kayıt bulunamadı.');
+        const id = args.id, memoryId = 'task-' + id;
+        const task = doc(room.ref, 'messages', id), note = doc(room.ref, 'notes', memoryId);
+        return runTransaction(db(), async tx => {
+          const source = (await tx.get(task)).data();
+          if (!source || source.kind !== 'task' || !source.completed_at || source.task_resolution) throw new Error('Yalnız tamamlanan görevler anıya dönüştürülebilir.');
+          if (source.memory_id) return { created: false };
+          if (!textAllowed(source.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
+          const stamped = now();
+          tx.update(task, { memory_id: memoryId });
+          tx.set(note, { id:memoryId, source_task_id:id, author_id:uid, body:source.body,
+            day:civilDate(new Date(source.completed_at)), created_at:stamped, updated_at:stamped });
+          return { created: true };
+        });
       }
       case 'reportContent': {
         const room = await activePair();
@@ -281,6 +319,6 @@ export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
 export function watchSparkOpenTasks(pid: string, receive: (tasks: Message[]) => void, fail: (error: unknown) => void) {
   const active = query(collection(pairRef(pid), 'messages'), where('kind', '==', 'task'), where('completed_at', '==', null));
   return onSnapshot(active, { includeMetadataChanges: true }, snapshot => {
-    if (!snapshot.metadata.fromCache) receive(snapshot.docs.map(item => item.data() as Message));
+    if (!snapshot.metadata.fromCache) receive(snapshot.docs.map(item => item.data() as Message).filter(taskIsOpen));
   }, fail);
 }

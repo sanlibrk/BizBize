@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View, Platform } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Platform, PanResponder } from 'react-native';
 import { BookHeart, CalendarDays, ChevronLeft, ChevronRight, Heart, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { Body, Button, C, Empty, Field, Heading, IconButton } from '../../components/ui';
 import { useTranslation } from '../../i18n/provider';
@@ -8,6 +8,8 @@ import { errorSource } from '../../i18n/translate';
 import type { DailyMemory, DailyMemoryActions } from '../../lib/dailyMemoryTypes';
 import { civilDate, civilLabel, isCivilDay, MAX_DAILY_MEMORY_LENGTH, monthDays, monthKey, shiftMonth } from './calendar';
 import { useDailyMemories } from './useDailyMemories';
+import { noteKeyboardScrollTarget } from './noteKeyboardGeometry';
+import { isComposerDismissDrag } from '../../lib/chatComposerGesture';
 
 type Draft = { day: string; body: string; id?: string };
 
@@ -25,6 +27,40 @@ export default function DailyMemories({ userId, preview, cloud }: {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const noteInput = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const revealFocusedNote = useCallback(() => {
+    const input = noteInput.current;
+    const list = scroll.current;
+    const viewport = list?.getNativeScrollRef();
+    const content = list?.getInnerViewRef();
+    const keyboard = Keyboard.metrics();
+    if (!input?.isFocused() || !list || !viewport || !content || !keyboard) return;
+    viewport.measureInWindow((_x, viewportWindowTop) => {
+      input.measureLayout(content, (_left, inputContentTop, _width, inputHeight) => {
+        input.measureInWindow((_inputX, inputWindowTop) => {
+          if (input !== noteInput.current || list !== scroll.current || !input.isFocused()
+              || Keyboard.metrics()?.screenY !== keyboard.screenY) return;
+          const y = noteKeyboardScrollTarget({
+            inputContentTop, inputWindowTop, inputHeight, viewportWindowTop, keyboardWindowTop: keyboard.screenY,
+          });
+          if (y !== undefined) list.scrollTo({ y, animated: false });
+        });
+      });
+    });
+  }, []);
+  // Keep native interactive dismissal on the scroll view. Give the editor
+  // heading a short pull gesture without intercepting the note's inner scroll.
+  const dismissFromEditorHeading = React.useMemo(() => PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_event, gesture) => Platform.OS === 'ios'
+      && Keyboard.isVisible() && isComposerDismissDrag(gesture),
+    onPanResponderGrant: Keyboard.dismiss,
+  }), []);
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    const show = Keyboard.addListener('keyboardDidShow', revealFocusedNote);
+    return () => show.remove();
+  }, [revealFocusedNote]);
   const days = monthDays(month, language !== 'en');
   const entries = notes.entries.filter(entry => isCivilDay(entry.day))
     .sort((a, b) => b.day.localeCompare(a.day) || b.created_at.localeCompare(a.created_at));
@@ -42,10 +78,11 @@ export default function DailyMemories({ userId, preview, cloud }: {
     setSelected(day);
     setMonth(monthKey(day));
   };
+  const draftLimit = draft?.id?.startsWith('task-') ? 2000 : MAX_DAILY_MEMORY_LENGTH;
   const save = async () => {
     if (!draft || busy) return;
     const body = draft.body.trim();
-    if (!body || body.length > MAX_DAILY_MEMORY_LENGTH || !isCivilDay(draft.day)) return;
+    if (!body || body.length > draftLimit || !isCivilDay(draft.day)) return;
     setBusy(true); setNotice('');
     try {
       if (draft.id && notes.update) await notes.update(draft.id, { day: draft.day, body });
@@ -65,7 +102,7 @@ export default function DailyMemories({ userId, preview, cloud }: {
   const beginEdit = (entry: DailyMemory) => {
     setPendingDelete(null); setNotice(''); setDraft({ id: entry.id, day: entry.day, body: entry.body });
   };
-  return <ScrollView contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
+  return <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.intro}>
       <View style={s.introIcon}><Heart size={20} color={C.pink} /></View>
       <View style={s.introCopy}>
@@ -116,11 +153,16 @@ export default function DailyMemories({ userId, preview, cloud }: {
       setNotice(''); setDraft({ day: selected ?? today, body: '' });
     }} />}
     {draft && <View style={s.card}>
-      <Heading size={19}>{draft.id ? t("Anı notunu düzenle") : t("Yeni anı notu")}</Heading>
-      <Body muted>{dayHeading(draft.day)}</Body>
+      <View testID="daily-memory-editor-heading" collapsable={false} style={s.editorHeading}
+        {...dismissFromEditorHeading.panHandlers}>
+        <Heading size={19}>{draft.id ? t("Anı notunu düzenle") : t("Yeni anı notu")}</Heading>
+        <Body muted>{dayHeading(draft.day)}</Body>
+      </View>
       {!draft.id && !showCalendar && <Button title={t("Takvimden tarih seç")} secondary icon={CalendarDays} disabled={busy} onPress={toggleCalendar} />}
-      <Field label={t("Anı notun")} placeholder={t("Bugün neyi hatırlamak istersin?")} value={draft.body}
-        onChangeText={body => setDraft({ ...draft, body })} editable={!busy} multiline maxLength={MAX_DAILY_MEMORY_LENGTH} />
+      <Field ref={noteInput} label={t("Anı notun")} testID="daily-memory-input" placeholder={t("Bugün neyi hatırlamak istersin?")}
+        style={s.noteInput} value={draft.body}
+        onFocus={() => { if (Platform.OS === 'ios' && Keyboard.isVisible()) revealFocusedNote(); }}
+        onChangeText={body => setDraft({ ...draft, body })} editable={!busy} multiline scrollEnabled maxLength={draftLimit} />
       <View style={s.actions}>
         <Button title={t("Kaydet")} busy={busy} disabled={!draft.body.trim()} onPress={() => void save()} />
         <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => { setDraft(null); setNotice(''); }} />
@@ -133,6 +175,7 @@ export default function DailyMemories({ userId, preview, cloud }: {
       {(index === 0 || visible[index - 1].day !== entry.day) &&
         <Text accessibilityRole="header" style={s.dayGroup}>{dayHeading(entry.day)}</Text>}
       <View style={s.card}>
+        {entry.source_task_id && <Text style={s.noteAuthor}>{t("Tamamlanan görevden")}</Text>}
         <Body>{entry.body}</Body>
         <Text style={s.noteAuthor}>{entry.author_id === userId ? t("Sen") : t("Partnerin")}</Text>
         {!preview && entry.author_id !== userId && <Button title={t("Bu anıyı bildir")} secondary disabled={busy} onPress={() => router.push({ pathname: '/report', params: { kind: 'memory', id: entry.id } })} />}
@@ -174,6 +217,8 @@ const s = StyleSheet.create({
   clear: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 3 },
   card: { borderRadius: 17, padding: 14, borderWidth: 1, borderColor: C.line, gap: 10, backgroundColor: C.white },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  editorHeading: { gap: 10 },
+  noteInput: { height: 116 },
   dayGroup: { color: C.muted, fontSize: 13, fontWeight: '700', paddingTop: 5 },
   noteAuthor: { color: C.muted, fontWeight: '600', fontSize: 12 },
 });

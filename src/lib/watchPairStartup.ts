@@ -1,4 +1,4 @@
-import { doc, onSnapshot } from 'firebase/firestore';
+import { doc, onSnapshot, Timestamp } from 'firebase/firestore';
 import { isSparkNotes, services } from './firebase';
 import { checkPairDocument, type PairStartup } from './pairStartup';
 
@@ -26,7 +26,11 @@ export function watchPairStartup(uid: string, receive: (next: PairStartup) => vo
     stopPair = onSnapshot(doc(db, isSparkNotes ? 'sparkPairs' : 'couples', next), { includeMetadataChanges: true }, pair => {
       if (!active || generation !== pairGeneration || pair.metadata.fromCache || pair.metadata.hasPendingWrites) return;
       const data = pair.data();
-      report(checkPairDocument(uid, next, data ? { status: data.status, members: data.members } : undefined, isSparkNotes));
+      report(checkPairDocument(uid, next, data ? {
+        status: data.status,
+        members: data.members,
+        expiresAtMillis: data.expires_at instanceof Timestamp ? data.expires_at.toMillis() : undefined,
+      } : undefined, isSparkNotes));
     }, () => { if (generation === pairGeneration) failed(); });
   }, failed);
   return () => { active = false; stopUser(); stopPair?.(); };

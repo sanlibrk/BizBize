@@ -1,3 +1,5 @@
+import type { PairInvite } from './lib/invites';
+import { validChatReplyId } from './lib/chatReply';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
@@ -14,16 +16,18 @@ import { makeDemo, DEMO_USER, DEMO_COUPLE } from './demo';
 import { watchPairStartup } from './lib/watchPairStartup';
 import { startupRoute, type PairStartup, type StartupRoute } from './lib/pairStartup';
 import { EMPTY_DATA, type MemoryDraft, type SharedData } from './types';
+import { taskActionPatch, taskActions, type TaskAction, type TaskScope } from '../firebase/functions/src/task-policy';
 
 const DEMO_KEY = 'yanyana.preview.v1';
 type Session = { user: { id: string; email: string | null; emailVerified: boolean } };
 type Store = Partial<DailyMemoryActions> & {
   ready: boolean; session: Session | null; preview: boolean; data: SharedData; userId: string;
   startup: StartupRoute; pairCheckUnavailable: boolean; pairCheckAttempt: number; retryPairStartup: () => void;
-  coupleId?: string; sync: string; error: string; setError: (s: string) => void;
+  coupleId?: string; pendingInvite?: PairInvite; sync: string; error: string; setError: (s: string) => void;
   openPreview: (empty?: boolean) => Promise<void>; exit: () => Promise<void>;
-  refresh: () => Promise<void>; send: (body: string, task: boolean) => Promise<void>;
-  complete: (id: string) => Promise<void>; addMemory: (draft: MemoryDraft, taskId?: string) => Promise<void>;
+  refresh: () => Promise<void>; send: (body: string, scope: TaskScope | null, replyTo?: string) => Promise<void>;
+  convertTaskToMemory?: (id: string) => Promise<{ created: boolean }>;
+  actOnTask: (id: string, action: TaskAction) => Promise<void>; addMemory: (draft: MemoryDraft, taskId?: string) => Promise<void>;
   removeMemory: (id: string) => Promise<void>; disconnect: () => Promise<void>; deleteAccount: () => Promise<void>;
 };
 const Context = createContext<Store | null>(null);
@@ -130,28 +134,45 @@ export function Provider({ children }: { children: React.ReactNode }) {
     }
     epoch.current++; setPreview(false); setData(EMPTY_DATA); setError('');
   };
-  const send = async (body: string, task: boolean) => {
+  const send = async (body: string, scope: TaskScope | null, replyTo?: string) => {
     const text = body.trim();
     if (!text || text.length > 2000 || !coupleId) throw new Error('1–2000 karakterlik bir mesaj yaz.');
+    if (replyTo !== undefined && (!validChatReplyId(replyTo) || scope || (!preview && !isSparkNotes)
+      || !data.messages.some(message => message.id === replyTo && message.couple_id === coupleId))) {
+      throw new Error('Yanıtlanan mesaj artık kullanılamıyor.');
+    }
+    const reply = replyTo ? { reply_to: replyTo } : {};
     if (preview) setData(d => ({ ...d, messages: [...d.messages, { id: Crypto.randomUUID(), couple_id: DEMO_COUPLE,
-      author_id: DEMO_USER, kind: task ? 'task' : 'text', body: text, completed_at: null, memory_id: null, created_at: new Date().toISOString() }] }));
+      author_id: DEMO_USER, ...reply, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, completed_at: null, memory_id: null, created_at: new Date().toISOString() }] }));
     else {
-      await call('sendMessage', { id: Crypto.randomUUID(), kind: task ? 'task' : 'text', body: text, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
+      await call('sendMessage', { id: Crypto.randomUUID(), ...reply, kind: scope ? 'task' : 'text', ...(scope ? { task_scope: scope } : {}), body: text, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
       await refresh();
     }
   };
-  const complete = useCallback(async (id: string) => {
-    if (preview) setData(d => ({ ...d, messages: d.messages.map(m => m.id === id ? { ...m, completed_at: new Date().toISOString() } : m) }));
-    else { await call('completeTask', { id }); await refresh(); }
-  }, [preview, refresh]);
+  const actOnTask = useCallback(async (id: string, action: TaskAction) => {
+    if (preview) {
+      setData(d => ({ ...d, messages: d.messages.map(m => m.id === id && taskActions(m, userId).includes(action)
+        ? { ...m, ...taskActionPatch(m, userId, action, new Date().toISOString()) } : m) }));
+    } else {
+      await call('completeTask', { id, action, ...(isSparkNotes ? { expectedPairId: coupleId } : {}) });
+      await refresh();
+    }
+  }, [coupleId, preview, refresh, userId]);
+  const convertTaskToMemory = useCallback(async (id: string) => {
+    if (!coupleId || !isSparkNotes || preview) throw new Error('Ortak anılar şu anda kullanılamıyor.');
+    const result = await call<{ created: boolean }>('convertTaskToMemory', { id, expectedPairId: coupleId });
+    await refresh();
+    return result;
+  }, [coupleId, preview, refresh]);
   const addMemory = async (draft: MemoryDraft, taskId?: string) => {
     if (!coupleId) throw new Error('Önce partnerinle eşleş.');
     if (preview) {
+      if (taskId && !data.messages.some(m => m.id === taskId && taskActions(m, userId).includes('complete'))) throw new Error('Bu görev için bu işlemi yapamazsın.');
       const id = Crypto.randomUUID();
       setData(d => ({ ...d, memories: [{ id, couple_id: coupleId, author_id: userId, note: draft.note.trim(), place: draft.place.trim(),
         happened_on: draft.happened_on, latitude: draft.latitude, longitude: draft.longitude,
         photo_path: '', photo_url: draft.base64 ? `data:${draft.mimeType || 'image/jpeg'};base64,${draft.base64}` : draft.uri, created_at: new Date().toISOString() }, ...d.memories].sort((a,b) => b.happened_on.localeCompare(a.happened_on)),
-        messages: d.messages.map(m => m.id === taskId ? { ...m, completed_at: new Date().toISOString(), memory_id: id } : m) }));
+        messages: d.messages.map(m => m.id === taskId ? { ...m, ...taskActionPatch(m, userId, 'complete', new Date().toISOString()), memory_id: id } : m) }));
     } else { await saveMemory(draft, taskId); await refresh(); }
   };
   const removeMemory = async (id: string) => {
@@ -173,7 +194,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
     await call('deleteAccount');
     await signOutAccount(); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
   };
-  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory } : {}), openPreview, exit, refresh, send, complete, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, pendingInvite: pair.status === 'pending' && pair.pairId === coupleId ? pair.invite : undefined, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory, convertTaskToMemory } : {}), openPreview, exit, refresh, send, actOnTask, addMemory, removeMemory, disconnect, deleteAccount }}>{children}</Context.Provider>;
 }
 export function useApp() { const value = useContext(Context); if (!value) throw new Error('Provider missing'); return value; }
 

@@ -7,6 +7,7 @@ export interface DailyMemoryInput {
 export interface DailyMemory extends DailyMemoryInput {
   id: string;
   author_id: string;
+  source_task_id?: string;
   created_at: string;
   updated_at: string;
 }

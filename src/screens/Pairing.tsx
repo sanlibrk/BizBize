@@ -7,30 +7,34 @@ import * as Clipboard from 'expo-clipboard';
 import { Copy, HeartHandshake, Link, LogOut, RefreshCw } from 'lucide-react-native';
 import { Button, C, Field, Heading, Body, Eyebrow, Logo } from '../components/ui';
 import { call } from '../lib/api';
+import { isSparkNotes } from '../lib/firebase';
 import { useApp } from '../store';
-import { formatInviteCode, inviteExpired, isValidInviteCode, normalizeInviteCode } from '../lib/invites';
+import { formatInviteCode, inviteExpired, isValidInviteCode, normalizeInviteCode, type PairInvite } from '../lib/invites';
 
 export default function Pairing() {
   const { t } = useTranslation();
   const app = useApp();
   const [code, setCode] = useState('');
-  const [invite, setInvite] = useState<{ code: string; expires_at: string } | null>(null);
+  const [legacyInvite, setLegacyInvite] = useState<PairInvite | null>(null);
+  // Spark confirms invitations through the signed-in owner's live startup check.
+  const invite = isSparkNotes ? app.pendingInvite : legacyInvite;
   const [now, setNow] = useState(Date.now);
   const [confirmReset, setConfirmReset] = useState(false);
   const currentInvite = invite && !inviteExpired(invite.expires_at, now) ? invite : null;
   const validCode = isValidInviteCode(code);
   useEffect(() => {
     if (!invite) return;
-    const timer = setInterval(() => setNow(Date.now()), 15000);
-    return () => clearInterval(timer);
+    const untilExpiry = Date.parse(invite.expires_at) - Date.now();
+    const timer = setTimeout(() => setNow(Date.now()), Number.isFinite(untilExpiry) ? Math.max(0, untilExpiry) : 0);
+    return () => clearTimeout(timer);
   }, [invite]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [deleting, setDeleting] = useState(false);
   const run = async (work: () => Promise<void>) => { setBusy(true); setNote(''); try { await work(); } catch (e) { setNote(errorSource(e)); } finally { setBusy(false); } };
   const createInvite = () => run(async () => {
-    const result = await call<{ code: string; expires_at: string }>('createInvite');
-    setInvite(result);
+    const result = await call<PairInvite>('createInvite');
+    if (!isSparkNotes) setLegacyInvite(result);
     setNow(Date.now());
     setConfirmReset(false);
     await app.refresh();
@@ -40,6 +44,7 @@ export default function Pairing() {
     <LanguageSelector />
     <Eyebrow>{t("İKİ KİŞİ, BİR DÜNYA")}</Eyebrow><Heading size={36}>{t("Birbirinizi bulun.")}</Heading><Body muted>{t("Biriniz davet kodu oluştursun, diğeriniz kodu girsin. Ortak alanınız yalnızca ikinize açılır.")}</Body>
     {!app.coupleId && !invite && <Button title={t("Davet kodu oluştur")} busy={busy} icon={Link} onPress={() => void createInvite()} />}
+    {!!note && !confirmReset && <Body style={{ color: C.pink }}>{t(note)}</Body>}
     {currentInvite && <View style={{ padding: 20, borderWidth: 1, borderColor: C.line, borderRadius: 20, backgroundColor: C.white, gap: 14 }}>
       <Heading size={21}>{t("Davetin hazır")}</Heading>
       <Text selectable accessibilityLabel={t("Davet kodu")} style={{ textAlign: 'center', color: C.pink, fontSize: 26, letterSpacing: 3, fontWeight: '600' }}>{formatInviteCode(currentInvite.code)}</Text>
@@ -62,11 +67,12 @@ export default function Pairing() {
       {confirmReset ? <>
         <Body>{t("Yeni kod oluşturursan önceki davet artık kullanılamaz.")}</Body>
         <Button title={t("Yeni kod oluştur")} busy={busy} onPress={() => void createInvite()} />
+        {!!note && <Body style={{ color: C.pink }}>{t(note)}</Body>}
         <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => setConfirmReset(false)} />
       </> : <Button title={t("Yeni kod oluştur")} secondary disabled={busy} onPress={() => setConfirmReset(true)} />}
-      {app.coupleId && <Button title={t("Davetimi iptal et")} secondary disabled={busy} onPress={() => void run(async () => { await app.disconnect(); setInvite(null); setConfirmReset(false); })} />}
+      {app.coupleId && <Button title={t("Davetimi iptal et")} secondary disabled={busy} onPress={() => void run(async () => { await app.disconnect(); setLegacyInvite(null); setConfirmReset(false); })} />}
     </>}
-    {!!note && <Body style={{ color: C.pink }}>{t(note)}</Body>}<Body muted style={{ fontSize: 11 }}>{t(app.sync)}</Body><Button title={t("Çıkış yap")} icon={LogOut} secondary onPress={() => void run(app.exit)} />
+    <Body muted style={{ fontSize: 11 }}>{t(app.sync)}</Body><Button title={t("Çıkış yap")} icon={LogOut} secondary onPress={() => void run(app.exit)} />
     <Button title={t("Hesabımı sil")} secondary disabled={busy} onPress={() => setDeleting(true)} />
     {deleting && <View style={{ gap: 12 }}><Body>{t("Hesabın ve varsa ortak alanınız kalıcı olarak silinsin mi? Bu işlem geri alınamaz.")}</Body><Button title={t("Evet, hesabımı sil")} busy={busy} onPress={() => void run(app.deleteAccount)} /><Button title={t("Vazgeç")} secondary onPress={() => setDeleting(false)} /></View>}
   </ScrollView>;

@@ -1,14 +1,19 @@
-export type PairStartup = { status: 'checking' | 'unavailable' | 'unpaired' } | { status: 'pending' | 'paired'; pairId: string };
+import { recoverPendingInvite, type PairInvite } from './invites';
+
+export type PairStartup = { status: 'checking' | 'unavailable' | 'unpaired' } | { status: 'paired'; pairId: string } | { status: 'pending'; pairId: string; invite?: PairInvite };
 export type StartupRoute = 'auth-loading' | 'sign-in' | 'verify-email' | 'pair-loading' | 'pairing' | 'chat';
 
-export function checkPairDocument(uid: string, pairId: string, pair: { status?: unknown; members?: unknown } | undefined, canBePending: boolean): PairStartup {
+export function checkPairDocument(uid: string, pairId: string, pair: { status?: unknown; members?: unknown; expiresAtMillis?: unknown } | undefined, canBePending: boolean): PairStartup {
   const members = pair?.members;
   if (!Array.isArray(members) || !members.includes(uid)) return { status: 'unavailable' };
   if (pair?.status === 'active' && members.length === 2 && members.every(x => typeof x === 'string' && x.length > 0) && new Set(members).size === 2) {
     return { status: 'paired', pairId };
   }
   if (pair?.status === 'closed') return { status: 'unpaired' };
-  if (canBePending && pair?.status === 'pending' && members.length === 1) return { status: 'pending', pairId };
+  if (canBePending && pair?.status === 'pending' && members.length === 1) {
+    const invite = recoverPendingInvite(uid, pairId, pair);
+    return invite ? { status: 'pending', pairId, invite } : { status: 'pending', pairId };
+  }
   return { status: 'unavailable' };
 }
 

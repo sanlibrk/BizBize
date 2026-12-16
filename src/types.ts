@@ -1,3 +1,5 @@
+import type { TaskResolution, TaskScope } from '../firebase/functions/src/task-policy';
+
 export type Coordinate = { latitude: number; longitude: number };
 export type Memory = Coordinate & {
   id: string; couple_id: string; author_id: string; note: string; place: string;
@@ -6,6 +8,8 @@ export type Memory = Coordinate & {
 export type Message = {
   id: string; couple_id: string; author_id: string; kind: 'text' | 'task';
   body: string; completed_at: string | null; memory_id: string | null; created_at: string;
+  reply_to?: string;
+  task_scope?: TaskScope; task_resolution?: TaskResolution; task_approvals?: string[];
 };
 export type LiveLocation = Coordinate & {
   user_id: string; couple_id: string; accuracy: number | null;
