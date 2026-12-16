@@ -1,5 +1,10 @@
 // Turkish source copy is the canonical key. Do not send user-authored text here.
 export const english = {
+  "Tarihe göre ara": "Search by date",
+  "Tüm tarihler": "All dates",
+  "Son mesaja git": "Go to latest message",
+  "Alıntılanan mesaja git": "Go to quoted message",
+
   "Sohbette ara": "Search chat",
   "Yıldızlı": "Starred",
   "Yıldızla": "Star",

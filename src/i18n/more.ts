@@ -1,6 +1,11 @@
 import type { Language } from './languages';
 // Rows are explicitly translated (FR, RU, AR, IT, ES); absent UI copy falls back to English.
 const rows = [
+["Tarihe göre ara", "Rechercher par date", "Поиск по дате", "البحث حسب التاريخ", "Cerca per data", "Buscar por fecha"],
+["Tüm tarihler", "Toutes les dates", "Все даты", "جميع التواريخ", "Tutte le date", "Todas las fechas"],
+["Son mesaja git", "Aller au dernier message", "К последнему сообщению", "الانتقال إلى أحدث رسالة", "Vai all’ultimo messaggio", "Ir al último mensaje"],
+["Alıntılanan mesaja git", "Aller au message cité", "К цитируемому сообщению", "الانتقال إلى الرسالة المقتبسة", "Vai al messaggio citato", "Ir al mensaje citado"],
+
 ["Profil ve ayarlar", "Profil et réglages", "Профиль и настройки", "الملف الشخصي والإعدادات", "Profilo e impostazioni", "Perfil y ajustes"],
 ["Profil fotoğrafını yalnızca aktif eşleştiğin kişi görür.", "Seule la personne à laquelle tu es actuellement associé peut voir ta photo de profil.", "Фото профиля видит только ваш текущий партнёр.", "لا يرى صورة ملفك الشخصي إلا الشخص المرتبط بك حاليًا.", "Solo la persona con cui sei attualmente abbinato può vedere la foto del profilo.", "Solo la persona con la que estás vinculado actualmente puede ver tu foto de perfil."],
 ["Varsayılana dön", "Rétablir le choix par défaut", "Восстановить по умолчанию", "استعادة الخيار الافتراضي", "Ripristina impostazione predefinita", "Restablecer el valor predeterminado"],

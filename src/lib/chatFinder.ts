@@ -15,10 +15,27 @@ export function decodeStarred(raw:string|null):string[] {
 export function finderEligible(message:Message) {
   return !chatMessageDeleted(message) && !message.view_once && validChatReplyId(message.id);
 }
-export function findChatMessages(messages:readonly Message[],pair:string,starred:ReadonlySet<string>,filter:FinderFilter,query:string):Message[] {
+/** Use the same local calendar day the user sees in the chat. */
+export function chatDayKey(value:string):string|undefined {
+  const date=new Date(value);
+  if (!Number.isFinite(date.getTime())) return;
+  const part=(n:number)=>String(n).padStart(2,'0');
+  return `${date.getFullYear()}-${part(date.getMonth()+1)}-${part(date.getDate())}`;
+}
+export function availableChatDays(messages:readonly Message[],pair:string) {
+  const days=new Map<string,Date>();
+  for (const message of messages) {
+    if(message.couple_id!==pair || !finderEligible(message)) continue;
+    const day=chatDayKey(message.created_at);
+    if(day && !days.has(day)) days.set(day,new Date(message.created_at));
+  }
+  return [...days].sort(([a],[b])=>b.localeCompare(a));
+}
+export function findChatMessages(messages:readonly Message[],pair:string,starred:ReadonlySet<string>,filter:FinderFilter,query:string,day?:string):Message[] {
   const words=normalizeStickerSearch(query.slice(0,100).trim()).split(/\s+/).filter(Boolean);
   return messages.filter(message=>{
     if (message.couple_id!==pair || !finderEligible(message)) return false;
+    if(day && chatDayKey(message.created_at)!==day)return false;
     const text=copyableChatText(message)??(message.kind==='task'?message.body:'');
     const sticker=messageSticker(message);
     if (filter==='starred'&&!starred.has(message.id))return false;

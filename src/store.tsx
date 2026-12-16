@@ -1,8 +1,9 @@
+import { createChatDraft } from './lib/chatDraft';
 import { PairProfileProvider } from './components/PairProfileProvider';
 import { chatSticker, stickerLabel } from './lib/chatStickers';
 import type { PairInvite } from './lib/invites';
 import { validChatReplyId } from './lib/chatReply';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { onIdTokenChanged } from 'firebase/auth';
@@ -23,6 +24,7 @@ import { taskActionPatch, taskActions, type TaskAction, type TaskScope } from '.
 const DEMO_KEY = 'yanyana.preview.v1';
 type Session = { user: { id: string; email: string | null; emailVerified: boolean } };
 type Store = Partial<DailyMemoryActions> & {
+  chatDraft: ReturnType<typeof createChatDraft>; draftScope?: string;
   ready: boolean; session: Session | null; preview: boolean; data: SharedData; userId: string;
   startup: StartupRoute; pairCheckUnavailable: boolean; pairCheckAttempt: number; retryPairStartup: () => void;
   coupleId?: string; pendingInvite?: PairInvite; sync: string; error: string; setError: (s: string) => void;
@@ -50,10 +52,13 @@ export function Provider({ children }: { children: React.ReactNode }) {
   const currentUser = useRef<string | undefined>(undefined);
   const userId = preview ? DEMO_USER : session?.user.id ?? '';
   const coupleId = data.members.find(m => m.user_id === userId)?.couple_id;
+  const [chatDraft]=useState(createChatDraft);
+  const draftScope=!preview && userId && coupleId && data.members.length===2 ? JSON.stringify([userId,coupleId]) : undefined;
+  useLayoutEffect(()=>{ chatDraft.setScope(draftScope); },[chatDraft,draftScope]);
   useEffect(() => {
     if (!firebase) return;
     return onIdTokenChanged(firebase.auth, user => {
-      if (user?.uid !== currentUser.current) { epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); setMemorySnapshot(undefined); setPairCheck(undefined); }
+      if (user?.uid !== currentUser.current) { chatDraft.setScope(undefined); epoch.current++; clearPhotoCache(); setData(EMPTY_DATA); setMemorySnapshot(undefined); setPairCheck(undefined); }
       currentUser.current = user?.uid;
       if (!user?.emailVerified) setPairCheck(undefined);
       setSession(old => {
@@ -63,7 +68,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
       });
       setReady(true);
     }, () => { setError('Firebase oturumu yüklenemedi.'); setReady(true); });
-  }, []);
+  }, [chatDraft]);
   const refresh = useCallback(async () => {
     if (preview || !session?.user.emailVerified) return;
     if (busyRefresh.current) { queuedRefresh.current = true; return; }
@@ -132,7 +137,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
         await stopSharing();
       }
       else await haltLocalTracking();
-      await signOutAccount(); clearPhotoCache();
+      await signOutAccount(); chatDraft.setScope(undefined); clearPhotoCache();
     }
     epoch.current++; setPreview(false); setData(EMPTY_DATA); setError('');
   };
@@ -192,15 +197,15 @@ export function Provider({ children }: { children: React.ReactNode }) {
     if (preview) { setData(makeDemo(true)); return; }
     // Local GPS failures must not prevent the server from revoking both users' access.
     await haltLocalTracking().catch(() => {});
-    await call('disconnectPair'); clearPhotoCache(); await refresh();
+    await call('disconnectPair'); chatDraft.setScope(undefined); clearPhotoCache(); await refresh();
   };
   const deleteAccount = async () => {
     if (preview) { await AsyncStorage.removeItem(DEMO_KEY); await exit(); return; }
     await haltLocalTracking().catch(() => {});
     await call('deleteAccount');
-    await signOutAccount(); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
+    await signOutAccount(); chatDraft.setScope(undefined); clearPhotoCache(); epoch.current++; setSession(null); setData(EMPTY_DATA);
   };
-  return <Context.Provider value={{ ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, pendingInvite: pair.status === 'pending' && pair.pairId === coupleId ? pair.invite : undefined, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory, convertTaskToMemory } : {}), openPreview, exit, refresh, send, actOnTask, addMemory, removeMemory, disconnect, deleteAccount }}><PairProfileProvider uid={userId} pairId={coupleId} members={data.members} preview={preview} verified={session?.user.emailVerified}>{children}</PairProfileProvider></Context.Provider>;
+  return <Context.Provider value={{ chatDraft, draftScope, ready, session, preview, data, userId, startup, pairCheckUnavailable: pair.status === 'unavailable', pairCheckAttempt, retryPairStartup, coupleId, pendingInvite: pair.status === 'pending' && pair.pairId === coupleId ? pair.invite : undefined, sync, error, setError, ...(isSparkNotes && !preview ? { dailyMemories, addDailyMemory, updateDailyMemory, deleteDailyMemory, convertTaskToMemory } : {}), openPreview, exit, refresh, send, actOnTask, addMemory, removeMemory, disconnect, deleteAccount }}><PairProfileProvider uid={userId} pairId={coupleId} members={data.members} preview={preview} verified={session?.user.emailVerified}>{children}</PairProfileProvider></Context.Provider>;
 }
 export function useApp() { const value = useContext(Context); if (!value) throw new Error('Provider missing'); return value; }
 

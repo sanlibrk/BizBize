@@ -1,7 +1,7 @@
 import { useMemo,useState } from 'react';
 import { FlatList, Keyboard, Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Search, Star, X } from 'lucide-react-native';
-import { finderFilters, findChatMessages, type FinderFilter } from '../lib/chatFinder';
+import { CalendarDays, Search, Star, X } from 'lucide-react-native';
+import { availableChatDays, finderFilters, findChatMessages, type FinderFilter } from '../lib/chatFinder';
 import { messageSticker, stickerLabel } from '../lib/chatStickers';
 import type { Message } from '../types';
 import { useColors } from './AppearanceProvider';
@@ -14,10 +14,15 @@ const labels=[
 export function ChatFinder({messages,pair,starred,onJump,onClose}:{
   messages:readonly Message[]; pair:string; starred:ReadonlySet<string>; onJump:(id:string)=>void; onClose:()=>void;
 }) {
-  const C=useColors(), {language}=useTranslation(), [filter,setFilter]=useState<FinderFilter>('all'), [query,setQuery]=useState('');
+  const C=useColors(), {language,locale,t}=useTranslation(), [filter,setFilter]=useState<FinderFilter>('all'), [query,setQuery]=useState('');
+  const [dateOpen,setDateOpen]=useState(false), [day,setDay]=useState<string>();
+  const days=useMemo(()=>availableChatDays(messages,pair),[messages,pair]);
+  const formatter=useMemo(()=>new Intl.DateTimeFormat(locale,{day:'numeric',month:'short',year:'numeric'}),[locale]);
+  const dayLabel=(date:Date)=>formatter.format(date);
+  const selectedDate=days.find(([key])=>key===day)?.[1];
   const lang=language==='de'?2:language==='en'?1:0;
   const search=['Sohbette ara','Search chat','Chat durchsuchen'][lang];
-  const results=useMemo(()=>findChatMessages(messages,pair,starred,filter,query),[messages,pair,starred,filter,query]);
+  const results=useMemo(()=>findChatMessages(messages,pair,starred,filter,query,day),[messages,pair,starred,filter,query,day]);
   const explained=['Bu ekrana yüklenmiş mesajlarda arar. Yıldızlar sadece bu cihazda görünür.',
     'Searches messages loaded here. Stars are visible only on this device.',
     'Durchsucht geladene Nachrichten. Markierungen sind nur auf diesem Gerät sichtbar.'][lang];
@@ -39,6 +44,17 @@ export function ChatFinder({messages,pair,starred,onJump,onClose}:{
             <Text style={{color:C.ink,fontWeight:filter===key?'700':'400'}}>{labels[index][lang]}</Text>
           </Pressable>)}
         </ScrollView>
+        {days.length>0&&<Pressable testID="chat-finder-date" accessibilityRole="button" accessibilityState={{expanded:dateOpen}}
+          onPress={()=>setDateOpen(open=>!open)} style={{minHeight:44,flexDirection:'row',gap:7,alignItems:'center'}}>
+          <CalendarDays size={17} color={C.pink}/><Text style={{color:C.ink}}>{selectedDate?dayLabel(selectedDate):t('Tarihe göre ara')}</Text>
+        </Pressable>}
+        {dateOpen&&<ScrollView horizontal keyboardShouldPersistTaps="handled" style={{flexGrow:0}} contentContainerStyle={{gap:5}}>
+          {([[undefined,undefined],...days] as const).map(([key,date])=><Pressable key={key??'all'} accessibilityRole="button"
+            accessibilityState={{selected:day===key}} onPress={()=>{setDay(key);setDateOpen(false);}}
+            style={{minHeight:44,justifyContent:'center',borderRadius:9,paddingHorizontal:9,backgroundColor:day===key?C.pale:C.cream}}>
+            <Text style={{color:C.ink}}>{date?dayLabel(date):t('Tüm tarihler')}</Text>
+          </Pressable>)}
+        </ScrollView>}
         <Text style={{color:C.muted,fontSize:12}}>{explained}</Text>
         <FlatList data={results} keyExtractor={item=>item.id} keyboardShouldPersistTaps="handled"
           ListEmptyComponent={<Text style={{color:C.muted,paddingVertical:12}}>{['Sonuç bulunamadı.','No results.','Keine Ergebnisse.'][lang]}</Text>}

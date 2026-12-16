@@ -1,6 +1,11 @@
 import type { english } from './catalog';
 
 export const german = {
+  "Tarihe göre ara": "Nach Datum suchen",
+  "Tüm tarihler": "Alle Daten",
+  "Son mesaja git": "Zur neuesten Nachricht",
+  "Alıntılanan mesaja git": "Zur zitierten Nachricht",
+
   "Sohbette ara": "Chat durchsuchen",
   "Yıldızlı": "Markiert",
   "Yıldızla": "Markieren",

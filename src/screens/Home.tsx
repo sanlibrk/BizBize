@@ -27,11 +27,11 @@ import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../components/
 import { PairAvatar, TaskPeople } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, Search, Star, ChevronDown, ChevronUp, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, Search, Star, ArrowDown, ChevronDown, ChevronUp, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -132,8 +132,20 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   }), []);
   const { t } = useTranslation();
   const router = useRouter();
-  const app = useApp(); const [body, setBody] = useState(''); const [task, setTask] = useState<TaskScope | null>(null); const [busy, setBusy] = useState(false); const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const atBottom = useRef(true);
+  const app=useApp(), {chatDraft,draftScope}=app;
+  const [ephemeralBody,setEphemeralBody]=useState(''), [taskBody,setTaskBody]=useState('');
+  const [task,setTask]=useState<TaskScope|null>(null), [busy,setBusy]=useState(false);
+  const readDraft=useCallback(()=>chatDraft.read(draftScope),[chatDraft,draftScope]);
+  const draft=useSyncExternalStore(chatDraft.subscribe,readDraft,readDraft);
+  const body=task?taskBody:draftScope?draft.text:ephemeralBody;
+  const setBody=(text:string)=>{
+    if(task) setTaskBody(text);
+    else if(draftScope) chatDraft.write(draftScope,text);
+    else setEphemeralBody(text);
+  };
+  const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const atBottom=useRef(true);
+  const [showLatest,setShowLatest]=useState(false);
   const composerInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [editingMessage, setEditingMessage] = useState<{message:Message;pairId:string;author:string}>();
   const [reply, setReply] = useState<{ pairId: string; messageId: string }>();
@@ -299,13 +311,19 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       if(mounted.current)setError(t('Yıldız kaydedilemedi.'));
     });
   },[messagesById,toggleStar,setError,t]);
-  const jumpToMessage=(id:string)=>{
+  const jumpToMessage=useCallback((id:string)=>{
     setFinderPair(undefined);
     const y=taskOffsets.current.get(id);
     if(y!==undefined&&messagesById.has(id)) {
       atBottom.current=false;
+      setShowLatest(true);
       requestAnimationFrame(()=>scroll.current?.scrollTo({y:Math.max(0,y-12),animated:true}));
     }
+  },[messagesById]);
+  const jumpToLatest=()=>{
+    atBottom.current=true;
+    setShowLatest(false);
+    scroll.current?.scrollToEnd({animated:true});
   };
   const rows = useMemo(() => chatMessages.map(message => <ChatRow key={message.id}
     {...message} taskMembers={message.kind === 'task' ? app.data.members : undefined} viewer={app.userId} canReport={reportsAvailable}
@@ -313,6 +331,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     canMutate={canMutateMessage && message.couple_id === conversation} onEdit={selectEditMessage} onDelete={requestDeleteMessage} onHide={requestHideMessage}
     starred={stars.ids.has(message.id)} canStar={stars.ready && finderEligible(message) && message.couple_id===conversation} onStar={starMessage}
     readByPartner={message.author_id === app.userId && message.id === receipts.outgoingId}
+    onJump={jumpToMessage} canJumpQuote={Boolean(!chatMessageDeleted(message) && message.reply_to && messagesById.has(message.reply_to) && !messagesById.get(message.reply_to)?.view_once)}
     quotedBody={message.reply_to ? (chatMessageDeleted(messagesById.get(message.reply_to) ?? {})
       ? t("Bu mesaj silindi") : messagesById.get(message.reply_to)?.body) : undefined}
     photoControl={message.view_once === true
@@ -324,7 +343,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       message={message} playing={voice.playing === message.id}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     completing={Boolean(completing[message.id])} onAction={onTaskAction} onConvert={convertTaskToMemory ? onConvertTask : undefined} onMeasure={measureTask} onReport={report} />),
-  [chatMessages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready]);
+  [chatMessages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
   const sendSticker = async (sticker: ChatSticker) => {
     if (!canSticker || !conversation || task || pending.current || voiceRecording.current) return;
     typing.stop();
@@ -360,8 +379,12 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       atBottom.current = true;
       if (reply && reply.pairId === conversation && (!replySource || chatMessageDeleted(replySource))) throw new Error('Yanıtlanan mesaj artık kullanılamıyor.');
       await app.send(body, task, replySource?.id);
+      if (!task && draftScope) chatDraft.clearSent(draftScope,draft);
       if (!mounted.current) return;
-      if (draftVersion.current === sentVersion) { setBody(''); setTask(null); setReply(undefined); }
+      if (draftVersion.current === sentVersion) {
+        if(task || !draftScope) setBody('');
+        setTask(null); setReply(undefined);
+      }
       scroll.current?.scrollToEnd({ animated: true });
     } catch (e) {
       if (mounted.current) app.setError(errorSource(e, 'Mesaj gönderilemedi.'));
@@ -412,16 +435,25 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
         <TaskActionButtons message={detail} uid={app.userId} busy={!!completing[detail.id]} onAction={onTaskAction} />
       </View>}
     </View>}
+    <View style={{flex:1}}>
     <ScrollView ref={scroll} onLayout={event => receipts.resize(event.nativeEvent.layout.height)}
       onContentSizeChange={(_width, height) => {
         receipts.contentChanged(height);
         if (atBottom.current) scroll.current?.scrollToEnd({ animated: false });
       }}
-      onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; atBottom.current = contentSize.height - layoutMeasurement.height - contentOffset.y < 90; receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
+      onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; const distance=contentSize.height-layoutMeasurement.height-contentOffset.y;
+        const next=atBottom.current ? distance<130 : distance<65;
+        if(next!==atBottom.current){atBottom.current=next;setShowLatest(!next);}
+        receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
       scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8, flexGrow: 1 }}>
     {hiddenMessages.ready && chatMessages.length === 0 && <Empty title={t("İlk merhabayı sen söyle")} text={t("Bir mesaj gönder veya birlikte yapacağınız küçük bir görev paylaş.")} icon={MessageCircle} />}
     {rows}
   </ScrollView>
+    {showLatest && chatMessages.length>0 && <Pressable testID="chat-jump-latest" accessibilityRole="button"
+      accessibilityLabel={t('Son mesaja git')} onPress={jumpToLatest} style={s.jumpLatest}>
+      <ArrowDown size={19} color={C.pink}/>
+    </Pressable>}
+    </View>
     <View testID="chat-composer" collapsable={false} style={s.composer}
       {...(keyboardVisible ? dismissDrag.panHandlers : {})}>
       {reply && reply.pairId === conversation && !task && <View testID="chat-reply-preview" style={s.replyPreview}>
@@ -487,6 +519,7 @@ type ChatRowProps = Message & {
   onReport: (id: string) => void;
   canMutate: boolean; onEdit: (message:Message) => void; onDelete: (message:Message) => void; onHide: (message:Message) => void;
   onReply: (id: string) => void;
+  onJump:(id:string)=>void; canJumpQuote:boolean;
 };
 
 function TaskActionButtons({ message, uid, busy, onAction }: {
@@ -511,7 +544,7 @@ function TaskActionButtons({ message, uid, busy, onAction }: {
 
 // Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
 const ChatRow = memo(function ChatRow({
-  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, photoControl, onAction, onConvert, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, ...message
+  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, photoControl, onAction, onConvert, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, onJump, canJumpQuote, ...message
 }: ChatRowProps) {
   const C = useColors();
   const s = makes(C);
@@ -541,6 +574,7 @@ const ChatRow = memo(function ChatRow({
   };
   const openMessageMenu = () => setMessageMenu(true);
   const messageId = message.id;
+  const jumpQuote=()=>{if(canJumpQuote&&message.reply_to)onJump(message.reply_to);};
   const [replyOffset] = useState(() => new Animated.Value(0));
   const dragReply = () => onReply(messageId);
   const moveReply = (distance: number) => {
@@ -575,10 +609,11 @@ const ChatRow = memo(function ChatRow({
         <Reply size={18} color={C.pink} />
       </Animated.View>}
       <Animated.View style={[s.bubble, canReply && { transform: [{ translateX: replyOffset }] }, { backgroundColor: sticker ? 'transparent' : me ? C.pale : C.white, borderColor: sticker ? 'transparent' : C.line, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
-      {reportable || canReply || deletable || editable || hideable || canStar || copyText !== undefined
+      {reportable || canReply || deletable || editable || hideable || canStar || canJumpQuote || copyText !== undefined
         ? <Pressable style={s.bubbleText} onLongPress={openMessageMenu} delayLongPress={450}
           accessible accessibilityRole="text" accessibilityLabel={sticker ? stickerLabel(sticker,language) : undefined}
           accessibilityActions={[
+            ...(canJumpQuote ? [{name:'jump-quote',label:t('Alıntılanan mesaja git')}] : []),
             ...(canStar ? [{name:'star',label:t(starred?'Yıldızı kaldır':'Yıldızla')}] : []),
             ...(canReply ? [{ name: MESSAGE_REPLY_ACTION, label: t("Yanıtla") }] : []),
             ...(copyText !== undefined ? [{name:MESSAGE_COPY_ACTION,label:t("Kopyala")}] : []),
@@ -589,6 +624,7 @@ const ChatRow = memo(function ChatRow({
           ]}
           onAccessibilityAction={event => {
             if (event.nativeEvent.actionName === 'star' && canStar) onStar(messageId);
+            else if (event.nativeEvent.actionName === 'jump-quote') jumpQuote();
             else if (event.nativeEvent.actionName === MESSAGE_COPY_ACTION) copy();
             else if (event.nativeEvent.actionName === MESSAGE_REPORT_ACTION) confirmReport();
             else if (event.nativeEvent.actionName === MESSAGE_EDIT_ACTION && editable) onEdit(message);
@@ -612,6 +648,7 @@ const ChatRow = memo(function ChatRow({
     </View>
     {messageMenu && <ChatMessageActions close={()=>setMessageMenu(false)} entries={[
       ...(canReply ? [{label:t("Yanıtla"),go:()=>onReply(message.id)}] : []),
+      ...(canJumpQuote ? [{label:t('Alıntılanan mesaja git'),go:jumpQuote}] : []),
       ...(canStar ? [{label:t(starred?'Yıldızı kaldır':'Yıldızla'),go:()=>onStar(messageId)}] : []),
       ...(copyText !== undefined ? [{label:t("Kopyala"),go:copy}] : []),
       ...(editable ? [{label:t("Mesajı düzenle"),go:()=>onEdit(message)}] : []),
@@ -626,6 +663,7 @@ const ChatRow = memo(function ChatRow({
 const makes = (C: ThemeColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.cream },
   chatWidth: { width: '100%', maxWidth: 840, alignSelf: 'center' },
+  jumpLatest: { position:'absolute', right:16, bottom:12, width:44, height:44, borderRadius:22, borderWidth:1, borderColor:C.line, backgroundColor:C.white, alignItems:'center', justifyContent:'center' },
   swipeReplyIcon: { position: 'absolute', left: 8, top: 10 },
   replyPreview: { backgroundColor: C.cream, borderLeftWidth: 3, borderLeftColor: C.pink, borderRadius: 8,
     marginBottom: 7, flexDirection: 'row', alignItems: 'center' },
