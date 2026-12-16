@@ -1,10 +1,10 @@
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, ChevronDown, ChevronUp, Reply, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { backendMode, isSparkNotes } from '../lib/firebase';
 import SharedMap from '../components/SharedMap';
@@ -203,7 +203,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       if (mounted.current) setBusy(false);
     }
   };
-  return <View style={s.screen}>
+  return <View style={[s.screen, s.chatWidth]}>
     {!!firstPin && <View style={s.pinned}>
       <View style={s.pinRow}>
         <Pressable accessibilityRole="button" accessibilityLabel={t("Sabitlenen görev") + ': ' + firstPin.body}
@@ -333,8 +333,12 @@ const ChatRow = memo(function ChatRow({
     ]);
   };
   const messageId = message.id;
-  const replyDrag = useMemo(() => PanResponder.create(createChatReplyGestureHandlers(() => onReply(messageId))),
-    [messageId, onReply]);
+  const [replyOffset] = useState(() => new Animated.Value(0));
+  const replyDrag = useMemo(() => PanResponder.create(createChatReplyGestureHandlers(() => onReply(messageId), distance => {
+    if (distance > 0) replyOffset.setValue(distance);
+    else Animated.timing(replyOffset, { toValue: 0, duration: 135, useNativeDriver: true }).start();
+  })), [messageId, onReply, replyOffset]);
+  const replyOpacity = useMemo(() => replyOffset.interpolate({ inputRange: [0, 12, 36], outputRange: [0, 0, 1], extrapolate: 'clamp' }), [replyOffset]);
   const bubbleText = <>
     {isTask && <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: 9 }}>
       {message.completed_at ? <Check size={14} color={C.green} /> : <ListTodo size={14} color={C.pink} />}
@@ -353,10 +357,13 @@ const ChatRow = memo(function ChatRow({
   </>;
   return <View onLayout={isTask ? event => onMeasure(message.id, event.nativeEvent.layout.y) : undefined}
     style={{ alignSelf: me ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 5 }}>
-    <View style={[s.bubble, { backgroundColor: me ? C.pale : C.white, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
+    <View {...(canReply ? replyDrag.panHandlers : {})} collapsable={false}>
+      {canReply && <Animated.View pointerEvents="none" accessible={false} style={[s.swipeReplyIcon, { opacity: replyOpacity }]}>
+        <Reply size={18} color={C.pink} />
+      </Animated.View>}
+      <Animated.View style={[s.bubble, canReply && { transform: [{ translateX: replyOffset }] }, { backgroundColor: me ? C.pale : C.white, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
       {reportable || canReply
         ? <Pressable style={s.bubbleText} onLongPress={openMessageMenu} delayLongPress={450}
-          {...(canReply ? replyDrag.panHandlers : {})}
           accessible accessibilityRole="text"
           accessibilityActions={[
             ...(canReply ? [{ name: MESSAGE_REPLY_ACTION, label: t("Yanıtla") }] : []),
@@ -375,12 +382,15 @@ const ChatRow = memo(function ChatRow({
             busy={completing} onPress={() => onConvert(message)} style={s.convertTask} /> : null
       )}
       </View>}
+      </Animated.View>
     </View>
     <Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{stamp}</Text>
   </View>;
 });
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.cream },
+  chatWidth: { width: '100%', maxWidth: 840, alignSelf: 'center' },
+  swipeReplyIcon: { position: 'absolute', left: 8, top: 10 },
   replyPreview: { backgroundColor: C.cream, borderLeftWidth: 3, borderLeftColor: C.pink, borderRadius: 8,
     marginBottom: 7, flexDirection: 'row', alignItems: 'center' },
   replyPreviewContent: { flex: 1, paddingHorizontal: 9, paddingVertical: 5 },

@@ -176,13 +176,21 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         if (!isValidInviteCode(code)) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');
         const previous = await myPair(uid);
         if (previous?.pair.status === 'closed') await eraseAuthored(previous, uid);
-        if (previous?.pair.status === 'active' || previous?.pair.status === 'pending') throw new Error('Önce mevcut eşleşmeni veya davetini bitir.');
+        if (previous?.pair.status === 'active') throw new Error('Önce mevcut eşleşmeni veya davetini bitir.');
         try {
           return await runTransaction(db(), async tx => {
+            const profile = userRef(uid);
+            const priorId = (await tx.get(profile)).data()?.pair_id;
+            if (priorId === code) throw new Error('Kendi kodunla eşleşemezsin.');
+            const priorRef = typeof priorId === 'string' ? pairRef(priorId) : null;
+            const prior = priorRef ? (await tx.get(priorRef)).data() as Pair | undefined : undefined;
+            if (prior?.status === 'active') throw new Error('Önce mevcut eşleşmeni veya davetini bitir.');
             const ref = pairRef(code); const invite = (await tx.get(ref)).data() as Pair | undefined;
             if (!invite || invite.status !== 'pending' || invite.expires_at.toMillis() <= Date.now()) throw new Error('Kod geçersiz, kullanılmış veya süresi dolmuş.');
             if (invite.members.includes(uid)) throw new Error('Kendi kodunla eşleşemezsin.');
-            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(userRef(uid), { pair_id:code });
+            // Retire our pending invitation only in the same successful join transaction.
+            if (priorRef && prior?.status === 'pending') tx.update(priorRef, { status: 'closed' });
+            tx.update(ref, { status:'active', members:[invite.members[0],uid] }); tx.set(profile, { pair_id:code });
             return { couple_id: code };
           });
         } catch (error) {

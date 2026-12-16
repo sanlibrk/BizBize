@@ -1,6 +1,6 @@
 import '../lib/location';
 import React, { useEffect } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useRouter } from 'expo-router';
@@ -41,5 +41,5 @@ function Routes() {
   </Stack><ChatPushLifecycle /></SafeAreaView></View>;
 }
 export default function Layout() { return <SafeAreaProvider><LanguageProvider><Provider><Routes /></Provider></LanguageProvider></SafeAreaProvider>; }
-const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#F2EAF0' }, frame: { flex: 1, width: '100%', maxWidth: 480, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });
+const s = StyleSheet.create({ outer: { flex: 1, backgroundColor: '#F2EAF0' }, frame: { flex: 1, width: '100%', maxWidth: Platform.OS === 'web' ? 480 : undefined, alignSelf: 'center', backgroundColor: C.cream, boxShadow: '0 0 70px #51403916' } });
 
