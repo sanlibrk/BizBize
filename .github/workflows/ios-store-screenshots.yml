@@ -1,4 +1,5 @@
 name: BizBize iPhone & iPad storefront screenshots
+run-name: BizBize 0.1.2 native screenshots · ${{ github.sha }}
 on:
   workflow_dispatch:
   push:
