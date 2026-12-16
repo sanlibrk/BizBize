@@ -19,7 +19,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true,
-        "NSMicrophoneUsageDescription": "Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır."
+        "NSMicrophoneUsageDescription": "Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -75,7 +75,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır.",
+          "microphonePermission": "Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır.",
           "recordAudioAndroid": false,
           "enableBackgroundRecording": false,
           "enableBackgroundPlayback": false

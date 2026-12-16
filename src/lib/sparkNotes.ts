@@ -1,11 +1,11 @@
-import { MAX_VOICE_SECONDS, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
+import { MAX_VOICE_SECONDS, MEMORY_VOICE_PLACEHOLDER, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
 import { validChatReplyId } from './chatReply';
 import { isTaskScope, taskActionPatch, taskActions, taskIsOpen } from '../../firebase/functions/src/task-policy';
 import { commitChatMessage } from './chatCommit';
 import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
 import {
-  Bytes, collection, deleteDoc, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
+  Bytes, collection, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
   type DocumentData,
 } from 'firebase/firestore';
@@ -320,16 +320,29 @@ export function watchDailyMemories(pid: string, update: (data: DailyMemory[]) =>
   return onSnapshot(query(collection(pairRef(pid), 'notes'), orderBy('day','desc'), limit(200)),
     snap => update(snap.docs.map(row => row.data() as DailyMemory)), e => failure(friendlySparkError(e)));
 }
+function memoryVoice(input: DailyMemoryInput, room: Awaited<ReturnType<typeof activePair>>, uid: string) {
+  if ((input.expectedPairId !== undefined && input.expectedPairId !== room.pid) || services().auth.currentUser?.uid !== uid)
+    throw new Error('Eşleşme sona erdi.');
+  const voice = input.voiceEdit;
+  if (voice === undefined) return {};
+  if (!voiceNotesEnabled || input.expectedPairId !== room.pid) throw new Error('Ses kaydı geçersiz.');
+  if (voice === null) return { voice_bytes: deleteField(), voice_seconds: deleteField() };
+  if (!validVoiceRecording(voice.bytes, voice.seconds)) throw new Error('Ses kaydı geçersiz.');
+  return { voice_bytes: Bytes.fromUint8Array(voice.bytes), voice_seconds: voice.seconds };
+}
 export const addDailyMemory = (input: DailyMemoryInput) => sparkWrite(async () => {
-  if (!textAllowed(input.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
-  const room = await activePair();
+  const uid = uidOf(), room = await activePair();
+  const body = input.body.trim() || (input.voiceEdit ? MEMORY_VOICE_PLACEHOLDER : '');
+  if (!textAllowed(body) || input.voiceEdit === null) throw new Error('Bu metin içerik kurallarına uygun değil.');
+  const audio = memoryVoice(input, room, uid);
   const id = Crypto.randomUUID(), stamped = now();
-  await setDoc(doc(room.ref, 'notes', id), { ...input, body:input.body.trim(), id, author_id:uidOf(), created_at:stamped, updated_at:stamped });
+  await setDoc(doc(room.ref, 'notes', id), { ...audio, day:input.day, body, id, author_id:uid, created_at:stamped, updated_at:stamped });
 });
 export const updateDailyMemory = (id: string, input: DailyMemoryInput) => sparkWrite(async () => {
+  const uid = uidOf(), room = await activePair();
   if (!textAllowed(input.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
-  const room = await activePair();
-  await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now() });
+  const audio = memoryVoice(input, room, uid);
+  await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now(), ...audio });
 });
 export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
   const room = await activePair();

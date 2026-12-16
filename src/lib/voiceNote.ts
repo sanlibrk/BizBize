@@ -7,3 +7,5 @@ export function validVoiceRecording(bytes: Uint8Array, duration: number): boolea
     && Number.isInteger(duration) && duration >= 1 && duration <= MAX_VOICE_SECONDS
     && bytes[4] === 102 && bytes[5] === 116 && bytes[6] === 121 && bytes[7] === 112;
 }
+
+export const MEMORY_VOICE_PLACEHOLDER = 'Sesli anı';

@@ -1,6 +1,11 @@
 // Turkish source copy is the canonical key. Do not send user-authored text here.
 export const english = {
-  "Mikrofon izni yalnız sesli mesaj kaydetmek istediğinde istenir. Göndermediğin ses yüklenmez. Gönderilen ses, sohbet mesajıyla birlikte saklanır; aktif eşleşmedeki partnerin dinleyebilir. Eşleşme kapanınca partner erişimi sona erer. Kendi sesli mesajların hesap silme ve yeniden eşleşme temizliğinde kendi sohbet kayıtlarınla birlikte silinir.": "Microphone permission is requested only when you try to record a voice message. Unsent audio is not uploaded. Sent audio is stored with the chat message and can be played by your active partner. Partner access ends when the pairing closes. Your voice messages are removed with your own chat records during account deletion and pairing cleanup.",
+  "Sesli anı": "Voice memory",
+  "Ses kaydını ekle": "Attach recording",
+  "Ses kaydını kaldır": "Remove recording",
+  "Ses kaydı eklenemedi.": "Could not attach the recording.",
+
+  "Mikrofon izni yalnız sesli mesaj veya sesli anı kaydetmek istediğinde istenir. Göndermediğin veya kaydetmediğin ses yüklenmez. Ses, sohbet mesajı ya da tarihli anıyla birlikte saklanır. Aktif eşleşmedeki partnerin dinleyebilir. Eşleşme kapanınca partner erişimi sona erer. Kendi kayıtların hesap silme ve yeniden eşleşme temizliğinde kaldırılır.": "Microphone permission is requested only when you record a voice message or voice memory. Unsent or unsaved audio is not uploaded. Saved audio is stored with the chat message or dated memory; your actively paired partner can play it. Partner access ends when the pairing closes. Your recordings are removed during account deletion and pairing cleanup.",
   "Sesli mesaj": "Voice message",
   "Ses kaydet": "Record voice note",
   "Kaydı durdur": "Stop recording",

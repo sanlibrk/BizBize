@@ -43,7 +43,7 @@ module.exports = ({ config }) => {
   // after all static plugins have run, and only when voice is enabled at build time.
   return withInfoPlist(result, config => {
     if (voice) config.modResults.NSMicrophoneUsageDescription =
-      'Bu izin, yalnız sen kayıt düğmesine dokunduğunda partnerine sesli mesaj kaydetmek için kullanılır.';
+      'Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır.';
     return config;
   });
 };

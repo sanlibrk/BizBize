@@ -79,7 +79,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
     {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardVisible={avoidsKeyboard && keyboardVisible} />}
-    {tab === 'album' && <DailyMemories userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
+    {tab === 'album' && <DailyMemories key={`${app.userId}:${app.coupleId ?? ""}`} pairId={app.coupleId ?? undefined} userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
     {(!avoidsKeyboard || !keyboardVisible) && <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: MapIcon }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} testID={`home-tab-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.pink }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? C.white : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>}
   </KeyboardAvoidingView>;
 }

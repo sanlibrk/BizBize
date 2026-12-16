@@ -1,7 +1,12 @@
 import type { english } from './catalog';
 
 export const german = {
-  "Mikrofon izni yalnız sesli mesaj kaydetmek istediğinde istenir. Göndermediğin ses yüklenmez. Gönderilen ses, sohbet mesajıyla birlikte saklanır; aktif eşleşmedeki partnerin dinleyebilir. Eşleşme kapanınca partner erişimi sona erer. Kendi sesli mesajların hesap silme ve yeniden eşleşme temizliğinde kendi sohbet kayıtlarınla birlikte silinir.": "Der Mikrofonzugriff wird erst angefragt, wenn du eine Sprachnachricht aufnehmen möchtest. Nicht gesendete Aufnahmen werden nicht hochgeladen. Gesendete Aufnahmen werden mit der Chatnachricht gespeichert und sind für deinen aktiven Partner abspielbar. Der Partnerzugriff endet mit der Verknüpfung. Deine Sprachnachrichten werden beim Löschen deines Kontos oder beim Aufräumen einer früheren Verknüpfung mit deinen Chatnachrichten gelöscht.",
+  "Sesli anı": "Spracherinnerung",
+  "Ses kaydını ekle": "Aufnahme hinzufügen",
+  "Ses kaydını kaldır": "Aufnahme entfernen",
+  "Ses kaydı eklenemedi.": "Die Aufnahme konnte nicht hinzugefügt werden.",
+
+  "Mikrofon izni yalnız sesli mesaj veya sesli anı kaydetmek istediğinde istenir. Göndermediğin veya kaydetmediğin ses yüklenmez. Ses, sohbet mesajı ya da tarihli anıyla birlikte saklanır. Aktif eşleşmedeki partnerin dinleyebilir. Eşleşme kapanınca partner erişimi sona erer. Kendi kayıtların hesap silme ve yeniden eşleşme temizliğinde kaldırılır.": "Der Mikrofonzugriff wird erst für eine Sprachnachricht oder Spracherinnerung angefragt. Nicht gesendete oder gespeicherte Aufnahmen werden nicht hochgeladen. Gespeicherte Aufnahmen stehen in der Chatnachricht oder datierten Erinnerung. Dein aktiver Partner kann sie abspielen. Sein Zugriff endet mit der Verknüpfung. Deine Aufnahmen werden beim Löschen deines Kontos oder früherer Verknüpfungsdaten entfernt.",
   "Sesli mesaj": "Sprachnachricht",
   "Ses kaydet": "Sprachnachricht aufnehmen",
   "Kaydı durdur": "Aufnahme stoppen",

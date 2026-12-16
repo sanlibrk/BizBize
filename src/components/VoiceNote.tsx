@@ -6,8 +6,9 @@ import { randomUUID } from 'expo-crypto';
 import { Mic, Play, Square } from 'lucide-react-native';
 import { useTranslation } from '../i18n/provider';
 import { MAX_VOICE_SECONDS, validVoiceRecording } from '../lib/voiceNote';
-import type { Message } from '../types';
 import { C } from './ui';
+
+type PlayableVoice = { id: string; voice_bytes?: import('firebase/firestore').Bytes; voice_seconds?: number };
 
 const preset = { ...RecordingPresets.HIGH_QUALITY, sampleRate: 22050, bitRate: 32000, numberOfChannels: 1,
   ios: { ...RecordingPresets.HIGH_QUALITY.ios, audioQuality: AudioQuality.MEDIUM } };
@@ -18,8 +19,8 @@ const mode = (recording: boolean) => setAudioModeAsync({
   shouldPlayInBackground: false, interruptionMode: 'doNotMix',
 });
 
-export function VoiceComposer({ send, stopPlayback, recordingChanged }: {
-  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void;
+export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false }: {
+  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean;
 }) {
   const { t } = useTranslation();
   const recorder = useAudioRecorder(preset);
@@ -101,10 +102,10 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged }: {
     if (!draft || current.current !== 'idle') return;
     state('working');
     try { await send(draft.bytes, draft.seconds); if (active.current) setDraft(undefined); }
-    catch { if (active.current) Alert.alert(t('Sesli mesaj gönderilemedi.')); }
+    catch { if (active.current) Alert.alert(t(attach ? 'Ses kaydı eklenemedi.' : 'Sesli mesaj gönderilemedi.')); }
     finally { state('idle'); }
   }
-  const label = draft ? t('Ses kaydını gönder') : phase === 'recording' ? t('Kaydı durdur') : t('Ses kaydet');
+  const label = draft ? t(attach ? 'Ses kaydını ekle' : 'Ses kaydını gönder') : phase === 'recording' ? t('Kaydı durdur') : t('Ses kaydet');
   return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
     {(draft || phase === 'recording') && <Pressable accessibilityRole="button" onPress={() => {
       if (draft) setDraft(undefined); else void finish(false);
@@ -113,7 +114,7 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged }: {
       accessibilityState={{ busy: phase === 'preparing' || phase === 'working' }}
       disabled={phase === 'preparing' || phase === 'working'} hitSlop={6}
       onPress={() => { if (draft) void confirm(); else if (phase === 'recording') void finish(true); else void start(); }}>
-      {draft ? <Text style={{ color: C.pink }}>{draft.seconds}s {t('Gönder')}</Text>
+      {draft ? <Text style={{ color: C.pink }}>{draft.seconds}s {t(attach ? 'Ekle' : 'Gönder')}</Text>
         : phase === 'recording' ? <Square size={22} color={C.pink} /> : <Mic size={23} color={C.pink} />}
     </Pressable>
   </View>;
@@ -133,7 +134,7 @@ export function useVoicePlayback(scope: string) {
     const bg = AppState.addEventListener('change', state => { if (state !== 'active') stop(); });
     return () => { bg.remove(); stop(); };
   }, [scope]);
-  async function play(message: Message) {
+  async function play(message: PlayableVoice) {
     const toggleOff = playing === message.id;
     stop();
     if (toggleOff || !message.voice_bytes || !message.voice_seconds) return;
@@ -159,7 +160,7 @@ export function useVoicePlayback(scope: string) {
 }
 
 export function VoicePlayButton({ message, playing, onPress }: {
-  message: Message; playing: boolean; onPress: () => void;
+  message: PlayableVoice; playing: boolean; onPress: () => void;
 }) {
   const { t } = useTranslation();
   return <Pressable accessibilityRole="button" accessibilityLabel={playing ? t('Oynatmayı durdur') : t('Sesli mesajı oynat')}

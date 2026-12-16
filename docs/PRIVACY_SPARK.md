@@ -37,3 +37,5 @@ Online status, last seen, and read receipts can each be enabled separately. Shor
 
 ### Chat-Status
 Online-Status, letzte Aktivität und Lesebestätigungen lassen sich getrennt einschalten. Nur die aktuell verbundene Person kann die mit dem Konto und der Verbindung verknüpften Statusdaten sehen. Die Tippanzeige erscheint nur im offenen Chat, enthält keinen Entwurfstext und sendet keine Benachrichtigung. Die Statusdaten werden nicht für Werbung oder Tracking genutzt.
+
+Sesli anılar ayrıca doğrudan Anılar bölümünde oluşturulabilir. Taslak yalnızca cihazda kalır; anı kaydedilince kısa ses notla birlikte saklanır. Anının sahibi kaydı değiştirebilir veya kaldırabilir. Sohbet kayıtları Anılar’a otomatik aktarılmaz.

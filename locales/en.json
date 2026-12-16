@@ -3,6 +3,6 @@
     "CFBundleDisplayName": "Biz Bize",
     "NSLocationWhenInUseUsageDescription": "If you allow it, your last location is shared only with your paired partner. You can stop sharing at any time.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "If you enable background sharing, only your partner can see your last location even when the app is not open. You can stop sharing at any time.",
-    "NSMicrophoneUsageDescription": "When you tap record, microphone access lets you make a voice message for your partner."
+    "NSMicrophoneUsageDescription": "When you tap record, microphone access lets you record a voice message or a voice memory."
   }
 }

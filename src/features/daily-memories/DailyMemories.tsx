@@ -1,20 +1,23 @@
+import { Bytes } from 'firebase/firestore';
+import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../../components/VoiceNote';
+import { MEMORY_VOICE_PLACEHOLDER, voiceNotesEnabled } from '../../lib/voiceNote';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Platform, PanResponder } from 'react-native';
+import { Alert, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, Platform, PanResponder } from 'react-native';
 import { BookHeart, CalendarDays, ChevronLeft, ChevronRight, Heart, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { Body, Button, C, Empty, Field, Heading, IconButton } from '../../components/ui';
 import { useTranslation } from '../../i18n/provider';
 import { errorSource } from '../../i18n/translate';
-import type { DailyMemory, DailyMemoryActions } from '../../lib/dailyMemoryTypes';
+import type { DailyMemory, DailyMemoryActions, DailyMemoryInput } from '../../lib/dailyMemoryTypes';
 import { civilDate, civilLabel, isCivilDay, MAX_DAILY_MEMORY_LENGTH, monthDays, monthKey, shiftMonth } from './calendar';
 import { useDailyMemories } from './useDailyMemories';
 import { noteKeyboardScrollTarget } from './noteKeyboardGeometry';
 import { isComposerDismissDrag } from '../../lib/chatComposerGesture';
 
-type Draft = { day: string; body: string; id?: string };
+type Draft = { day: string; body: string; id?: string; voiceEdit?: DailyMemoryInput['voiceEdit'] };
 
-export default function DailyMemories({ userId, preview, cloud }: {
-  userId: string; preview: boolean; cloud: Partial<DailyMemoryActions>;
+export default function DailyMemories({ userId, preview, cloud, pairId }: {
+  userId: string; preview: boolean; pairId?: string; cloud: Partial<DailyMemoryActions>;
 }) {
   const router = useRouter();
   const { t, language, locale } = useTranslation();
@@ -27,6 +30,12 @@ export default function DailyMemories({ userId, preview, cloud }: {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [recording, setRecording] = useState(false);
+  const canVoice = voiceNotesEnabled && Platform.OS === 'ios' && !preview && !!pairId && !!notes.add;
+  const playback = useVoicePlayback(`${userId}:${pairId ?? ''}`);
+  const play = (record: Parameters<typeof playback.play>[0]) => {
+    if (!recording && !busy) void playback.play(record).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.')));
+  };
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const noteInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const revealFocusedNote = useCallback(() => {
@@ -79,16 +88,24 @@ export default function DailyMemories({ userId, preview, cloud }: {
     setMonth(monthKey(day));
   };
   const draftLimit = draft?.id?.startsWith('task-') ? 2000 : MAX_DAILY_MEMORY_LENGTH;
+  const currentEntry = entries.find(entry => entry.id === draft?.id);
+  const nextVoice = draft?.voiceEdit;
+  const editedVoice = nextVoice ? { id: 'unsaved-memory-voice',
+    voice_bytes: Bytes.fromUint8Array(nextVoice.bytes), voice_seconds: nextVoice.seconds }
+    : nextVoice === null ? undefined : currentEntry;
+  const validDraft = !!draft && (!!draft.body.trim() || !!editedVoice?.voice_bytes);
   const save = async () => {
-    if (!draft || busy) return;
-    const body = draft.body.trim();
+    if (!draft || busy || recording || !validDraft) return;
+    const body = draft.body.trim() || MEMORY_VOICE_PLACEHOLDER;
     if (!body || body.length > draftLimit || !isCivilDay(draft.day)) return;
     setBusy(true); setNotice('');
     try {
-      if (draft.id && notes.update) await notes.update(draft.id, { day: draft.day, body });
-      else if (!draft.id && notes.add) await notes.add({ day: draft.day, body });
+      const input = { day: draft.day, body, expectedPairId: pairId,
+        ...(draft.voiceEdit !== undefined ? { voiceEdit: draft.voiceEdit } : {}) };
+      if (draft.id && notes.update) await notes.update(draft.id, input);
+      else if (!draft.id && notes.add) await notes.add(input);
       else throw new Error('Ortak anılar şu anda kullanılamıyor.');
-      setDraft(null);
+      playback.stop(); setDraft(null);
     } catch (error) { setNotice(errorSource(error)); }
     finally { setBusy(false); }
   };
@@ -100,7 +117,8 @@ export default function DailyMemories({ userId, preview, cloud }: {
     finally { setBusy(false); }
   };
   const beginEdit = (entry: DailyMemory) => {
-    setPendingDelete(null); setNotice(''); setDraft({ id: entry.id, day: entry.day, body: entry.body });
+    setPendingDelete(null); setNotice(''); playback.stop(); setDraft({ id: entry.id, day: entry.day,
+      body: canVoice && entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? '' : entry.body });
   };
   return <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.intro}>
@@ -162,10 +180,20 @@ export default function DailyMemories({ userId, preview, cloud }: {
       <Field ref={noteInput} label={t("Anı notun")} testID="daily-memory-input" placeholder={t("Bugün neyi hatırlamak istersin?")}
         style={s.noteInput} value={draft.body}
         onFocus={() => { if (Platform.OS === 'ios' && Keyboard.isVisible()) revealFocusedNote(); }}
-        onChangeText={body => setDraft({ ...draft, body })} editable={!busy} multiline scrollEnabled maxLength={draftLimit} />
+        onChangeText={body => setDraft(previous => previous ? { ...previous, body } : previous)} editable={!busy} multiline scrollEnabled maxLength={draftLimit} />
+      {canVoice && <View style={s.actions}>
+        {editedVoice?.voice_bytes && <VoicePlayButton message={editedVoice}
+          playing={editedVoice.id === playback.playing} onPress={() => play(editedVoice)} />}
+        {editedVoice?.voice_bytes && <Button title={t('Ses kaydını kaldır')} secondary disabled={busy || recording}
+          onPress={() => { playback.stop(); setDraft(previous => previous
+            ? { ...previous, voiceEdit: currentEntry?.voice_bytes ? null : undefined } : previous); }} />}
+        {!busy && <VoiceComposer attach stopPlayback={playback.stop} recordingChanged={setRecording}
+          send={async (bytes, seconds) => { playback.stop(); setDraft(previous => previous
+            ? { ...previous, voiceEdit: { bytes, seconds } } : previous); }} />}
+      </View>}
       <View style={s.actions}>
-        <Button title={t("Kaydet")} busy={busy} disabled={!draft.body.trim()} onPress={() => void save()} />
-        <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => { setDraft(null); setNotice(''); }} />
+        <Button title={t("Kaydet")} busy={busy} disabled={!validDraft || recording} onPress={() => void save()} />
+        <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => { playback.stop(); setRecording(false); setDraft(null); setNotice(''); }} />
       </View>
     </View>}
     {!!notice && <View accessibilityLiveRegion="polite"><Body>{t(notice)}</Body></View>}
@@ -176,7 +204,9 @@ export default function DailyMemories({ userId, preview, cloud }: {
         <Text accessibilityRole="header" style={s.dayGroup}>{dayHeading(entry.day)}</Text>}
       <View style={s.card}>
         {entry.source_task_id && <Text style={s.noteAuthor}>{t("Tamamlanan görevden")}</Text>}
-        <Body>{entry.body}</Body>
+        <Body>{entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? t('Sesli anı') : entry.body}</Body>
+        {canVoice && entry.voice_bytes && <VoicePlayButton message={entry}
+          playing={entry.id === playback.playing} onPress={() => play(entry)} />}
         <Text style={s.noteAuthor}>{entry.author_id === userId ? t("Sen") : t("Partnerin")}</Text>
         {!preview && entry.author_id !== userId && <Button title={t("Bu anıyı bildir")} secondary disabled={busy} onPress={() => router.push({ pathname: '/report', params: { kind: 'memory', id: entry.id } })} />}
         {entry.author_id === userId && !draft && pendingDelete !== entry.id && <View style={s.actions}>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { Bytes, collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
+import { Bytes, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, validVoiceRecording, VOICE_PLACEHOLDER } from '../src/lib/voiceNote';
 
 const clip = (size = 30) => {
@@ -65,5 +65,50 @@ test('Voice messages: private, bounded, legacy-compatible, and deleted with the 
     assert.equal(own.size,2);
     await assertSucceeds(deleteDoc(ref(a,'clip')));
     assert.equal((await assertSucceeds(getDocs(ownerQuery))).size,1);
+  } finally { await env.cleanup(); }
+});
+test('Memory voice: author-only mutation, peer playback, legacy text preservation and explicit removal', {
+  skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 30000,
+}, async () => {
+  const env = await initializeTestEnvironment({ projectId:'demo-biz-memory-voice',
+    firestore:{ rules:await readFile(process.env.BIZBIZE_TASK_RULES_CANDIDATE ?? 'firebase/firestore.spark.rules','utf8') } });
+  try {
+    const pid = 'AABBCC123456';
+    const account = (uid: string) => env.authenticatedContext(uid,{email_verified:true}).firestore();
+    const a = account('alice'), b = account('bob'), c = account('charlie');
+    const pair = (db:typeof a) => doc(db,'sparkPairs',pid);
+    const note = (db:typeof a,id = 'clip') => doc(pair(db),'notes',id);
+    await env.withSecurityRulesDisabled(async ctx => {
+      const db = ctx.firestore();
+      await setDoc(pair(db),{status:'active',members:['alice','bob']});
+      await setDoc(doc(db,'sparkUsers','alice'),{pair_id:pid});
+      await setDoc(doc(db,'sparkUsers','bob'),{pair_id:pid});
+    });
+    const legacy = (id: string) => ({id,author_id:'alice',body:'Sesli anı',day:'2026-12-16',
+      created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
+    const payload = { voice_bytes:Bytes.fromUint8Array(clip()), voice_seconds:2 };
+    await assertSucceeds(setDoc(note(a),{...legacy('clip'),...payload}));
+    const received = (await assertSucceeds(getDoc(note(b)))).data()!;
+    assert.deepEqual(received.voice_bytes.toUint8Array(),clip());
+    await assertFails(getDoc(note(c)));
+    await assertFails(updateDoc(note(b),{ voice_seconds:1 }));
+    await assertFails(deleteDoc(note(b)));
+    await assertFails(setDoc(note(a,'oversize'),{...legacy('oversize'),...payload,voice_bytes:Bytes.fromUint8Array(clip(MAX_VOICE_BYTES+1))}));
+    await assertFails(setDoc(note(a,'missing'),{...legacy('missing'),voice_seconds:1}));
+    await assertFails(setDoc(note(a,'duration'),{...legacy('duration'),...payload,voice_seconds:16}));
+    await assertFails(setDoc(note(a,'badbytes'),{...legacy('badbytes'),...payload,voice_bytes:'base64'}));
+    await assertFails(setDoc(note(a,'task-spoof'),{...legacy('task-spoof'),...payload,source_task_id:'spoof'}));
+    await assertSucceeds(updateDoc(note(a),{body:'Legacy app edited only the text',updated_at:new Date().toISOString()}));
+    assert.equal((await getDoc(note(b))).data()?.voice_seconds,2);
+    await assertFails(updateDoc(note(a),{voice_seconds:deleteField()}));
+    await assertSucceeds(updateDoc(note(a),{voice_seconds:deleteField(),voice_bytes:deleteField()}));
+    assert.equal((await getDoc(note(b))).data()?.voice_bytes,undefined);
+    await assertSucceeds(updateDoc(note(a),{...payload,voice_seconds:4}));
+    assert.equal((await getDoc(note(b))).data()?.voice_seconds,4);
+    await assertSucceeds(updateDoc(pair(a),{status:'closed'}));
+    await assertFails(getDoc(note(b)));
+    await assertFails(updateDoc(note(a),{voice_seconds:3}));
+    await assertSucceeds(deleteDoc(note(a)));
+    assert.equal((await assertSucceeds(getDocs(query(collection(pair(a),'notes'),where('author_id','==','alice'))))).size,0);
   } finally { await env.cleanup(); }
 });
