@@ -2,6 +2,8 @@ import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, TileLayer, Marker, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import { Asset } from 'expo-asset';
+import { locationMascot } from '../lib/pairAvatars';
 import 'leaflet/dist/leaflet.css';
 import './map.web.css';
 import { clusterMemories, locationState } from '../domain';
@@ -9,7 +11,9 @@ import type { MapProps } from './SharedMap.types';
 
 const escape = (s: string) => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const icon = (html: string, size: number) => L.divIcon({ className: 'yanyana-marker', html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
-function Content({ memories, locations, userId, preview, onMemory, focus, pick, selected }: MapProps) {
+const mascotAssets={ Rex:require('../../assets/pair-avatars/rex.png'), Teddy:require('../../assets/pair-avatars/teddy.png') };
+
+function Content({ memories, locations, members, userId, preview, onMemory, focus, pick, selected }: MapProps) {
   const { t } = useTranslation();
   const map = useMap();
   const [delta, setDelta] = useState(0.1);
@@ -34,8 +38,10 @@ function Content({ memories, locations, userId, preview, onMemory, focus, pick, 
     {locations.filter(l => l.sharing).map(location => {
       const me = location.user_id === userId;
       const stale = preview || locationState(location) === 'stale';
+      const mascot=locationMascot(location,members);
+      const uri=mascot?Asset.fromModule(mascotAssets[mascot]).uri:undefined;
       return <Marker key={location.user_id} position={[location.latitude, location.longitude]} zIndexOffset={1000}
-        icon={icon(`<div style="opacity:${stale ? 0.65 : 1};text-align:center;width:76px;margin-left:-15px"><div style="width:39px;height:39px;margin:auto;border:4px solid white;border-radius:50%;background:${me ? '#527A72' : '#BA7184'};color:white;display:grid;place-items:center;font:700 16px system-ui;box-shadow:0 0 0 8px ${me ? '#527a7218' : '#ba718418'}">${me ? t("S") : 'P'}</div><span style="display:inline-block;background:#fffcf7;border-radius:5px;padding:2px 5px;margin-top:5px;color:#443d3b;font:10px system-ui;white-space:nowrap">${me ? t("Sen") : t("Partnerin")}${preview ? " "+t("· örnek") : stale ? t(" · eski") : ''}</span></div>`, 46)} />;
+        icon={icon(`<div style="opacity:${stale ? 0.65 : 1};text-align:center;width:76px;margin-left:-15px"><div style="width:39px;height:39px;margin:auto;border:4px solid white;border-radius:50%;background:${uri ? '#FFFCF7' : me ? '#527A72' : '#BA7184'};color:white;display:grid;place-items:center;font:700 16px system-ui;box-shadow:0 0 0 8px ${me ? '#527a7218' : '#ba718418'}">${uri ? `<img alt="" src="${escape(uri)}" width="32" height="32" style="object-fit:contain" />` : me ? escape(t("S")) : 'P'}</div><span style="display:inline-block;background:#fffcf7;border-radius:5px;padding:2px 5px;margin-top:5px;color:#443d3b;font:10px system-ui;white-space:nowrap">${me ? t("Sen") : t("Partnerin")}${preview ? " "+t("· örnek") : stale ? t(" · eski") : ''}</span></div>`, 46)} />;
     })}
     {selected && <Marker position={[selected.latitude, selected.longitude]} icon={icon('<div style="font-size:32px;color:#ae596c;text-shadow:0 2px 4px #fff">📍</div>', 36)} />}
   </>;

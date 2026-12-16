@@ -100,7 +100,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     {!!app.error && <Pressable accessibilityRole="button" accessibilityLabel={t("Uyarıyı kapat")} onPress={() => app.setError('')} style={{ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: C.pale }}><Body style={{ color: C.pink }}>{t(app.error)} ×</Body></Pressable>}
     {tab === 'map' && <View style={{ flex: 1 }}>
       <View style={s.people}><LocationCard me location={app.data.locations.find(l => l.user_id === app.userId)} preview={app.preview} onPress={() => setSheet('settings')} /><View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} /><LocationCard location={app.data.locations.find(l => l.user_id !== app.userId)} preview={app.preview} onPress={() => { const partner = app.data.locations.find(l => l.user_id !== app.userId && l.sharing); if (partner) setFocus({ latitude: partner.latitude, longitude: partner.longitude }); }} /></View>
-      <View style={s.map}><SharedMap memories={[]} locations={app.data.locations} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
+      <View style={s.map}><SharedMap memories={[]} locations={app.data.locations} members={app.data.members} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
         <View style={s.mapLegend}><MapPin size={13} color={C.green} /><Text style={{ color: C.ink, fontSize: 11 }}>{app.preview ? t("Örnek konum") : t("Partner konumu")}</Text></View>
         {sharing && <View style={s.recenter}><IconButton icon={LocateFixed} label={t("Paylaşılan konuma odaklan")} onPress={() => {
           const point = app.data.locations.find(location => location.sharing && location.user_id !== app.userId)

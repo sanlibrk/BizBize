@@ -3,9 +3,11 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { clusterMemories, locationState } from '../domain';
+import { TaskMascot } from './PairAvatar';
+import { locationMascot } from '../lib/pairAvatars';
 import type { MapProps } from './SharedMap.types';
 
-export default function SharedMap({ memories, locations, userId, preview, onMemory, focus, pick, selected }: MapProps) {
+export default function SharedMap({ memories, locations, members, userId, preview, onMemory, focus, pick, selected }: MapProps) {
   const { t } = useTranslation();
   const ref = useRef<MapView>(null);
   const [delta, setDelta] = useState(0.10);
@@ -34,11 +36,13 @@ export default function SharedMap({ memories, locations, userId, preview, onMemo
       {delta < 0.035 ? <View style={s.photoPin}><Image source={{ uri: cluster.memories[0].photo_url }} style={s.photo} /><View style={s.tip} /></View>
         : <View style={s.dot}><Text style={s.count}>{cluster.memories.length > 1 ? cluster.memories.length : '♥'}</Text></View>}
     </Marker>)}
-    {visible.map(location => <Marker key={location.user_id} coordinate={location} zIndex={10} title={location.user_id === userId ? t("Sen") : t("Partnerin")}
+    {visible.map(location => {
+      const mascot=locationMascot(location,members);
+      return <Marker key={location.user_id} coordinate={location} zIndex={10} title={location.user_id === userId ? t("Sen") : t("Partnerin")}
       description={preview ? t("Örnek konum · canlı değil") : locationState(location) === 'recent' ? t("Son 2 dakika içinde güncellendi") : t("Eski konum · çevrimdışı olabilir")}>
-      <View style={s.personWrap}><View style={[s.person, location.user_id !== userId && s.partner, (preview || locationState(location) === 'stale') && s.stale]}><Text style={s.initial}>{location.user_id === userId ? t("S") : 'P'}</Text></View>
+      <View style={s.personWrap}><View style={[s.person, location.user_id !== userId && s.partner, (preview || locationState(location) === 'stale') && s.stale, mascot&&s.mascotPin]}>{mascot?<TaskMascot mascot={mascot} size={32}/>:<Text style={s.initial}>{location.user_id === userId ? t("S") : 'P'}</Text>}</View>
         <Text style={s.personLabel}>{location.user_id === userId ? t("Sen") : t("Partnerin")}{preview ? " "+t("· örnek") : ''}</Text></View>
-    </Marker>)}
+    </Marker>;})}
     {selected && <Marker coordinate={selected} pinColor="#AE596C" title={t("Seçilen yer")} />}
   </MapView>;
 }
@@ -48,6 +52,7 @@ const s = StyleSheet.create({
   photoPin: { backgroundColor: '#fff', padding: 3, borderRadius: 12, marginBottom: 8 }, photo: { width: 52, height: 55, borderRadius: 9 },
   tip: { width: 10, height: 10, backgroundColor: '#fff', position: 'absolute', bottom: -4, left: 24, transform: [{ rotate: '45deg' }] },
   personWrap: { alignItems: 'center', padding: 4 }, person: { width: 42, height: 42, borderRadius: 23, borderWidth: 4, borderColor: '#fff', backgroundColor: '#527A72', alignItems: 'center', justifyContent: 'center' },
+  mascotPin: { backgroundColor:'#FFFCF7',borderWidth:2,borderColor:'#665B51' },
   partner: { backgroundColor: '#BA7184' }, stale: { opacity: 0.65, borderColor: '#E0D8CD' }, initial: { color: '#fff', fontWeight: '700', fontSize: 17 },
   personLabel: { fontSize: 10, color: '#443D3B', backgroundColor: '#FFFCF7', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
 });
