@@ -210,7 +210,7 @@ function useReceipt(pairId: string | undefined, uid: string | undefined) {
   return snapshot?.key === key ? snapshot?.value : undefined;
 }
 
-export function useChatReceipts(messages: readonly Message[]) {
+export function useChatReceipts(messages: readonly Message[], chatVisible=true) {
   const [pairId, uid, peer] = useStatusScope() ?? [];
   const foreground = useForeground();
   const [focused, setFocused] = useState(false);
@@ -219,10 +219,11 @@ export function useChatReceipts(messages: readonly Message[]) {
     focusedNow.current = true; setFocused(true);
     return () => { focusedNow.current = false; setFocused(false); };
   }, []));
-  const enabled = foreground && focused;
-  const own = useReceipt(enabled ? pairId : undefined, enabled ? uid : undefined);
+  const watchEnabled = foreground && focused;
+  const enabled=watchEnabled&&chatVisible;
+  const own = useReceipt(watchEnabled ? pairId : undefined, watchEnabled ? uid : undefined);
   const sharing = own?.enabled === true, publishedId = own?.messageId, publishedAt = own?.createdAt;
-  const partner = useReceipt(enabled ? pairId : undefined, enabled ? peer : undefined);
+  const partner = useReceipt(watchEnabled ? pairId : undefined, watchEnabled ? peer : undefined);
   const viewport = useRef<Viewport | undefined>(undefined);
   const viewportHeight = useRef(0);
   const contentHeight = useRef<number | undefined>(undefined);

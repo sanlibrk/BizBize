@@ -1,3 +1,6 @@
+import { ChatTaskBoard } from '../components/ChatTaskBoard';
+import { taskBoardSections } from '../lib/taskBoard';
+import { taskBoardLabels } from '../i18n/taskBoard';
 import { ChatFinder } from '../components/ChatFinder';
 import { useStarredChat } from '../components/useStarredChat';
 import { finderEligible } from '../lib/chatFinder';
@@ -31,7 +34,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Pin, Search, Star, ArrowDown, ChevronDown, ChevronUp, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Check, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -130,7 +133,8 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     onMoveShouldSetPanResponderCapture: (_event, gesture) => isComposerDismissDrag(gesture),
     onPanResponderGrant: Keyboard.dismiss,
   }), []);
-  const { t } = useTranslation();
+  const { t,language } = useTranslation();
+  const taskLabels=taskBoardLabels(language);
   const router = useRouter();
   const app=useApp(), {chatDraft,draftScope}=app;
   const [ephemeralBody,setEphemeralBody]=useState(''), [taskBody,setTaskBody]=useState('');
@@ -153,8 +157,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [stickerOpen, setStickerOpen] = useState(false);
   const [taskSnapshot, setTaskSnapshot] = useState<Message[]>();
-  const [showTasks, setShowTasks] = useState(false);
-  const [detailId, setDetailId] = useState<string>();
+  const [taskBoardOpen,setTaskBoardOpen]=useState(false);
   const [completing, setCompleting] = useState<Record<string, Message>>({});
   const pendingTasks = useRef(new Set<string>());
   const taskOffsets = useRef(new Map<string, number>());
@@ -162,8 +165,8 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const hiddenMessages = useLocallyHiddenMessages(app.userId,conversation,chatMessageMutationsEnabled && !app.preview && isSparkNotes);
   const chatMessages = useMemo(()=>hiddenMessages.ready ? app.data.messages.filter(message=>!hiddenMessages.hidden.has(message.id)) : [],
     [app.data.messages,hiddenMessages.ready,hiddenMessages.hidden]);
-  const receipts = useChatReceipts(chatMessages);
   const [finderPair,setFinderPair]=useState<string>();
+  const receipts=useChatReceipts(chatMessages,!finderPair&&!taskBoardOpen);
   const stars=useStarredChat(wallpaperScope(app.userId,conversation,app.preview));
   const paired = app.data.members.length === 2;
   const voiceRecording = useRef(false);
@@ -213,17 +216,10 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   }, [app.preview, conversation, paired]);
   const taskSource = taskSnapshot ?? app.data.messages;
   const pins = useMemo(() => selectPinnedTasks(taskSource, Object.values(completing)), [taskSource, completing]);
-  const firstPin = pins[0];
-  const detail = pins.find(item => item.id === detailId);
-  const openTask = (item: Message) => {
-    const y = taskOffsets.current.get(item.id);
-    setShowTasks(false);
-    if (app.data.messages.some(message => message.id === item.id) && y !== undefined && scroll.current) {
-      setDetailId(undefined);
-      atBottom.current = false;
-      scroll.current.scrollTo({ y, animated: true });
-    } else setDetailId(item.id);
-  };
+  const peer=paired?app.data.members.find(member=>member.user_id!==app.userId && member.couple_id===conversation)?.user_id:undefined;
+  const taskGroups=useMemo(()=>taskBoardSections(pins,chatMessages,conversation??'',app.userId,peer??''),
+    [pins,chatMessages,conversation,app.userId,peer]);
+  const openTaskCount=taskGroups.yours.length+taskGroups.waiting.length;
   const { actOnTask, setError, convertTaskToMemory } = app;
   const runTaskAction = useCallback(async (item: Message, action: TaskAction) => {
     if (pendingTasks.current.has(item.id)) return;
@@ -395,46 +391,31 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   };
   return <View style={[s.screen, s.chatWidth, {backgroundColor:background[0]}]}>
     <ChatWallpaper id={preference.background} dark={dark} accent={background[1]} uri={wallpaperUri}/>
-    {!!conversation && <View style={{alignItems:'flex-end',paddingHorizontal:14,backgroundColor:C.white}}>
+    {!!conversation && <View style={s.chatTools}>
+      {peer&&<Pressable testID="chat-task-board-open" accessibilityRole="button"
+        accessibilityLabel={taskLabels.title+(openTaskCount?' · '+taskLabels.count(openTaskCount):'')}
+        accessibilityState={{expanded:taskBoardOpen}} style={s.chatTool}
+        onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
+        <ListTodo size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{taskLabels.title}</Text>
+        {openTaskCount>0&&<Text style={s.chatToolBadge}>{openTaskCount}</Text>}
+      </Pressable>}
       <Pressable testID="chat-finder-open" accessibilityRole="button" accessibilityLabel={t('Sohbette ara')}
         onPress={()=>{Keyboard.dismiss();setStickerOpen(false);setFinderPair(conversation);}}
-        style={{minWidth:44,minHeight:44,flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center'}}>
-        <Search size={17} color={C.pink}/><Text style={{color:C.ink,fontSize:12,fontWeight:'600'}}>{t('Sohbette ara')}</Text>
+        style={[s.chatTool,{marginLeft:'auto'}]}>
+        <Search size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{t('Sohbette ara')}</Text>
       </Pressable>
     </View>}
     {finderPair && finderPair===conversation && <ChatFinder messages={chatMessages} pair={finderPair} starred={stars.ids}
       onJump={jumpToMessage} onClose={()=>setFinderPair(undefined)}/>}
-    {!!firstPin && <View style={s.pinned}>
-      <View style={s.pinRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("Sabitlenen görev") + ': ' + firstPin.body}
-          onPress={() => openTask(firstPin)} style={s.pinMain}>
-          <Pin size={15} color={C.pink} /><Text style={s.pinSummary} numberOfLines={1}>{firstPin.body}</Text>
-        </Pressable>
-        {pins.length > 1 && <Pressable accessibilityRole="button" accessibilityState={{ expanded: showTasks }}
-          accessibilityLabel={t("Açık görevler ({0})", pins.length)}
-          onPress={() => { setDetailId(undefined); setShowTasks(value => !value); }} style={s.pinCount}>
-          <Text style={s.pinCountText}>+{pins.length - 1}</Text>
-          {showTasks ? <ChevronUp size={14} color={C.pink} /> : <ChevronDown size={14} color={C.pink} />}
-        </Pressable>}
-      </View>
-      {showTasks && pins.length > 1 && <ScrollView style={s.pinList} keyboardShouldPersistTaps="handled">
-        {pins.map(item => <Pressable key={item.id} accessibilityRole="button"
-          accessibilityLabel={t("Sabitlenen görev") + ': ' + item.body}
-          onPress={() => openTask(item)} style={s.pinListItem}>
-          <ListTodo size={15} color={C.pink} /><Text style={s.pinSummary} numberOfLines={2}>{item.body}</Text>
-        </Pressable>)}
-      </ScrollView>}
-      {!!detail && <View style={s.pinDetail}>
-        <View style={s.pinRow}>
-          <Text style={s.pinSummary}>{t("Sabitlenen görev")}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel={t("Görev ayrıntısını kapat")}
-            style={s.pinCount} onPress={() => setDetailId(undefined)}><X size={17} color={C.pink} /></Pressable>
-        </View>
-        <ScrollView style={s.pinDetailBody} keyboardShouldPersistTaps="handled"><Body>{detail.body}</Body></ScrollView>
-        <TaskPeople task={detail} members={app.data.members} viewer={app.userId} />
-        <TaskActionButtons message={detail} uid={app.userId} busy={!!completing[detail.id]} onAction={onTaskAction} />
-      </View>}
-    </View>}
+    {taskBoardOpen&&peer&&<ChatTaskBoard groups={taskGroups} members={app.data.members} viewer={app.userId} peer={peer}
+      loaded={messagesById} close={()=>setTaskBoardOpen(false)}
+      onJump={id=>{setTaskBoardOpen(false);jumpToMessage(id);}}
+      actions={item=><>
+        <TaskActionButtons message={item} uid={app.userId} busy={!!completing[item.id]} onAction={onTaskAction}/>
+        {item.completed_at&&(item.memory_id?<Text style={s.taskScopeHint}>{t("Anıya dönüştürüldü")}</Text>:
+          convertTaskToMemory&&<Button title={t("Anıya dönüştür")} icon={BookHeart} secondary busy={!!completing[item.id]}
+            onPress={()=>onConvertTask(item)} />)}
+      </>}/>}
     <View style={{flex:1}}>
     <ScrollView ref={scroll} onLayout={event => receipts.resize(event.nativeEvent.layout.height)}
       onContentSizeChange={(_width, height) => {
@@ -679,15 +660,10 @@ const makes = (C: ThemeColors) => StyleSheet.create({
   taskScopeHint: { width: '100%', fontSize: 11, color: C.muted },
   taskActions: { marginTop: 8, gap: 6 },
   convertTask: { marginTop: 8 },
-  pinned: { flexShrink: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: C.line, backgroundColor: C.white },
-  pinRow: { flexDirection: 'row', alignItems: 'center' },
-  pinMain: { flex: 1, minHeight: 44, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 9 },
-  pinSummary: { flex: 1, color: C.ink, fontWeight: '600', fontSize: 13 },
   pinCount: { flexShrink: 0, minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
-  pinCountText: { color: C.pink, fontWeight: '600', fontSize: 12 },
-  pinList: { maxHeight: 150 },
-  pinListItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 16, paddingVertical: 5, borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line },
-  pinDetail: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: C.line, paddingHorizontal: 16, paddingBottom: 8 },
-  pinDetailBody: { maxHeight: 100, marginBottom: 8 },
-   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { padding: 15, paddingBottom: 17, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 35, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, maxHeight: 110, minHeight: 42, padding: 11, backgroundColor: C.cream, borderRadius: 15, fontSize: 13, color: C.ink }, send: { width: 41, height: 41, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
+  chatTools: { flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,backgroundColor:C.white },
+  chatTool: { minWidth:44,minHeight:44,maxWidth:'49%',flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center' },
+  chatToolText: { color:C.ink,fontSize:12,fontWeight:'600',flexShrink:1 },
+  chatToolBadge: { color:C.pink,fontSize:11,fontWeight:'700',backgroundColor:C.pale,paddingHorizontal:6,paddingVertical:2,borderRadius:9 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { padding: 15, paddingBottom: 17, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 35, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, maxHeight: 110, minHeight: 42, padding: 11, backgroundColor: C.cream, borderRadius: 15, fontSize: 13, color: C.ink }, send: { width: 41, height: 41, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
 
