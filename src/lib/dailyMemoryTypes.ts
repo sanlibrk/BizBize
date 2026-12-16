@@ -1,12 +1,14 @@
+import type { PrivatePhotoRecord } from './privatePhoto';
 export interface DailyMemoryInput {
   /** Civil day in YYYY-MM-DD format, not a UTC timestamp. */
   day: string;
   body: string;
   expectedPairId?: string;
+  photoEdit?: import("./privatePhoto").PrivatePhoto | null;
   voiceEdit?: { bytes: Uint8Array; seconds: number } | null;
 }
 
-export interface DailyMemory extends Pick<DailyMemoryInput, "day" | "body"> {
+export interface DailyMemory extends Pick<DailyMemoryInput, "day" | "body">, PrivatePhotoRecord {
   id: string;
   voice_bytes?: import('firebase/firestore').Bytes;
   voice_seconds?: number;

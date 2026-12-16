@@ -1,3 +1,5 @@
+import { PrivatePhotoPicker, PrivatePhotoView } from '../../components/PrivatePhoto';
+import { MEMORY_PHOTO_PLACEHOLDER, privatePhotosEnabled } from '../../lib/privatePhoto';
 import { Bytes } from 'firebase/firestore';
 import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../../components/VoiceNote';
 import { MEMORY_VOICE_PLACEHOLDER, voiceNotesEnabled } from '../../lib/voiceNote';
@@ -14,7 +16,7 @@ import { useDailyMemories } from './useDailyMemories';
 import { noteKeyboardScrollTarget } from './noteKeyboardGeometry';
 import { isComposerDismissDrag } from '../../lib/chatComposerGesture';
 
-type Draft = { day: string; body: string; id?: string; voiceEdit?: DailyMemoryInput['voiceEdit'] };
+type Draft = { day: string; body: string; id?: string; voiceEdit?: DailyMemoryInput['voiceEdit']; photoEdit?: DailyMemoryInput['photoEdit'] };
 
 export default function DailyMemories({ userId, preview, cloud, pairId }: {
   userId: string; preview: boolean; pairId?: string; cloud: Partial<DailyMemoryActions>;
@@ -32,6 +34,9 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
   const [notice, setNotice] = useState('');
   const [recording, setRecording] = useState(false);
   const canVoice = voiceNotesEnabled && Platform.OS === 'ios' && !preview && !!pairId && !!notes.add;
+  const canPhoto = privatePhotosEnabled && Platform.OS === 'ios' && !preview && !!pairId && !!notes.add;
+  const [photoOffsets,setPhotoOffsets] = useState<Record<string,number>>({});
+  const [photoWindow,setPhotoWindow] = useState({ top:0, height:1000 });
   const playback = useVoicePlayback(`${userId}:${pairId ?? ''}`);
   const play = (record: Parameters<typeof playback.play>[0]) => {
     if (!recording && !busy) void playback.play(record).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.')));
@@ -93,15 +98,18 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
   const editedVoice = nextVoice ? { id: 'unsaved-memory-voice',
     voice_bytes: Bytes.fromUint8Array(nextVoice.bytes), voice_seconds: nextVoice.seconds }
     : nextVoice === null ? undefined : currentEntry;
-  const validDraft = !!draft && (!!draft.body.trim() || !!editedVoice?.voice_bytes);
+  const pickedPhoto = draft?.photoEdit;
+  const keptPhoto = pickedPhoto === undefined && currentEntry?.photo_bytes ? currentEntry : undefined;
+  const validDraft = !!draft && (!!draft.body.trim() || !!editedVoice?.voice_bytes || !!pickedPhoto || !!keptPhoto);
   const save = async () => {
     if (!draft || busy || recording || !validDraft) return;
-    const body = draft.body.trim() || MEMORY_VOICE_PLACEHOLDER;
+    const body = draft.body.trim() || (editedVoice?.voice_bytes ? MEMORY_VOICE_PLACEHOLDER : MEMORY_PHOTO_PLACEHOLDER);
     if (!body || body.length > draftLimit || !isCivilDay(draft.day)) return;
     setBusy(true); setNotice('');
     try {
       const input = { day: draft.day, body, expectedPairId: pairId,
-        ...(draft.voiceEdit !== undefined ? { voiceEdit: draft.voiceEdit } : {}) };
+        ...(draft.voiceEdit !== undefined ? { voiceEdit: draft.voiceEdit } : {}),
+        ...(draft.photoEdit !== undefined ? { photoEdit: draft.photoEdit } : {}) };
       if (draft.id && notes.update) await notes.update(draft.id, input);
       else if (!draft.id && notes.add) await notes.add(input);
       else throw new Error('Ortak anılar şu anda kullanılamıyor.');
@@ -118,9 +126,14 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
   };
   const beginEdit = (entry: DailyMemory) => {
     setPendingDelete(null); setNotice(''); playback.stop(); setDraft({ id: entry.id, day: entry.day,
-      body: canVoice && entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? '' : entry.body });
+      body: (canVoice && entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER)
+        || (canPhoto && entry.photo_bytes && entry.body === MEMORY_PHOTO_PLACEHOLDER) ? '' : entry.body });
   };
-  return <ScrollView ref={scroll} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
+  return <ScrollView ref={scroll} scrollEventThrottle={150} onScroll={event => {
+    const {contentOffset,layoutMeasurement}=event.nativeEvent;
+    const top=Math.max(0,Math.floor(contentOffset.y/220)*220), height=Math.ceil(layoutMeasurement.height/220)*220;
+    setPhotoWindow(previous => previous.top===top && previous.height===height ? previous : {top,height});
+  }} automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'} contentContainerStyle={s.page} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled">
     <View style={s.intro}>
       <View style={s.introIcon}><Heart size={20} color={C.pink} /></View>
       <View style={s.introCopy}>
@@ -191,6 +204,16 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
           send={async (bytes, seconds) => { playback.stop(); setDraft(previous => previous
             ? { ...previous, voiceEdit: { bytes, seconds } } : previous); }} />}
       </View>}
+      {canPhoto && <View style={s.actions}>
+        <PrivatePhotoPicker add disabled={busy || recording} onSelect={async photo =>
+          setDraft(previous => previous ? { ...previous, photoEdit:photo } : previous)} />
+        {(pickedPhoto || keptPhoto) && <>
+          <PrivatePhotoView photo={keptPhoto} draft={pickedPhoto ?? undefined} disabled={recording || busy} />
+          <Button title={t('Fotoğrafı kaldır')} secondary disabled={busy || recording}
+            onPress={() => setDraft(previous => previous
+              ? { ...previous, photoEdit:currentEntry?.photo_bytes ? null : undefined } : previous)} />
+        </>}
+      </View>}
       <View style={s.actions}>
         <Button title={t("Kaydet")} busy={busy} disabled={!validDraft || recording} onPress={() => void save()} />
         <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => { playback.stop(); setRecording(false); setDraft(null); setNotice(''); }} />
@@ -199,12 +222,23 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
     {!!notice && <View accessibilityLiveRegion="polite"><Body>{t(notice)}</Body></View>}
     {!visible.length && <Empty title={selected ? t("Bu günde not yok") : t("Anı defteriniz boş")}
       text={t("Birlikte yaşadığınız küçük bir anı, tarihiyle burada kalsın.")} icon={BookHeart} />}
-    {visible.map((entry, index) => <React.Fragment key={entry.id}>
+    {visible.map((entry, index) => {
+      const hasPhoto=canPhoto && !!entry.photo_bytes;
+      const offset=photoOffsets[entry.id];
+      const displayThumbnail=offset===undefined ? index<5 : offset>=photoWindow.top-380 && offset<=photoWindow.top+photoWindow.height+220;
+      return <React.Fragment key={entry.id}>
       {(index === 0 || visible[index - 1].day !== entry.day) &&
         <Text accessibilityRole="header" style={s.dayGroup}>{dayHeading(entry.day)}</Text>}
-      <View style={s.card}>
+      <View style={s.card} testID={hasPhoto ? "memory-photo-card" : undefined}
+        onLayout={hasPhoto ? event => {
+          const y=event.nativeEvent.layout.y;
+          setPhotoOffsets(previous => previous[entry.id]===y ? previous : {...previous,[entry.id]:y});
+        } : undefined}>
+        {hasPhoto && <PrivatePhotoView photo={entry} card thumbnail={displayThumbnail} disabled={recording || busy} />}
+        {hasPhoto && <Text testID="memory-photo-date" style={s.noteAuthor}>{dayHeading(entry.day)}</Text>}
         {entry.source_task_id && <Text style={s.noteAuthor}>{t("Tamamlanan görevden")}</Text>}
-        <Body>{entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? t('Sesli anı') : entry.body}</Body>
+        <Body>{entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? t('Sesli anı')
+          : entry.photo_bytes && entry.body === MEMORY_PHOTO_PLACEHOLDER ? t('Fotoğraflı anı') : entry.body}</Body>
         {canVoice && entry.voice_bytes && <VoicePlayButton message={entry}
           playing={entry.id === playback.playing} onPress={() => play(entry)} />}
         <Text style={s.noteAuthor}>{entry.author_id === userId ? t("Sen") : t("Partnerin")}</Text>
@@ -221,7 +255,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
           <Button title={t("Vazgeç")} secondary disabled={busy} onPress={() => setPendingDelete(null)} />
         </View>}
       </View>
-    </React.Fragment>)}
+    </React.Fragment>; })}
   </ScrollView>;
 }
 

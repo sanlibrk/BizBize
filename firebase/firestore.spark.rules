@@ -28,8 +28,16 @@ service cloud.firestore {
     }
     function iso(s) { return s is string && s.size() == 24 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{12}Z$'); }
     function day(s) { return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+    function validPrivatePhoto(d, pid) {
+      return !d.keys().hasAny(['photo_bytes','photo_width','photo_height'])
+        || (d.keys().hasAll(['photo_bytes','photo_width','photo_height'])
+          && d.photo_bytes is bytes && d.photo_bytes.size() >= 24 && d.photo_bytes.size() <= 120000
+          && d.photo_width is int && d.photo_width >= 1 && d.photo_width <= 1024
+          && d.photo_height is int && d.photo_height >= 1 && d.photo_height <= 1024
+          && get(userPath(me())).data.pair_id == pid && get(pairPath(pid)).data.members.size() == 2);
+    }
     function noteData(d, id, maxSize) {
-      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at','source_task_id','voice_bytes','voice_seconds'])
+      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at','source_task_id','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
         && d.id == id && d.author_id == me() && day(d.day)
         && d.body is string && d.body.size() > 0 && d.body.size() <= maxSize
         && iso(d.created_at) && iso(d.updated_at);
@@ -138,18 +146,18 @@ service cloud.firestore {
         function noteFromTask(n) {
           let source = taskPath(pid, n.source_task_id);
           let task = get(source).data;
-          return !n.keys().hasAny(['voice_bytes','voice_seconds']) && n.source_task_id is string && id == 'task-' + n.source_task_id
+          return !n.keys().hasAny(['voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height']) && n.source_task_id is string && id == 'task-' + n.source_task_id
             && task.kind == 'task' && iso(task.completed_at) && task.get('task_resolution', null) == null
             && task.memory_id == null && getAfter(source).data.memory_id == id && n.body == task.body && noteData(n, id, 2000);
         }
         allow create: if paired(pid) && (request.resource.data.keys().hasAny(['source_task_id'])
           ? noteFromTask(request.resource.data)
-          : !id.matches('^task-.*') && noteData(request.resource.data, id, 600) && validNoteVoice(request.resource.data));
+          : !id.matches('^task-.*') && noteData(request.resource.data, id, 600) && validNoteVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid));
         allow update: if paired(pid) && ownRecord(pid) && noteData(request.resource.data, id,
           resource.data.keys().hasAny(['source_task_id']) ? 2000 : 600)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day','body','updated_at','voice_bytes','voice_seconds'])
-          && validNoteVoice(request.resource.data)
-          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['voice_bytes','voice_seconds'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day','body','updated_at','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+          && validNoteVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
             || get(userPath(me())).data.pair_id == pid);
         allow delete: if ownRecord(pid);
       }
@@ -169,7 +177,9 @@ service cloud.firestore {
               && get(userPath(me())).data.pair_id == pid
               && get(pairPath(pid)).data.members.size() == 2);
         }
-        allow create: if paired(pid) && validVoice(request.resource.data) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at','task_scope','reply_to','voice_bytes','voice_seconds'])
+        allow create: if paired(pid) && validVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
+          && (!('photo_bytes' in request.resource.data) || (request.resource.data.kind == 'text'
+            && request.resource.data.body == 'Fotoğraf' && !('voice_bytes' in request.resource.data))) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','push_queued_at','task_scope','reply_to','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
           && request.resource.data.id == id && request.resource.data.couple_id == pid
           && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
           && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
@@ -267,15 +277,25 @@ service cloud.firestore {
         && other in get(pairPath(request.resource.data.pair_id)).data.members
         && getAfter(pairPath(request.resource.data.pair_id)).data.status == 'closed';
     }
+    function validReportMedia(d, source) {
+      return !('reported_media' in d)
+        || (source.author_id != me() && source.keys().hasAny(['photo_bytes','voice_bytes'])
+          && d.reported_media == {
+            'photo_bytes':source.get('photo_bytes', null), 'photo_width':source.get('photo_width', null),
+            'photo_height':source.get('photo_height', null), 'voice_bytes':source.get('voice_bytes', null),
+            'voice_seconds':source.get('voice_seconds', null) });
+    }
     function validReport(d) {
       let pid = d.pair_id;
       let docId = d.content_id;
-      return (d.kind == 'account' && docId == '' && d.reported_content == '')
-        || (d.kind == 'message' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data.body)
-        || (d.kind == 'memory' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data.body);
+      return (d.kind == 'account' && docId == '' && d.reported_content == '' && !('reported_media' in d))
+        || (d.kind == 'message' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data.body
+          && validReportMedia(d, get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data))
+        || (d.kind == 'memory' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data.body
+          && validReportMedia(d, get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data));
     }
     match /sparkReports/{id} {
-      allow create: if verified() && request.resource.data.keys().hasOnly(['reporter_id','pair_id','kind','content_id','reason','details','reported_content','created_at'])
+      allow create: if verified() && request.resource.data.keys().hasOnly(['reporter_id','pair_id','kind','content_id','reason','details','reported_content','reported_media','created_at'])
         && request.resource.data.reporter_id == me() && request.resource.data.created_at == request.time
         && validPairId(request.resource.data.pair_id) && paired(request.resource.data.pair_id)
         && request.resource.data.kind in ['account','message','memory']

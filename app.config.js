@@ -14,6 +14,15 @@ module.exports = ({ config }) => {
         || process.env.BIZBIZE_VOICE_RULES_ACKNOWLEDGED !== '1')) {
     throw new Error('Verify the deployed, backward-compatible voice rules/index and acknowledge the production voice gate before archiving.');
   }
+  const photos = process.env.EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS === '1';
+  if (photos && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
+    throw new Error('Private photos require the Spark Notes Firestore backend.');
+  }
+  if (photos && process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02'
+      && (process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1'
+        || process.env.BIZBIZE_PHOTO_RULES_ACKNOWLEDGED !== '1')) {
+    throw new Error('Verify the deployed, backward-compatible private photo/media report rules and indexes before archiving.');
+  }
   const presence = process.env.EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE === '1';
   if (presence && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
     throw new Error('Private chat status requires the Spark Notes Firestore backend.');
@@ -44,6 +53,8 @@ module.exports = ({ config }) => {
   return withInfoPlist(result, config => {
     if (voice) config.modResults.NSMicrophoneUsageDescription =
       'Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır.';
+    if (photos) config.modResults.NSCameraUsageDescription =
+      'Partnerine göndermek için fotoğraf çekmeyi seçtiğinde kamera kullanılır. Fotoğraf onaylamadan gönderilmez.';
     return config;
   });
 };

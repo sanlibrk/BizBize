@@ -1,6 +1,22 @@
 import type { english } from './catalog';
 
 export const german = {
+  "Fotoğraf": "Foto",
+  "Galeriden seç": "Aus Mediathek auswählen",
+  "Fotoğraf çek": "Foto aufnehmen",
+  "Fotoğraf çekmek için kamera izni gerekiyor.": "Zum Fotografieren ist Kamerazugriff erforderlich.",
+  "Fotoğraf hazırlanamadı.": "Das Foto konnte nicht vorbereitet werden.",
+  "Fotoğraf kaydedilemedi.": "Das Foto konnte nicht gespeichert werden.",
+  "Fotoğraf açılamadı.": "Das Foto konnte nicht geöffnet werden.",
+  "Fotoğraf önizleme": "Fotovorschau",
+  "Fotoğrafı ekle": "Foto hinzufügen",
+  "Fotoğrafı gönder": "Foto senden",
+  "Fotoğrafı aç": "Foto öffnen",
+  "Fotoğrafı kaldır": "Foto entfernen",
+  "Fotoğraflı anı": "Fotoerinnerung",
+  "Bildirilen fotoğrafı veya sesi yalnızca inceleme ekibiyle paylaş": "Nur das gemeldete Foto oder die Aufnahme mit dem Prüfteam teilen",
+  "Fotoğraf yalnızca seçip onayladığında gönderilir veya anıya kaydedilir. Konum ve diğer fotoğraf üst verileri çıkarılır. Kamera izni sadece fotoğraf çekmeyi seçtiğinde istenir. Eşleşme kapanınca partner yeni erişim sağlayamaz. Bildirilen fotoğraf veya ses yalnızca bildirimde açıkça paylaşırsan yetkili inceleme ekibine iletilir.": "Ein Foto wird erst nach Auswahl und Bestätigung gesendet oder gespeichert. Standort- und andere Metadaten werden entfernt. Kamerazugriff wird erst beim Fotografieren angefragt. Der Partnerzugriff endet mit der Verknüpfung. Nur ausdrücklich beigefügte Meldungsinhalte werden zuständigen Prüfern übermittelt.",
+
   "Sesli anı": "Spracherinnerung",
   "Ses kaydını ekle": "Aufnahme hinzufügen",
   "Ses kaydını kaldır": "Aufnahme entfernen",
@@ -56,7 +72,7 @@ export const german = {
   "Konum geçmişi tutulmaz. Paylaşımı kapatmak son konumu siler. Eşleşme bittiğinde ortak alan erişime kapanır. Hesap silme, hesabı, kullanıcı kaydını ve kullanıcının son eşleşmedeki kendi mesaj ve notlarını kaldırır. Güvenlik bildirimleri, engelleme kayıtları ve sağlayıcı günlükleri ayrı yönetilir. Silme veya erişim talepleri için destekle iletişime geçebilirsin.": "Wir speichern keinen Standortverlauf. Wenn du die Freigabe beendest, wird dein letzter Standort gelöscht. Nach dem Ende der Verbindung ist euer gemeinsamer Bereich gesperrt. Beim Löschen deines Kontos werden dein Nutzerprofil und deine eigenen Nachrichten und Notizen aus der letzten Verbindung entfernt. Meldungen, Blockierungen und Anbieterprotokolle werden separat verwaltet. Für Auskunfts- oder Löschanfragen erreichst du uns über den Support.",
   "Konum paylaşımı başlangıçta kapalıdır. Arka plan paylaşımı ayrı bir tercihtir. Ayarlardan paylaşımı durdurabilir, cihaz ayarlarından izni kaldırabilirsin. Konum izni olmadan sohbeti ve anı notlarını kullanabilirsin.": "Die Standortfreigabe ist standardmäßig aus. Die Freigabe im Hintergrund kannst du separat aktivieren. Du kannst die Freigabe in der App beenden und den Zugriff in den Geräteeinstellungen widerrufen. Chat und Erinnerungsnotizen funktionieren auch ohne Standortzugriff.",
   "Veriler hesap açma, eşleştirme, sohbet, anı notları ve izinli konum paylaşımı için kullanılır. Firebase Authentication ve Cloud Firestore, kimlik doğrulamayı ve veri saklamayı sağlar. Firebase ve harita sağlayıcıları, süreç için IP adresi ve teknik bağlantı verisi alabilir.": "Wir verwenden diese Daten für Konten, Verbindungen, Chats, Erinnerungsnotizen und die freiwillige Standortfreigabe. Firebase Authentication und Cloud Firestore übernehmen die Anmeldung und Datenspeicherung. Firebase und Kartendienste können deine IP-Adresse und technische Verbindungsdaten erhalten.",
-  "E-posta ve hesap kimliği, eşleşme üyeliği, mesajlar, görevler ve tarihli anı notları işlenir. Fotoğraf yükleme yoktur. Paylaşımı açarsan son koordinat, ölçüm zamanı ve yaklaşık doğruluk yalnızca partnerinle paylaşılır.": "Wir verarbeiten deine E-Mail-Adresse und Konto-ID, die Zuordnung zu eurem gemeinsamen Bereich, Nachrichten, Aufgaben und datierte Erinnerungsnotizen. Foto-Uploads sind nicht möglich. Wenn du die Standortfreigabe aktivierst, sieht nur die mit dir verbundene Person die letzten Koordinaten, den Zeitpunkt und die ungefähre Genauigkeit.",
+  "E-posta ve hesap kimliği, eşleşme üyeliği, mesajlar, görevler ve tarihli anı notları işlenir. Paylaşımı açarsan son koordinat, ölçüm zamanı ve yaklaşık doğruluk yalnızca partnerinle paylaşılır.": "Wir verarbeiten deine E-Mail-Adresse und Konto-ID, die Zuordnung zu eurem gemeinsamen Bereich, Nachrichten, Aufgaben und datierte Erinnerungsnotizen. Foto-Uploads sind nicht möglich. Wenn du die Standortfreigabe aktivierst, sieht nur die mit dir verbundene Person die letzten Koordinaten, den Zeitpunkt und die ungefähre Genauigkeit.",
   "Ücretsiz Firebase kotası doldu. Yeni kayıt gönderilmedi. Bir süre sonra tekrar dene.": "Das kostenlose Firebase-Kontingent ist ausgeschöpft. Dein Eintrag wurde nicht gesendet. Versuch es später erneut.",
   "Hesabını güvenle silmek için tekrar giriş yap ve hemen yeniden dene.": "Melde dich zur Sicherheit erneut an und versuch gleich danach, dein Konto zu löschen.",
   "Bu özellik fotoğrafsız ücretsiz sürümde kullanılamaz.": "Diese Funktion ist in der kostenlosen Version ohne Fotos nicht verfügbar.",

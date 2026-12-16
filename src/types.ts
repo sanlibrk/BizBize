@@ -5,7 +5,7 @@ export type Memory = Coordinate & {
   id: string; couple_id: string; author_id: string; note: string; place: string;
   happened_on: string; photo_path: string; photo_url?: string; created_at: string;
 };
-export type Message = {
+export type Message = import("./lib/privatePhoto").PrivatePhotoRecord & {
   id: string; couple_id: string; author_id: string; kind: 'text' | 'task';
   body: string; completed_at: string | null; memory_id: string | null; created_at: string;
   reply_to?: string;

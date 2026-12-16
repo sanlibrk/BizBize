@@ -1,3 +1,5 @@
+import { PrivatePhotoPicker, PrivatePhotoView } from '../components/PrivatePhoto';
+import { PHOTO_PLACEHOLDER, privatePhotosEnabled, type PrivatePhoto } from '../lib/privatePhoto';
 import { call } from '../lib/api';
 import { randomUUID } from 'expo-crypto';
 import { VOICE_PLACEHOLDER, voiceNotesEnabled } from '../lib/voiceNote';
@@ -116,6 +118,15 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const recordingChanged = useCallback((value: boolean) => { voiceRecording.current = value; }, []);
   const voice = useVoicePlayback(`${app.userId}:${conversation ?? ''}:${paired}`);
   const canVoice = voiceNotesEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
+  const canPhoto = privatePhotosEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
+  const sendPhoto = async (photo: PrivatePhoto) => {
+    if (!canPhoto || !conversation || voiceRecording.current) throw new Error('Pair unavailable');
+    const replyId = replySource?.id;
+    await call('sendMessage', { id:randomUUID(), kind:'text', body:PHOTO_PLACEHOLDER, photo,
+      expectedPairId:conversation, ...(replyId ? { reply_to:replyId } : {}) });
+    if (mounted.current && replyId) setReply(previous => previous?.pairId === conversation
+      && previous.messageId === replyId ? undefined : previous);
+  };
   const sendVoice = async (bytes: Uint8Array, duration: number) => {
     if (!canVoice || !conversation) throw new Error('Pair unavailable');
     const replyId = replySource?.id;
@@ -207,11 +218,12 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     canReply={replyAvailable && validChatReplyId(message.id)} onReply={chooseReply}
     readByPartner={message.author_id === app.userId && message.id === receipts.outgoingId}
     quotedBody={message.reply_to ? messagesById.get(message.reply_to)?.body : undefined}
+    photoControl={canPhoto && message.couple_id === conversation && message.photo_bytes ? <PrivatePhotoView photo={message} /> : undefined}
     voiceControl={canVoice && message.voice_bytes && message.voice_seconds ? <VoicePlayButton
       message={message} playing={voice.playing === message.id}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     completing={Boolean(completing[message.id])} onAction={onTaskAction} onConvert={convertTaskToMemory ? onConvertTask : undefined} onMeasure={measureTask} onReport={report} />),
-  [app.data.messages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId]);
+  [app.data.messages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId, canPhoto, conversation]);
   const send = async () => {
     if (pending.current || !body.trim()) return;
     typing.stop();
@@ -297,8 +309,9 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
           <Text style={s.taskScopeHint}>{t(task === 'partner' ? "Yalnız partnerin tamamlayabilir." : "İkinizin de onayı gerekir.")}</Text>
         </View>
       )}
-      {canVoice && !task && <View style={{ alignItems: 'flex-end', marginBottom: 7 }}>
-        <VoiceComposer key={`${app.userId}:${conversation}`} send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />
+      {(canVoice || canPhoto) && !task && <View style={{ flexDirection:'row', justifyContent:'flex-end', alignItems:'center', marginBottom:7 }}>
+        {canPhoto && <PrivatePhotoPicker camera key={`photo:${app.userId}:${conversation}`} disabled={busy} onSelect={sendPhoto} />}
+        {canVoice && <VoiceComposer key={`${app.userId}:${conversation}`} send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />}
       </View>}
       <View style={s.composerRow}>
         <Pressable testID="chat-task-toggle" accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")}
@@ -319,7 +332,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   </View></View>;
 }
 type ChatRowProps = Message & {
-  viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; completing: boolean; quotedBody?: string; voiceControl?: React.ReactNode;
+  viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; completing: boolean; quotedBody?: string; voiceControl?: React.ReactNode; photoControl?: React.ReactNode;
   onAction: (message: Message, action: TaskAction) => void;
   onConvert?: (message: Message) => void;
   onMeasure: (id: string, y: number, height: number) => void;
@@ -347,7 +360,7 @@ function TaskActionButtons({ message, uid, busy, onAction }: {
 
 // Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
 const ChatRow = memo(function ChatRow({
-  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, onAction, onConvert, onMeasure, onReport, onReply, ...message
+  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, photoControl, onAction, onConvert, onMeasure, onReport, onReply, ...message
 }: ChatRowProps) {
   const { t, language, locale } = useTranslation();
   const isTask = message.kind === 'task';
@@ -391,7 +404,7 @@ const ChatRow = memo(function ChatRow({
       <Text style={s.replyText} numberOfLines={2}>{quotedBody
         ? chatQuoteExcerpt(quotedBody) : t("Orijinal mesaj burada görüntülenemiyor.")}</Text>
     </View>}
-    <Body>{message.voice_bytes ? t("Sesli mesaj") : message.body}</Body>
+    <Body>{message.voice_bytes ? t("Sesli mesaj") : message.photo_bytes ? t("Fotoğraf") : message.body}</Body>
   </>;
   return <View onLayout={event => {
     const { y, height } = event.nativeEvent.layout;
@@ -416,6 +429,7 @@ const ChatRow = memo(function ChatRow({
           }}>{bubbleText}</Pressable>
         : <View style={s.bubbleText}>{bubbleText}</View>}
       {voiceControl}
+      {photoControl}
       {isTask && <View style={s.bubbleTaskActions}>
       {taskMembers && <TaskPeople task={message} members={taskMembers} viewer={viewer} />}
       <TaskActionButtons message={message} uid={viewer} busy={completing} onAction={onAction} />

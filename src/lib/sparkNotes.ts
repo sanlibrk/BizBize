@@ -1,3 +1,4 @@
+import { MEMORY_PHOTO_PLACEHOLDER, PHOTO_PLACEHOLDER, privatePhotosEnabled, type PrivatePhoto, validPrivatePhoto } from './privatePhoto';
 import { MAX_VOICE_SECONDS, MEMORY_VOICE_PLACEHOLDER, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
 import { validChatReplyId } from './chatReply';
 import { isTaskScope, taskActionPatch, taskActions, taskIsOpen } from '../../firebase/functions/src/task-policy';
@@ -152,12 +153,18 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
       // Unverified accounts cannot create a Spark profile.
       if (account.emailVerified) {
         const profile = userRef(account.uid);
-        if ((await getDocFromServer(profile)).exists()) {
+        const hasProfile = (await getDocFromServer(profile)).exists();
+        if (hasProfile) {
           await closePair();
           const previous = await myPair(account.uid);
           if (previous) await eraseAuthored(previous, account.uid);
-          await deleteDoc(profile);
         }
+        // Account deletion applies to every device, not just this installation.
+        // Close the pair first so another signed-in device cannot renew the registration.
+        const cleanup = writeBatch(db());
+        cleanup.delete(doc(db(), 'sparkPushDevices', account.uid));
+        if (hasProfile) cleanup.delete(profile);
+        await cleanup.commit();
       }
       await deleteUser(account);
       return {};
@@ -230,6 +237,10 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
       case 'sendMessage': {
         const voice = args.voiceBytes;
         const duration = args.voiceSeconds;
+        const photo = args.photo as PrivatePhoto | undefined;
+        if (photo !== undefined && (!privatePhotosEnabled || !photo || voice !== undefined
+          || args.kind !== 'text' || args.body !== PHOTO_PLACEHOLDER || !validPrivatePhoto(photo)))
+          throw new Error('Fotoğraf hazırlanamadı.');
         if (voice !== undefined && (!voiceNotesEnabled || args.kind !== 'text' || args.body !== VOICE_PLACEHOLDER
           || !(voice instanceof Uint8Array) || typeof duration !== 'number' || duration > MAX_VOICE_SECONDS
           || !validVoiceRecording(voice, duration))) throw new Error('Ses kaydı geçersiz.');
@@ -246,6 +257,7 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
           ...(isTaskScope(scope) ? { task_scope: scope } : {}),
           ...(replyTo ? { reply_to: replyTo } : {}),
+          ...(photo ? photoFields(photo) : {}),
           ...(voice instanceof Uint8Array ? { voice_bytes: Bytes.fromUint8Array(voice), voice_seconds: duration } : {}),
         };
         const recipient = room.pair.members.find(other => other !== uid);
@@ -301,14 +313,20 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         const kind = args.kind === 'message' || args.kind === 'memory' ? args.kind : 'account';
         const content_id = kind === 'account' ? '' : String(args.content_id ?? '');
         let reported_content = '';
+        let reported_media: Record<string,unknown> | undefined;
         if (kind !== 'account') {
           if (!content_id || content_id.includes('/')) throw new Error('Kayıt bulunamadı.');
           const record = await getDocFromServer(doc(room.ref, kind === 'message' ? 'messages' : 'notes', content_id));
           if (!record.exists()) throw new Error('Kayıt bulunamadı.');
-          reported_content = record.data().body;
+          const item = record.data();
+          reported_content = item.body;
+          if (args.includeMedia === true && item.author_id !== uid && (item.photo_bytes || item.voice_bytes)) {
+            reported_media = { photo_bytes:item.photo_bytes ?? null, photo_width:item.photo_width ?? null,
+              photo_height:item.photo_height ?? null, voice_bytes:item.voice_bytes ?? null, voice_seconds:item.voice_seconds ?? null };
+          }
         }
         await setDoc(doc(db(),'sparkReports',String(args.id)), { reporter_id:uid, pair_id:room.pid, kind,
-          content_id, reason:String(args.reason ?? ''), details:String(args.details ?? ''), reported_content, created_at:serverTimestamp() });
+          content_id, reason:String(args.reason ?? ''), details:String(args.details ?? ''), reported_content, ...(reported_media ? { reported_media } : {}), created_at:serverTimestamp() });
         return {};
       }
       default: throw new Error('Bu özellik fotoğrafsız ücretsiz sürümde kullanılamaz.');
@@ -319,6 +337,17 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
 export function watchDailyMemories(pid: string, update: (data: DailyMemory[]) => void, failure: (e: unknown) => void) {
   return onSnapshot(query(collection(pairRef(pid), 'notes'), orderBy('day','desc'), limit(200)),
     snap => update(snap.docs.map(row => row.data() as DailyMemory)), e => failure(friendlySparkError(e)));
+}
+function photoFields(photo: PrivatePhoto) {
+  return { photo_bytes: Bytes.fromUint8Array(photo.bytes), photo_width: photo.width, photo_height: photo.height };
+}
+function memoryPhoto(input: DailyMemoryInput, room: Awaited<ReturnType<typeof activePair>>) {
+  const photo = input.photoEdit;
+  if (photo === undefined) return {};
+  if (!privatePhotosEnabled || input.expectedPairId !== room.pid) throw new Error('Fotoğraf kaydedilemedi.');
+  if (photo === null) return { photo_bytes:deleteField(), photo_width:deleteField(), photo_height:deleteField() };
+  if (!validPrivatePhoto(photo)) throw new Error('Fotoğraf hazırlanamadı.');
+  return photoFields(photo);
 }
 function memoryVoice(input: DailyMemoryInput, room: Awaited<ReturnType<typeof activePair>>, uid: string) {
   if ((input.expectedPairId !== undefined && input.expectedPairId !== room.pid) || services().auth.currentUser?.uid !== uid)
@@ -332,17 +361,17 @@ function memoryVoice(input: DailyMemoryInput, room: Awaited<ReturnType<typeof ac
 }
 export const addDailyMemory = (input: DailyMemoryInput) => sparkWrite(async () => {
   const uid = uidOf(), room = await activePair();
-  const body = input.body.trim() || (input.voiceEdit ? MEMORY_VOICE_PLACEHOLDER : '');
-  if (!textAllowed(body) || input.voiceEdit === null) throw new Error('Bu metin içerik kurallarına uygun değil.');
+  const body = input.body.trim() || (input.voiceEdit ? MEMORY_VOICE_PLACEHOLDER : input.photoEdit ? MEMORY_PHOTO_PLACEHOLDER : '');
+  if (!textAllowed(body) || input.voiceEdit === null || input.photoEdit === null) throw new Error('Bu metin içerik kurallarına uygun değil.');
   const audio = memoryVoice(input, room, uid);
   const id = Crypto.randomUUID(), stamped = now();
-  await setDoc(doc(room.ref, 'notes', id), { ...audio, day:input.day, body, id, author_id:uid, created_at:stamped, updated_at:stamped });
+  await setDoc(doc(room.ref, 'notes', id), { ...audio, ...memoryPhoto(input, room), day:input.day, body, id, author_id:uid, created_at:stamped, updated_at:stamped });
 });
 export const updateDailyMemory = (id: string, input: DailyMemoryInput) => sparkWrite(async () => {
   const uid = uidOf(), room = await activePair();
   if (!textAllowed(input.body)) throw new Error('Bu metin içerik kurallarına uygun değil.');
   const audio = memoryVoice(input, room, uid);
-  await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now(), ...audio });
+  await updateDoc(doc(room.ref, 'notes', id), { day:input.day, body:input.body.trim(), updated_at:now(), ...audio, ...memoryPhoto(input, room) });
 });
 export const deleteDailyMemory = (id: string) => sparkWrite(async () => {
   const room = await activePair();
