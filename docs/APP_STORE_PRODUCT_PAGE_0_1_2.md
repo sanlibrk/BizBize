@@ -22,7 +22,7 @@ Yalnız doğrulanmış ve yayıma hazır adayla kullanılır. Mevcut canlı sayf
 
 ## Türkçe açıklama
 
-BizBize, partnerinle gününü paylaşmak için iki kişilik bir alan. Biriniz davet kodu oluşturur, diğeriniz aynı ekrandan kodu girer. Eşleşince ortak alanınız açılır.
+BizBize, partnerinle gününü paylaşmak için iki kişilik bir alan. Biriniz davet kodu oluşturur, diğeriniz aynı ekrandan kodu girer. Eşleşince ortak alanınız açılır. Önce göz atmak isterseniz, giriş ekranındaki “Örnek dünyayı keşfet” seçeneğini hesap açmadan kullanabilirsiniz.
 
 - **Gün içinde konuşun.** Mesaj yazın, kameradan ya da galeriden fotoğraf gönderin, kısa sesli mesaj bırakın. Bir mesaja cevap vermek için sağa kaydırın.
 - **Birlikte plan yapın.** Ortak görev oluşturun ve kimin onayladığını görün.
@@ -31,7 +31,7 @@ BizBize, partnerinle gününü paylaşmak için iki kişilik bir alan. Biriniz d
 
 ## English description
 
-BizBize gives you and your partner one place to share your day. One of you creates an invite code and the other enters it from the same screen. Your shared space opens once you pair.
+BizBize gives you and your partner one place to share your day. One of you creates an invite code and the other enters it from the same screen. Your shared space opens once you pair. Want a look first? Choose “Explore the sample world” on the welcome screen, no account needed.
 
 - **Stay in touch.** Send messages, take a photo or choose one from your library, or leave a short voice note. Swipe right on a message to reply.
 - **Make plans together.** Create shared tasks and see who has confirmed them.
@@ -40,7 +40,7 @@ BizBize gives you and your partner one place to share your day. One of you creat
 
 ## Deutsche Beschreibung
 
-BizBize ist euer gemeinsamer Ort für den Alltag. Eine Person erstellt einen Einladungscode, die andere gibt ihn auf demselben Bildschirm ein. Nach der Verbindung öffnet sich euer gemeinsamer Bereich.
+BizBize ist euer gemeinsamer Ort für den Alltag. Eine Person erstellt einen Einladungscode, die andere gibt ihn auf demselben Bildschirm ein. Nach der Verbindung öffnet sich euer gemeinsamer Bereich. Unter „Vorschau entdecken“ könnt ihr euch die App vorab ohne Konto ansehen.
 
 - **Bleibt in Kontakt.** Schreibt Nachrichten, teilt Fotos aus der Kamera oder Fotomediathek und hinterlasst kurze Sprachnachrichten. Zum Antworten wischt ihr auf einer Nachricht nach rechts.
 - **Plant zusammen.** Erstellt gemeinsame Aufgaben und seht, wer sie bestätigt hat.
