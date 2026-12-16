@@ -34,7 +34,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, TriangleAlert, Check, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -398,7 +398,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
         onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
         <ListTodo size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{taskLabels.title}</Text>
         {openTaskCount>0&&<View style={s.chatToolBadge} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <TriangleAlert size={11} strokeWidth={2} color={C.pink}/><Text style={s.chatToolBadgeText}>{openTaskCount}</Text>
+          <Sparkles size={11} strokeWidth={2} color={C.pink}/><Text style={s.chatToolBadgeText}>{openTaskCount}</Text>
         </View>}
       </Pressable>}
       <Pressable testID="chat-finder-open" accessibilityRole="button" accessibilityLabel={t('Sohbette ara')}
