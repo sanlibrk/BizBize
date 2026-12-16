@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Message } from '../src/types';
-import { boardApprovals, taskBoardSections } from '../src/lib/taskBoard';
+import type { Member, Message } from '../src/types';
+import { boardApprovals, taskBoardAuthors, taskBoardSections } from '../src/lib/taskBoard';
 
 const pair='ABCDEF123456', viewer='rex', peer='teddy';
 const task=(n:number, extra:Partial<Message>={}):Message=>({
@@ -44,4 +44,24 @@ test('board shows only the five most recently completed tasks by completion time
   const sections=taskBoardSections(open,[...history.reverse(),malformed],pair,viewer,peer);
   assert.deepEqual(ids(sections.finished),['id1','id2','id3','id4','id5']);
   assert.equal(sections.waiting.length,7);
+});
+
+test('task mascots identify active task authors, not assignees, with one icon per author',()=>{
+  const member=(user_id:string,slot:number,couple_id=pair)=>({user_id,slot,couple_id}) as Member;
+  const members=[member(peer,2),member(viewer,1),member('stranger',1,'elsewhere')];
+  const own=[task(1),task(2,{task_scope:'shared'})];
+  const finished=task(3,{author_id:peer,completed_at:'2026-12-16T12:00:00.000Z'});
+  const authors=(open:Message[])=>taskBoardAuthors(taskBoardSections(open,[finished],pair,viewer,peer),members,pair);
+  assert.deepEqual(authors([]),[]);
+  assert.deepEqual(authors(own),[{id:viewer,mascot:'Rex'}]);
+  assert.deepEqual(authors([...own,task(4,{author_id:peer})]),[{id:viewer,mascot:'Rex'},{id:peer,mascot:'Teddy'}]);
+  assert.deepEqual(authors([task(5,{author_id:peer})]),[{id:peer,mascot:'Teddy'}]);
+});
+
+test('resolution mascot identifies the recipient for decline and creator for withdrawal',async()=>{
+  const {taskParticipants}=await import('../src/lib/pairAvatars');
+  const members=[{user_id:viewer,slot:1,couple_id:pair},{user_id:peer,slot:2,couple_id:pair}] as Member[];
+  assert.equal(taskParticipants(task(1,{task_resolution:'declined'}),members).resolver?.user_id,peer);
+  assert.equal(taskParticipants(task(2,{task_resolution:'withdrawn'}),members).resolver?.user_id,viewer);
+  assert.equal(taskParticipants(task(3,{task_resolution:'declined',task_scope:'shared'}),members).resolver,undefined);
 });

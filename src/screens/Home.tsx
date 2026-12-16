@@ -1,5 +1,5 @@
 import { ChatTaskBoard } from '../components/ChatTaskBoard';
-import { taskBoardSections } from '../lib/taskBoard';
+import { taskBoardAuthors, taskBoardSections } from '../lib/taskBoard';
 import { taskBoardLabels } from '../i18n/taskBoard';
 import { ChatFinder } from '../components/ChatFinder';
 import { useStarredChat } from '../components/useStarredChat';
@@ -27,7 +27,7 @@ import { call } from '../lib/api';
 import { randomUUID } from 'expo-crypto';
 import { VOICE_PLACEHOLDER, voiceNotesEnabled } from '../lib/voiceNote';
 import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../components/VoiceNote';
-import { PairAvatar, TaskPeople } from '../components/PairAvatar';
+import { PairAvatar, TaskMascot, TaskPeople } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -220,6 +220,10 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const taskGroups=useMemo(()=>taskBoardSections(pins,chatMessages,conversation??'',app.userId,peer??''),
     [pins,chatMessages,conversation,app.userId,peer]);
   const openTaskCount=taskGroups.yours.length+taskGroups.waiting.length;
+  const openTaskAuthors=useMemo(()=>taskBoardAuthors(taskGroups,app.data.members,conversation??''),
+    [taskGroups,app.data.members,conversation]);
+  const openTaskAuthorLabel=openTaskAuthors.length?t('Oluşturan:')+' '+openTaskAuthors
+    .map(author=>t(author.id===app.userId?'Sen':'Partnerin')).join(', '):'';
   const { actOnTask, setError, convertTaskToMemory } = app;
   const runTaskAction = useCallback(async (item: Message, action: TaskAction) => {
     if (pendingTasks.current.has(item.id)) return;
@@ -393,12 +397,14 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     <ChatWallpaper id={preference.background} dark={dark} accent={background[1]} uri={wallpaperUri}/>
     {!!conversation && <View style={s.chatTools}>
       {peer&&<Pressable testID="chat-task-board-open" accessibilityRole="button"
-        accessibilityLabel={taskLabels.title+(openTaskCount?' · '+taskLabels.count(openTaskCount):'')}
+        accessibilityLabel={taskLabels.title+(openTaskCount?' · '+taskLabels.count(openTaskCount):'')+(openTaskAuthorLabel?' · '+openTaskAuthorLabel:'')}
         accessibilityState={{expanded:taskBoardOpen}} style={s.chatTool}
         onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
         <ListTodo size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{taskLabels.title}</Text>
         {openTaskCount>0&&<View style={s.chatToolBadge} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Sparkles size={11} strokeWidth={2} color={C.ink}/><Text style={s.chatToolBadgeText}>{openTaskCount}</Text>
+          {openTaskAuthors.length?openTaskAuthors.map(author=><TaskMascot key={author.id} mascot={author.mascot} size={24} sign="notice"/>)
+            :<Sparkles size={11} strokeWidth={2} color={C.ink}/>}
+          <Text style={s.chatToolBadgeText}>{openTaskCount}</Text>
         </View>}
       </Pressable>}
       <Pressable testID="chat-finder-open" accessibilityRole="button" accessibilityLabel={t('Sohbette ara')}
@@ -666,7 +672,7 @@ const makes = (C: ThemeColors) => StyleSheet.create({
   chatTools: { flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,backgroundColor:C.white },
   chatTool: { minWidth:44,minHeight:44,maxWidth:'49%',flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center' },
   chatToolText: { color:C.ink,fontSize:12,fontWeight:'600',flexShrink:1 },
-  chatToolBadge: { flexDirection:'row',alignItems:'center',gap:3,backgroundColor:C.cream,paddingHorizontal:6,paddingVertical:2,borderRadius:9 },
+  chatToolBadge: { flexShrink:0,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:C.cream,paddingHorizontal:6,paddingVertical:2,borderRadius:9 },
   chatToolBadgeText: { color:C.ink,fontSize:11,fontWeight:'700' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { padding: 15, paddingBottom: 17, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 35, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, maxHeight: 110, minHeight: 42, padding: 11, backgroundColor: C.cream, borderRadius: 15, fontSize: 13, color: C.ink }, send: { width: 41, height: 41, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
 

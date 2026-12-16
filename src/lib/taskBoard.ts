@@ -1,5 +1,6 @@
 import { taskActions, taskApprovals, taskIsOpen } from '../../firebase/functions/src/task-policy';
-import type { Message } from '../types';
+import { pairAvatar } from './pairAvatars';
+import type { Member, Message } from '../types';
 
 export const taskBoardOrder=['yours','waiting','finished'] as const;
 export const recentCompletedTaskLimit=5;
@@ -32,4 +33,14 @@ export function taskBoardSections(open:readonly Message[],history:readonly Messa
 export function boardApprovals(task:Message,viewer:string,peer:string) {
   if(task.task_scope!=='shared')return undefined;
   return new Set(taskApprovals(task).filter(id=>id===viewer||id===peer)).size;
+}
+
+/** At most one mascot per author, independent of who needs to act next. */
+export function taskBoardAuthors(groups:Record<TaskBoardSection,Message[]>,members:readonly Member[],pair:string) {
+  const ids=new Set([...groups.yours,...groups.waiting].map(task=>task.author_id));
+  return ([1,2] as const).flatMap(slot=>{
+    const member=members.find(member=>member.slot===slot&&member.couple_id===pair&&ids.has(member.user_id));
+    const mascot=member&&pairAvatar(member);
+    return member&&mascot?[{id:member.user_id,mascot}]:[];
+  });
 }
