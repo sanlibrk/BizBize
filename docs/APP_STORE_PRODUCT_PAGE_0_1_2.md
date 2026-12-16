@@ -22,30 +22,33 @@ Yalnız doğrulanmış ve yayıma hazır adayla kullanılır. Mevcut canlı sayf
 
 ## Türkçe açıklama
 
-BizBize, partnerinle gününü paylaşmak için iki kişilik bir alan. Biriniz davet kodu oluşturur, diğeriniz aynı ekrandan kodu girer. Eşleşince ortak alanınız açılır. Önce göz atmak isterseniz, giriş ekranındaki “Örnek dünyayı keşfet” seçeneğini hesap açmadan kullanabilirsiniz.
+BizBize Hasbihal, partnerinle konuşmak, birlikte plan yapmak ve anılarınızı biriktirmek için iki kişilik bir alan. Gün içinde bir fotoğraf paylaş, akşam için görev oluştur, saklamak istediğin bir anı notuyla birlikte kaydet.
 
-- **Gün içinde konuşun.** Mesaj yazın, kameradan ya da galeriden fotoğraf gönderin, kısa sesli mesaj bırakın. Bir mesaja cevap vermek için sağa kaydırın.
-- **Birlikte plan yapın.** Ortak görev oluşturun ve kimin onayladığını görün.
-- **Biriktirmeye değer anları saklayın.** Anılar’da bir fotoğrafı tarihi, notu ve kısa bir ses kaydıyla aynı kartta tutun.
-- **Ne paylaşacağınızı seçin.** Çevrimiçi, son görülme ve okundu bilgilerini paylaşım ayarlarınızdan yönetebilirsiniz.
+- **Nasıl başlarım?** Biriniz davet kodu oluşturur, diğeriniz kendi cihazında o kodu girer. Her iki seçenek de aynı ekranda. Hesap açmadan bakmak için açılışta “Örnek dünyayı keşfet”i seçin.
+- **Yazın, fotoğraf gönderin, sesinizi bırakın.** Sohbette kameradan çekin ya da galeriden seçin, kısa bir sesli mesaj kaydedin. Bir mesajı yanıtlamak için sağa kaydırın veya basılı tutup “Yanıtla”yı seçin. Partneriniz yazarken göstergeyi sohbette görün.
+- **İşleri paylaşın.** Partnerinize bir görev verin veya ortak görev oluşturun. Ortak görev, ikiniz de onaylayınca tamamlanır. Rex ve Teddy avatarları kimin onay verdiğini gösterir. İsterseniz tamamlanan görevi bir anıya dönüştürün.
+- **Anılarınızı biriktirin.** Bir fotoğrafı, tarihi, notu ve kısa ses kaydını aynı kartta saklayın. Takvimden bir gün seçip o güne ait anılara dönün.
+- **Ne paylaşacağınızı seçin.** Haritada son konumunuzu yalnızca izin verirseniz partnerinizle paylaşın. Çevrimiçi, son görülme ve okundu bilgilerini paylaşım ayarlarından yönetin.
 
 ## English description
 
-BizBize gives you and your partner one place to share your day. One of you creates an invite code and the other enters it from the same screen. Your shared space opens once you pair. Want a look first? Choose “Explore the sample world” on the welcome screen, no account needed.
+BizBize Hasbihal is a space for you and your partner to talk, make plans and keep memories together. Share a photo in the middle of the day, set a task for tonight, and save the moments you want to remember.
 
-- **Stay in touch.** Send messages, take a photo or choose one from your library, or leave a short voice note. Swipe right on a message to reply.
-- **Make plans together.** Create shared tasks and see who has confirmed them.
-- **Keep the moments that matter.** Save a photo with a date, note and short recording on the same memory card.
-- **Choose what you share.** Manage online status, last seen and read receipts in your sharing settings.
+- **Get started.** One of you creates an invite code. The other enters it on their own device. Both options are on the same screen. To look around without an account, choose “Explore the sample world” on the welcome screen.
+- **Send a message, photo or voice note.** Take a photo in chat or choose one from your library. Swipe right on a message to reply, or touch and hold it and choose Reply. See when your partner is typing in the chat.
+- **Share the to-do list.** Assign a task to your partner or create a shared task. Shared tasks are complete when you both confirm. The Rex and Teddy avatars show who has checked in. You can turn a completed task into a memory.
+- **Keep the moments that matter.** Save a photo, date, note and short recording on one memory card. Pick a day on the calendar to find its memories.
+- **Choose what you share.** Your partner can see your last location on the map only if you allow it. Manage your online status, last seen and read receipts in sharing settings.
 
 ## Deutsche Beschreibung
 
-BizBize ist euer gemeinsamer Ort für den Alltag. Eine Person erstellt einen Einladungscode, die andere gibt ihn auf demselben Bildschirm ein. Nach der Verbindung öffnet sich euer gemeinsamer Bereich. Unter „Vorschau entdecken“ könnt ihr euch die App vorab ohne Konto ansehen.
+BizBize Hasbihal ist euer gemeinsamer Ort zum Schreiben, Planen und Erinnern. Teilt zwischendurch ein Foto, plant eine Aufgabe für den Abend und bewahrt besondere Momente auf.
 
-- **Bleibt in Kontakt.** Schreibt Nachrichten, teilt Fotos aus der Kamera oder Fotomediathek und hinterlasst kurze Sprachnachrichten. Zum Antworten wischt ihr auf einer Nachricht nach rechts.
-- **Plant zusammen.** Erstellt gemeinsame Aufgaben und seht, wer sie bestätigt hat.
-- **Haltet besondere Momente fest.** Speichert ein Foto mit Datum, Notiz und kurzer Aufnahme auf einer Erinnerungskarte.
-- **Entscheidet, was ihr teilt.** Online-Status, letzte Aktivität und Lesebestätigungen lassen sich in den Freigabeeinstellungen verwalten.
+- **So geht’s los.** Eine Person erstellt einen Einladungscode, die andere gibt ihn auf ihrem eigenen Gerät ein. Beide Optionen findet ihr auf demselben Bildschirm. Unter „Vorschau entdecken“ könnt ihr euch die App ohne Konto ansehen.
+- **Schreibt, teilt Fotos und nehmt Sprachnachrichten auf.** Fotografiert direkt im Chat oder wählt ein Bild aus der Mediathek. Wischt eine Nachricht nach rechts oder haltet sie gedrückt und wählt „Antworten“. Im Chat seht ihr, wenn die andere Person gerade tippt.
+- **Teilt euch Aufgaben.** Weist eurem Gegenüber eine Aufgabe zu oder erstellt eine gemeinsame Aufgabe. Sie ist erledigt, wenn ihr sie beide bestätigt. Die Avatare von Rex und Teddy zeigen, wer schon bestätigt hat. Aus einer erledigten Aufgabe könnt ihr eine Erinnerung machen.
+- **Bewahrt besondere Momente auf.** Speichert ein Foto, das Datum, eine Notiz und eine kurze Aufnahme auf einer Karte. Wählt im Kalender einen Tag, um seine Erinnerungen wiederzufinden.
+- **Entscheidet, was ihr teilt.** Euer letzter Standort ist auf der Karte nur für die andere Person sichtbar, wenn ihr ihn freigebt. Online-Status, letzte Aktivität und Lesebestätigungen verwaltet ihr in den Freigabeeinstellungen.
 
 ## Görsel sıralaması
 
