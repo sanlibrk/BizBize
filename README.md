@@ -24,7 +24,7 @@ iPhone ve iPad sürüm adayı · 333 özgün çıkartma · Sohbet, Konum, Anıla
 
 ## iPhone ve iPad · 0.1.2 (11)
 
-**İmzalı paket Apple’a yüklendi; incelemeye henüz gönderilmedi.** Bu depo hem mağaza adayını hem de ayrı PostgreSQL geliştirme hattını belgelemektedir.
+**Apple ilk Build 11 yüklemesini imza hatasıyla (ITMS-90034) reddetti. Aynı sürüm yeniden imzalandı; incelemeye henüz gönderilmedi.** Bu depo hem mağaza adayını hem de ayrı PostgreSQL geliştirme hattını belgelemektedir.
 
 [**Ana sunum · 30 slayt (PDF)**](docs/academic/BizBize_Sinif_Sunumu.pdf) · [**Sürüm kapsamı ve test kanıtı**](docs/releases/BIZBIZE_0_1_2_BUILD_11.md) · [**İmzalanan kaynak (5d9adee)**](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
 
