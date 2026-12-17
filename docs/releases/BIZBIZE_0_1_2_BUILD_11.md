@@ -1,8 +1,8 @@
 # BizBize Hasbihal · 0.1.2 (11)
 
-[Ürün sunumu (PDF)](../academic/BizBize_0_1_2_Build11_Urun_Sunumu.pdf) · [Tam kaynak ve yapılandırma](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
+[Ürün sunumu (PDF)](../academic/BizBize_Sinif_Sunumu.pdf) · [Tam kaynak ve yapılandırma](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
 
-**17 Aralık 2026, 03.04 TSİ:** İmzalı iOS paketi hazır. Apple’a yükleme ve incelemeye gönderim doğrulanmadı. Mağaza metni Türkçe, İngilizce ve Almanca olarak taslağa kaydedildi. Apple onayından sonra tüm kullanıcılara otomatik yayın seçili. iPhone ve iPad için güncel yerel uygulama çekimleri henüz doğrulanmadı.
+**17 Aralık 2026, 03.04 TSİ:** İmzalı iOS paketi Apple’a yüklendi. Bu, Apple incelemesine gönderildiği anlamına gelmez. Mağaza metni Türkçe, İngilizce ve Almanca olarak taslağa kaydedildi. Apple onayından sonra tüm kullanıcılara otomatik yayın seçili. iPhone ve iPad için güncel yerel uygulama çekimleri henüz doğrulanmadı.
 
 ## Üç ana alan
 

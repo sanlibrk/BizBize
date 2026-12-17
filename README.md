@@ -14,7 +14,7 @@ iPhone ve iPad sürüm adayı · 333 özgün çıkartma · Sohbet, Konum, Anıla
 [![Lisans: MIT](https://img.shields.io/badge/Lisans-MIT-527A72)](LICENSE)
 
 <p>
-  <a href="docs/academic/BizBize_Sinif_Sunumu.pdf"><img src="docs/academic/sunum-rozeti.svg" width="252" alt="24 slaytlık sınıf sunumu PDF dosyasını aç" /></a>
+  <a href="docs/academic/BizBize_Sinif_Sunumu.pdf"><img src="docs/academic/sunum-rozeti.svg" width="252" alt="30 slaytlık ana sunumu aç" /></a>
   <a href="docs/academic/BizBize_Akademik_Rapor.pdf"><img src="docs/academic/rapor-rozeti.svg" width="252" alt="Teknik vaka raporu PDF dosyasını aç" /></a>
 </p>
 
@@ -24,9 +24,9 @@ iPhone ve iPad sürüm adayı · 333 özgün çıkartma · Sohbet, Konum, Anıla
 
 ## iPhone ve iPad · 0.1.2 (11)
 
-**İmzalı yayın adayı hazır, Apple incelemesine henüz gönderilmedi.** Bu depo hem mağaza adayını hem de ayrı PostgreSQL geliştirme hattını belgelemektedir.
+**İmzalı paket Apple’a yüklendi; incelemeye henüz gönderilmedi.** Bu depo hem mağaza adayını hem de ayrı PostgreSQL geliştirme hattını belgelemektedir.
 
-[**Güncel ürün sunumu (PDF)**](docs/academic/BizBize_0_1_2_Build11_Urun_Sunumu.pdf) · [**Sürüm kapsamı ve test kanıtı**](docs/releases/BIZBIZE_0_1_2_BUILD_11.md) · [**İmzalanan kaynak (5d9adee)**](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
+[**Ana sunum · 30 slayt (PDF)**](docs/academic/BizBize_Sinif_Sunumu.pdf) · [**Sürüm kapsamı ve test kanıtı**](docs/releases/BIZBIZE_0_1_2_BUILD_11.md) · [**İmzalanan kaynak (5d9adee)**](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
 
 | Alan | Neler var? |
 |---|---|
@@ -36,11 +36,19 @@ iPhone ve iPad sürüm adayı · 333 özgün çıkartma · Sohbet, Konum, Anıla
 | **Anı Köşesi** | Takvimden açılan fotoğraflı, notlu ve sesli anı kartları; tamamlanmış görevi anıya dönüştürme. |
 | **Kişiselleştirme** | Profil fotoğrafı veya karakter, 11 hazır arka plan ve galeri seçimi, koyu mod, 8 dil, 7 bildirim sesi. |
 
-Güncel ürün sunumu yukarıda. Önceki sınıf sunumu ve teknik rapor, projenin o dönemdeki durumunu belgelemek için aşağıda korunur.
+Ana sunum güncel ürün akışını ve önceki mühendislik kesitini içerir. Eski ekran görüntüleri ile eski test ve yayın kanıtları sunumda tarihsel olarak etiketlendi. Teknik rapor ve konuşma metni önceki teknik çalışmayı belgeler.
+
+### Build 11: ayrıntılı ürün akışı
+
+1. **Başlangıç:** Hesap açmadan örnek dünya denenebilir. Gerçek kullanımda her iki kullanıcı da davet kodu oluşturabilir veya girebilir. Yanlış kod eşleştirmez. Aynı hesap ayrı oturumda mevcut eşleşmesini korur; bu akış emülatörde kontrol edildi.
+2. **Sohbet:** Sağa kaydırınca alıntı ve klavye açılır. Metin kopyalanabilir; gönderen ilk 15 dakikada düzenleyebilir veya herkesten silebilir. “Benden sil” karşı tarafı etkilemez. Kamera/galeri fotoğrafları kırpılabilir, yeniden boyutlandırılabilir; yazı, çizim ve çıkartma eklenebilir. Yazıyor göstergesi push bildirimi göndermez.
+3. **Çıkartmalar:** 333 özgün Rex ve Teddy çizimi; duygu ve karakter filtreleri, tarif/yazı ile arama ve saat simgesinden son kullanılanlar. Fotoğraftan üret, mevcut veya yeni kategoriye koy, yeniden sınıflandır. Kişisel ve yerleşik koleksiyonlar ayrı; başka paketlerden kopyalanan görseller dahil değil.
+4. **Konum, görev ve anılar:** İzinle, seçilen paylaşım modunda Rex/Teddy harita işaretleri. Görev listesi sohbet alanını daraltmadan ayrı açılır; ortak görev iki onayla tamamlanır. Anı kartı tarih, not, fotoğraf ve kısa ses kaydını bir araya getirir.
+5. **Ayarlar:** Profil fotoğrafı ya da karakter, 8 dil seçeneği, 11 yerleşik arka plan veya cihazda kalan galeri fotoğrafı, açık/koyu/sistem görünümü, 7 özgün bildirim sesi ve isteğe bağlı mesaj önizlemesi. Canlı bildirim teslimi ayrı doğrulama gerektirir.
 
 ### Ders dosyaları
 
-[24 slaytlık sunum PDF](docs/academic/BizBize_Sinif_Sunumu.pdf), gerçek arayüz görselleri ve iOS kaynak kodundan alıntılarla daveti, rıza iptalini, bildirim hattını ve Apple başvurusunu anlatır. [Teknik rapor PDF](docs/academic/BizBize_Akademik_Rapor.pdf) yöntem ve kanıtın sınırlarını ayrıntılandırır. [Rapora metin olarak eriş](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) veya [konuşma metnini aç](docs/academic/BizBize_Konusma_Metni.pdf).
+[30 slaytlık ana sunum PDF](docs/academic/BizBize_Sinif_Sunumu.pdf), gerçek arayüz görselleri ve iOS kaynak kodundan alıntılarla daveti, rıza iptalini, bildirim hattını ve Apple başvurusunu anlatır. [Teknik rapor PDF](docs/academic/BizBize_Akademik_Rapor.pdf) yöntem ve kanıtın sınırlarını ayrıntılandırır. [Rapora metin olarak eriş](docs/academic/BIZBIZE_AKADEMIK_RAPOR.md) veya [konuşma metnini aç](docs/academic/BizBize_Konusma_Metni.pdf).
 
 ## Geliştirme ve mühendislik vaka çalışması
 
