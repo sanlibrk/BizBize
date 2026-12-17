@@ -6,7 +6,7 @@
 
 **İkinize özel sohbet, görevler, tarihli anılar ve isteğe bağlı konum paylaşımı.**
 
-App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
+iPhone ve iPad sürüm adayı · 333 özgün çıkartma · Sohbet, Konum, Anılar
 
 **Proje sahibi ve geliştirici: Burak Şanlı**
 
@@ -22,19 +22,21 @@ App Store’a gönderilen iPhone sürümü · Türkçe · English · Deutsch
 
 </div>
 
-## İki kişi için özel bir alan
+## iPhone ve iPad · 0.1.2 (11)
 
-Davetle eşleşen iki doğrulanmış hesap, ortak sohbeti ve bitmemiş görevleri görür. Tarihli anılar metin olarak tutulur; takvim istenince açılır. Konum paylaşımı başlangıçta kapalıdır ve kullanıcı durdurduğunda son ölçüm kaldırılır. iPhone mağaza profili React Native, Expo, Firebase Authentication ve Firestore ile çalışır; fotoğraf yüklemez.
+**İmzalı yayın adayı hazır, Apple incelemesine henüz gönderilmedi.** Bu depo hem mağaza adayını hem de ayrı PostgreSQL geliştirme hattını belgelemektedir.
 
-### iPhone yayın ve Build 7 durumu
+[**Güncel ürün sunumu (PDF)**](docs/academic/BizBize_0_1_2_Build11_Urun_Sunumu.pdf) · [**Sürüm kapsamı ve test kanıtı**](docs/releases/BIZBIZE_0_1_2_BUILD_11.md) · [**İmzalanan kaynak (5d9adee)**](https://github.com/sanlibrk/BizBize/tree/5d9adeea126d9fdde34cf944ae5435e047ac9d5a)
 
-**0.1.0 (5)**: Son doğrulanan Apple durumu `Waiting for Review` (10 Aralık 2026, 18.58 TSİ). Eski 2 çekildi; 5 için Apple onayından sonra otomatik yayın seçildi. Mağaza yayını doğrulanmadı. **0.1.1 (6)** ayrı imzasız Expo arşividir ve Apple’a yüklenmedi.
+| Alan | Neler var? |
+|---|---|
+| **Sohbet** | İki kişilik davetli eşleşme; kaydırarak yanıt; fotoğraf, ses ve fotoğraf düzenleme; mesaj arama, düzenleme ve silme. |
+| **Çıkartmalar** | 333 özgün Rex ve Teddy çizimi; duygu/karakter filtresi, arama ve son kullanılanlar. Kendi çıkartmalarınız ayrı görünür. |
+| **Konum** | İsteğe bağlı ön plan/arka plan paylaşımı, Rex ve Teddy harita işaretleri. |
+| **Anı Köşesi** | Takvimden açılan fotoğraflı, notlu ve sesli anı kartları; tamamlanmış görevi anıya dönüştürme. |
+| **Kişiselleştirme** | Profil fotoğrafı veya karakter, 11 hazır arka plan ve galeri seçimi, koyu mod, 8 dil, 7 bildirim sesi. |
 
-**0.1.1 (7)** kaynağı doğrulanmış sürüm adayıdır. Son kesit 6a69318: Metro iOS Hermes çıktısı 7,3 MB; 8 hedefli geometri ve jest kontrolü geçti. Kaynak kanıtı, imzalı native arşiv veya Apple’a yükleme kanıtı değildir. Sohbet yazma alanı ve Anılar klavye davranışı düzeltildi. Atanan görevlerde alıcı tamamlar/reddeder; gönderen geri çeker. Ortak görev ayrı iki onayla kapanır; tamamlanan görev tercihen tek bir tarihli anıya dönüştürülebilir. Partner mesajı uzun basma menüsünden bildirilebilir, sağa kaydırmayla aynı çifte ait bir mesajı alıntılayarak yanıtlanabilir. Alıntıda mesajın kendisi yinelenmez.
-
-**Bildirim sunucusu ve Expo bağlantısı doğrulandı. iPhone’a teslim doğrulanmadı.** Taze sentetik olay Worker tarafından yaklaşık 20 saniyede alındı; izinli test cihazı bulunmadığı için gönderim yapılmadı. Expo’nun kimlikli boş isteğe HTTP 200 vermesi Expo gönderim bileti veya APNs teslim onayı değildir.
-
-İki cihazlık Ad Hoc profil hazır, imzalı 7 arşivi henüz yok. **7 Apple’a yüklenmedi ve incelemeye gönderilmedi. 5’in mevcut başvurusu korundu.**
+Güncel ürün sunumu yukarıda. Önceki sınıf sunumu ve teknik rapor, projenin o dönemdeki durumunu belgelemek için aşağıda korunur.
 
 ### Ders dosyaları
 
@@ -58,7 +60,7 @@ Bu depo kişisel bir mühendislik vaka çalışmasıdır. Raporlar problem, yön
 | Ayrıntılı inceleme | [Kendi backend sürümü](docs/BACKEND_EDITION.md) | [Firebase sürümü](docs/FIREBASE_EDITION.md) |
 | Kurulum | [Güncel kurulum](docs/BACKEND_SETUP.md) | [Arşivdeki Firebase kurulumu](https://github.com/sanlibrk/BizBize/blob/archive/firebase/docs/FIREBASE_SETUP.md) |
 
-Tablodaki iki kaynak çizgisi aynı ürün alanını uygular; fotoğrafsız Spark iOS profili aşağıda ayrı gösterilir. Teknik davranışları birebir aynı değildir. Firebase sürümünde belge dinleyicileri ve bulutta SafeSearch; güncel sürümde HTTP sorgulama, sunucuda görüntü decode etme ve üretimde insan incelemesi kullanılır. [Karşılaştırmalı rapor](docs/CASE_STUDY.md) bu tercihlerin etkilerini açıklar.
+Tablodaki iki kaynak çizgisi aynı ürün alanını uygular. Önceki fotoğrafsız Spark iOS profili tarihsel kayıt olarak aşağıda ayrı gösterilir. Teknik davranışları birebir aynı değildir. Firebase sürümünde belge dinleyicileri ve bulutta SafeSearch; güncel sürümde HTTP sorgulama, sunucuda görüntü decode etme ve üretimde insan incelemesi kullanılır. [Karşılaştırmalı rapor](docs/CASE_STUDY.md) bu tercihlerin etkilerini açıklar.
 
 **Önceki Firebase projesi silinmez.** Hesaplar ve içerikler iki backend arasında otomatik taşınmaz. Sürümleri ayrı çalışma klasörlerinde incelemek için [sürüm rehberini](docs/VERSIONS.md) kullanın.
 
@@ -71,7 +73,7 @@ Tablodaki iki kaynak çizgisi aynı ürün alanını uygular; fotoğrafsız Spar
 
 İstemci ayrımı, yukarıdaki iki backend mimarisine ek bir karşılaştırma kolu değildir. Android kodu `android-flutter/` altında ayrı derlenir, mevcut Expo ve Firebase kaynakları değişmez.
 
-## iPhone için fotoğrafsız Firebase Spark sürümü
+## Önceki iPhone sürümü · Firebase Spark (arşiv)
 
 [İOS yayın adayı](https://github.com/sanlibrk/BizBize/tree/ios/firebase-spark-notes) bu deponun PostgreSQL ana dalını ve tarihsel Firebase arşivini değiştirmez. Eşleşme tamamlandıktan sonra açılış **Sohbet**; sol sekme **Konum**, sağ sekme **Anılar**. Anılar, tıklanınca açılan takvimle seçilen güne göre süzülen fotoğrafsız kısa notlardır. Arayüzde Türkçe, İngilizce ve Almanca seçilebilir. Konum paylaşımı her zaman kapalı başlar.
 
