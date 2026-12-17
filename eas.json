@@ -78,6 +78,29 @@
         "withoutCredentials": true,
         "config": "ios-store-push-archive.yml"
       }
+    },
+    "ios-store-build11-native": {
+      "distribution": "store",
+      "environment": "production",
+      "autoIncrement": false,
+      "env": {
+        "BIZBIZE_IOS_CHAT_PUSH": "true",
+        "BIZBIZE_APNS_ENV": "production",
+        "EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE": "1",
+        "EXPO_PUBLIC_FIREBASE_PILOT_QUEUE": "0",
+        "EXPO_PUBLIC_FIREBASE_PRODUCT": "spark-notes",
+        "EXPO_PUBLIC_FIREBASE_USE_EMULATORS": "0",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "biz-bize-65c02",
+        "EXPO_PUBLIC_FIREBASE_VOICE_NOTES": "1",
+        "EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS": "1",
+        "EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE": "1",
+        "BIZBIZE_VOICE_RULES_ACKNOWLEDGED": "1",
+        "BIZBIZE_PHOTO_RULES_ACKNOWLEDGED": "1",
+        "BIZBIZE_PRESENCE_RULES_ACKNOWLEDGED": "1"
+      },
+      "ios": {
+        "credentialsSource": "remote"
+      }
     }
   },
   "submit": {
