@@ -10,7 +10,7 @@ jobs:
   capture:
     if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/ios/store-capture-012-build11'
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -23,6 +23,8 @@ jobs:
       BIZBIZE_STORE_CAPTURE_FIXTURE: ci-simulator-only
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -31,7 +33,10 @@ jobs:
       - name: Capture source provenance
         run: |
           git rev-parse HEAD | tee "$RUNNER_TEMP/capture-commit.txt"
-          git rev-parse HEAD^ | tee "$RUNNER_TEMP/release-source-parent.txt"
+          release=5d9adeea126d9fdde34cf944ae5435e047ac9d5a
+          git merge-base --is-ancestor "$release" HEAD
+          git diff --quiet "$release" HEAD -- . ':!.github/workflows/ios-store-screenshots.yml' ':!scripts/prepare-ios-store-capture.py' ':!tests/ios-store-screenshots.swift'
+          printf '%s\n' "$release" | tee "$RUNNER_TEMP/release-source-parent.txt"
       - name: Make unsigned simulator build only
         run: |
           set -eo pipefail
@@ -60,7 +65,8 @@ jobs:
           scheme.test_action.build_configuration = 'Release'
           scheme.save_as(path, 'BizBizeStoreCapture', true)
           RUBY
-      - name: Capture real application screens
+      - name: Prepare simulator for native capture
+        timeout-minutes: 12
         env:
           FORM: ${{ matrix.form }}
         run: |
@@ -74,7 +80,17 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           xcrun simctl addmedia "$device" "$RUNNER_TEMP/bizbize-sim-photo.jpg"
           xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4
-          xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
+          printf 'BIZ_CAPTURE_DEVICE=%s\nBIZ_CAPTURE_WORKSPACE=%s\n' "$device" "$workspace" >> "$GITHUB_ENV"
+      - name: Build native app and capture tests
+        timeout-minutes: 65
+        run: |
+          xcodebuild -quiet build-for-testing -workspace "$BIZ_CAPTURE_WORKSPACE" -scheme BizBizeStoreCapture -destination "id=$BIZ_CAPTURE_DEVICE" -derivedDataPath "$RUNNER_TEMP/biz-derived" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+      - name: Capture real application screens
+        timeout-minutes: 12
+        run: |
+          device="$BIZ_CAPTURE_DEVICE"
+          workspace="$BIZ_CAPTURE_WORKSPACE"
+          xcodebuild test-without-building -derivedDataPath "$RUNNER_TEMP/biz-derived" -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
       - name: Export and validate storefront dimensions
         env:
           FORM: ${{ matrix.form }}
