@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, TextInput, View } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as Manipulator from 'expo-image-manipulator';
+import { encode } from 'base64-arraybuffer';
+import { PrivatePhotoPicker } from './PrivatePhoto';
 import { useTranslation } from '../i18n/provider';
 import { usePairProfiles, type AvatarChoice } from './PairProfileProvider';
 import { sanitizeProfileJpeg } from '../lib/profilePhoto';
@@ -23,16 +23,6 @@ export function ProfileEditor() {
     setFailed(false); setBusy(true);
     try { await work(); } catch { setFailed(true); } finally { setBusy(false); }
   };
-  const pick = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], exif: false });
-    if (result.canceled) return;
-    const { uri, width, height } = result.assets[0];
-    if (!width || !height) throw new Error('Invalid image');
-    const length = Math.min(width, height);
-    const actions: Manipulator.Action[] = [{ crop: { originX: Math.floor((width-length)/2), originY: Math.floor((height-length)/2), width: length, height: length } }, { resize: { width: 192 } }];
-    const image = await Manipulator.manipulateAsync(uri, actions, { format: Manipulator.SaveFormat.JPEG, compress: .6, base64: true });
-    setChoice({ kind: 'photo', jpeg: sanitizeProfileJpeg(image.base64 ?? '') });
-  };
   return <View style={{ gap: 8 }}>
     <Heading size={18}>{t("Profilini düzenle")}</Heading>
     <Body>{t("Profil adı")}</Body>
@@ -44,7 +34,10 @@ export function ProfileEditor() {
     <Body muted>{t("Profil fotoğrafını yalnızca aktif eşleştiğin kişi görür.")}</Body>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
       {(['Rex', 'Teddy'] as const).map(kind => <Button key={kind} title={kind} secondary disabled={busy} onPress={() => setChoice({ kind })} />)}
-      <Button title={t("Fotoğraf seç")} secondary disabled={busy} onPress={() => void run(pick)} />
+      <PrivatePhotoPicker camera mode="profile" disabled={busy} onSelect={async image => {
+        if(image.width!==image.height || image.width>192) throw Error('Invalid profile image');
+        setChoice({kind:'photo',jpeg:sanitizeProfileJpeg(encode(Uint8Array.from(image.bytes).buffer))});
+      }} trigger={open=><Button title={t("Fotoğraf seç")} secondary disabled={busy} onPress={open}/>}/>
       <Button title={t("Varsayılana dön")} secondary disabled={busy} onPress={() => setChoice({ kind: 'default' })} />
     </View>
     {choice?.kind === 'photo' && <Image source={{ uri: 'data:image/jpeg;base64,' + choice.jpeg }} style={{ width: 54, height: 54, borderRadius: 27 }} />}

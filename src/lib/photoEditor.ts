@@ -21,16 +21,16 @@ async function bakeStickerInputs(stickers:readonly PhotoSticker[]) {
   }
   return JSON.stringify({placements:stickers.map(normalizeSticker),arts});
 }
-type Engine = { render(data:string, ratio:number, edge:number, caption:string, placement:string,ink:string,stickers:string):Promise<string> };
+type Engine = { render(data:string, ratio:number, edge:number, caption:string, placement:string,ink:string,stickers:string,zoom:number):Promise<string> };
 const engine = requireOptionalNativeModule<Engine>('BizPhotoEditor');
 export const photoEditorAvailable = Boolean(engine);
-export type PhotoEdit = { ratio: 0|0.75|1|1.3333333333333333; edge:224|320|448|480|720|1024; caption:string; placement:'top'|'center'|'bottom' };
+export type PhotoEdit = { ratio: 0|0.75|1|1.3333333333333333; edge:192|224|320|448|480|720|1024; zoom?:1|1.25|1.6; caption:string; placement:'top'|'center'|'bottom' };
 export const initialPhotoEdit: PhotoEdit = {ratio:0,edge:1024,caption:'',placement:'bottom'};
 export async function editPrivatePhoto(photo:PrivatePhoto, edit:PhotoEdit, ink:readonly InkStroke[]=[], stickers:readonly PhotoSticker[]=[]):Promise<PrivatePhoto> {
   const caption=edit.caption.trim().slice(0,120);
-  if ((edit.ratio===0 || (edit.ratio===1 && photo.width===photo.height)) && edit.edge>=Math.max(photo.width,photo.height) && !caption && !ink.length && !stickers.length) return photo;
+  if ((edit.ratio===0 || (edit.ratio===1 && photo.width===photo.height)) && edit.edge>=Math.max(photo.width,photo.height) && (edit.zoom??1)===1 && !caption && !ink.length && !stickers.length) return photo;
   if (!engine) throw new Error('Photo editor unavailable');
-  const output=await engine.render(encode(Uint8Array.from(photo.bytes).buffer),edit.ratio,edit.edge,caption,edit.placement,JSON.stringify(ink), await bakeStickerInputs(stickers));
+  const output=await engine.render(encode(Uint8Array.from(photo.bytes).buffer),edit.ratio,edit.edge,caption,edit.placement,JSON.stringify(ink), await bakeStickerInputs(stickers),edit.zoom??1);
   const safe=cleanPrivateJpeg(new Uint8Array(decode(output)));
   if (!safe) throw new Error('Invalid photo editor output');
   return safe;

@@ -1,7 +1,8 @@
+import { photoSession, type PhotoMode } from '../lib/photoSession';
 import { PHOTO_CAPTION_LIMIT, photoCaptionEnabled, trimPhotoCaption } from '../lib/photoCaption';
 import { viewOncePresentation, choosePhotoSender } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { encode } from 'base64-arraybuffer';
@@ -16,15 +17,16 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { photoCanvasSize } from '../lib/photoEditorLayout';
 
 export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce,showViewOnce=false,mode='chat',operationRef}:{
-  photo:PrivatePhoto; disabled:boolean; mode?:'chat'|'sticker'; onConfirm:(p:PrivatePhoto, description?:string)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto)=>Promise<void>; showViewOnce?:boolean; operationRef?:{current:boolean}; onCancel:()=>void;
+  photo:PrivatePhoto; disabled:boolean; mode?:PhotoMode; onConfirm:(p:PrivatePhoto, description?:string)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto)=>Promise<void>; showViewOnce?:boolean; operationRef?:{current:boolean}; onCancel:()=>void;
 }) {
   const C = useColors();
 
   const {language,t}=useTranslation();
   const local=(tr:string,en:string,de:string)=>language==='tr'?tr:language==='de'?de:en;
   const stickerModeInput=mode==='sticker';
-  const oncePresentation=viewOncePresentation(!stickerModeInput&&showViewOnce,!!onConfirmOnce);
-  const [edit,setEdit]=useState<PhotoEdit>(()=>stickerModeInput?{...initialPhotoEdit,ratio:1,edge:448}:initialPhotoEdit);
+  const {square:squareOutput,chatControls,edge}=photoSession(mode);
+  const oncePresentation=viewOncePresentation(chatControls&&showViewOnce,!!onConfirmOnce);
+  const [edit,setEdit]=useState<PhotoEdit>(()=>squareOutput?{...initialPhotoEdit,ratio:1,edge}:initialPhotoEdit);
   const [preview,setPreview]=useState(photo);
   const localLock=useRef(false);
   const actionLock=operationRef??localLock;
@@ -73,24 +75,31 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
     setStickerMode(tool==='sticker' && !stickerMode);
     setAux(tool==='text' || tool==='crop' ? (aux===tool ? undefined : tool) : undefined);
   };
-  const applyCrop=async(ratio:PhotoEdit['ratio'])=>{
+  const applyCrop=async(ratio:PhotoEdit['ratio'],zoom:1|1.25|1.6=1)=>{
     if(locked||actionLock.current)return;
-    if(ratio===edit.ratio){setAux(undefined);return;}
+    if(ratio===edit.ratio&&zoom===(edit.zoom??1)){setAux(undefined);return;}
     actionLock.current=true; setBusy(true);
     try {
-      const next={...edit,ratio};
+      const next={...edit,ratio,zoom};
       const cropped=await editPrivatePhoto(photo,{...next,caption:''});
       setPreview(cropped);setEdit(next);setAux(undefined);
       setStrokes([]);setStickers([]);setSelected(undefined);
     } catch {Alert.alert(local('Fotoğraf kırpılamadı.','Could not crop photo.','Foto konnte nicht zugeschnitten werden.'));}
     finally{actionLock.current=false;setBusy(false);}
   };
-  const crop=(ratio:PhotoEdit['ratio'])=>{
-    if(ratio!==edit.ratio&&(strokes.length||stickers.length)){
+  const crop=(ratio:PhotoEdit['ratio'],zoom:1|1.25|1.6=1)=>{
+    if((ratio!==edit.ratio||zoom!==(edit.zoom??1))&&(strokes.length||stickers.length)){
       Alert.alert(local('Çizimler ve çıkartmalar kaldırılsın mı?','Remove drawings and stickers?','Zeichnungen und Sticker entfernen?'),undefined,[
-        {text:t('Vazgeç'),style:'cancel'},{text:local('Kırp','Crop','Zuschneiden'),onPress:()=>void applyCrop(ratio)}]);
-    } else void applyCrop(ratio);
+        {text:t('Vazgeç'),style:'cancel'},{text:local('Kırp','Crop','Zuschneiden'),onPress:()=>void applyCrop(ratio,zoom)}]);
+    } else void applyCrop(ratio,zoom);
   };
+  const [cropRequest,setCropRequest]=useState<{ratio:PhotoEdit['ratio'];zoom?:1|1.25|1.6}>();
+  const runCrop=useEffectEvent(crop);
+  useEffect(()=>{
+    if(!cropRequest)return;
+    const request=setTimeout(()=>runCrop(cropRequest.ratio,cropRequest.zoom),0);
+    return ()=>clearTimeout(request);
+  },[cropRequest]);
   const [once,setOnce]=useState(false);
   const [description,setDescription]=useState('');
   const send=async()=>{
@@ -116,7 +125,7 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
       onPress={action} style={{minHeight:44,paddingHorizontal:11,justifyContent:'center',borderRadius:12,backgroundColor:selected?'#533542':'#232023'}}>
       <Text style={{color:'white'}}>{title}</Text>
     </Pressable>;
-  const sendLabel=stickerModeInput?local('Çıkartmayı kaydet','Save sticker','Sticker speichern'):t('Fotoğrafı gönder');
+  const sendLabel=stickerModeInput?local('Çıkartmayı kaydet','Save sticker','Sticker speichern'):mode==='chat'?t('Fotoğrafı gönder'):mode==='profile'?t('Kaydet'):t('Fotoğrafı ekle');
   const selectedItem=stickers.find(s=>s.id===selected);
   return <SafeAreaView accessibilityViewIsModal testID={stickerModeInput?'personal-sticker-editor':'chat-photo-editor'}
     style={{flex:1,backgroundColor:'#111012'}}>
@@ -124,8 +133,8 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
       <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:12,minHeight:52}}>
         {icon(t('Vazgeç'),<X color="white" size={22}/>,onCancel,false,'photo-editor-close')}
         <View style={{flexDirection:'row',gap:4}}>
-          {!stickerModeInput && icon(local('Kırp','Crop','Zuschneiden'),<Crop color="white" size={21}/>,()=>setTool('crop'),aux==='crop','photo-editor-crop')}
-          {!stickerModeInput && icon(local('Çıkartma ekle','Add sticker','Sticker hinzufügen'),<Sticker color="white" size={21}/>,()=>setTool('sticker'),stickerMode,'photo-editor-stickers')}
+          {icon(local('Kırp','Crop','Zuschneiden'),<Crop color="white" size={21}/>,()=>setTool('crop'),aux==='crop','photo-editor-crop')}
+          {icon(local('Çıkartma ekle','Add sticker','Sticker hinzufügen'),<Sticker color="white" size={21}/>,()=>setTool('sticker'),stickerMode,'photo-editor-stickers')}
           {icon(local('Yazı ekle','Add text','Text hinzufügen'),<Type color="white" size={21}/>,()=>setTool('text'),aux==='text','photo-editor-text')}
           {icon(local('Çiz','Draw','Zeichnen'),<PenLine color="white" size={21}/>,()=>setTool('draw'),draw,'photo-editor-draw')}
         </View>
@@ -156,9 +165,11 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
       </View>
 
       {aux==='crop'&&<View style={{flexDirection:'row',justifyContent:'center',gap:4,padding:6}}>
-        {([[0,local('Orijinal','Original','Original')],[1,'1:1'],[.75,'3:4'],[1.3333333333333333,'4:3']] as const).map(([ratio,title])=>
+        {squareOutput ? ([1,1.25,1.6] as const).map(zoom=>chip(zoom===1?'1:1':zoom+'×',(edit.zoom??1)===zoom,()=>setCropRequest({ratio:1,zoom}))) :
+
+        ([[0,local('Orijinal','Original','Original')],[1,'1:1'],[.75,'3:4'],[1.3333333333333333,'4:3']] as const).map(([ratio,title])=>
           <Pressable key={ratio} accessibilityRole="button" accessibilityState={{selected:edit.ratio===ratio,disabled:locked}}
-            disabled={locked} onPress={()=>crop(ratio)} style={{minHeight:44,paddingHorizontal:11,justifyContent:'center',
+            disabled={locked} onPress={()=>setCropRequest({ratio})} style={{minHeight:44,paddingHorizontal:11,justifyContent:'center',
               borderRadius:12,backgroundColor:edit.ratio===ratio?'#533542':'#232023'}}>
             <Text style={{color:'white'}}>{title}</Text>
           </Pressable>)}
@@ -199,7 +210,7 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
           })}
         </View>}
       </View>}
-      {!stickerModeInput && (photoCaptionEnabled || oncePresentation === 'available') &&
+      {chatControls && (photoCaptionEnabled || oncePresentation === 'available') &&
         <View style={{marginHorizontal:12,flexDirection:'row',alignItems:'center',borderWidth:1,
           borderColor:'#545054',borderRadius:26,minHeight:46,paddingHorizontal:4,backgroundColor:'#181719'}}>
           {photoCaptionEnabled && <TextInput value={description} onChangeText={setDescription}
@@ -214,12 +225,12 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
       <View style={{minHeight:60,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:12}}>
         <Text style={{color:'#E5DBE2'}}>{stickerModeInput
           ? local('Çıkartma Benimkiler’e eklenir.','Saved to My stickers.','Unter Meine Sticker gespeichert.')
-          : t('Partnerin')}</Text>
+          : mode==='chat'?t('Partnerin'):t('Fotoğrafı ekle')}</Text>
         <Pressable testID="photo-editor-confirm" accessibilityRole="button" accessibilityLabel={once?t('Bir kez görüntüle'):sendLabel}
           accessibilityState={{disabled:locked,busy}} disabled={locked} onPress={()=>void send()}
-          style={{height:46,minWidth:46,paddingHorizontal:stickerModeInput?14:0,borderRadius:23,alignItems:'center',justifyContent:'center',
+          style={{height:46,minWidth:46,paddingHorizontal:!chatControls?14:0,borderRadius:23,alignItems:'center',justifyContent:'center',
             backgroundColor:locked?'#4C4148':C.pink}}>
-          {stickerModeInput ? <Text style={{color:'white',fontWeight:'700'}}>{busy?'…':local('Kaydet','Save','Speichern')}</Text> :
+          {!chatControls ? <Text style={{color:'white',fontWeight:'700'}}>{busy?'…': mode==='memory'?t('Fotoğrafı ekle'):t('Kaydet')}</Text> :
             once ? <Check color="white" size={21}/> : <Send color="white" size={21}/>}
         </Pressable>
       </View>

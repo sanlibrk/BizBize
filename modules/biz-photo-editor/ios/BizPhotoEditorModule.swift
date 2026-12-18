@@ -43,7 +43,7 @@ public final class BizPhotoEditorModule: Module {
         if self.onceAttempt == attempt { self.onceAttempt = nil; self.onceViewer?.purgeAndDismiss() }
       }
     }
-    AsyncFunction("render") { (input: String, ratio: Double, edge: Int, caption: String, placement: String, ink: String, stickers: String) throws -> String in
+    AsyncFunction("render") { (input: String, ratio: Double, edge: Int, caption: String, placement: String, ink: String, stickers: String, zoom: Double) throws -> String in
       guard input.utf8.count <= 160_000,
             caption.utf16.count <= 120, ink.utf8.count <= 70_000,
             let strokes = try? JSONDecoder().decode([InkStroke].self, from: Data(ink.utf8)),
@@ -53,7 +53,8 @@ public final class BizPhotoEditorModule: Module {
             overlays.arts.count <= 8,
             strokes.count <= 24, strokes.allSatisfy({ $0.valid }),
             [0.0, 0.75, 1.0, 4.0 / 3.0].contains(ratio),
-            [224, 320, 448, 480, 720, 1024].contains(edge),
+            [1.0, 1.25, 1.6].contains(zoom),
+            [192, 224, 320, 448, 480, 720, 1024].contains(edge),
             ["top", "center", "bottom"].contains(placement),
             let data = Data(base64Encoded: input), let image = UIImage(data: data),
             let source = image.cgImage, source.width <= 1024, source.height <= 1024 else {
@@ -70,8 +71,8 @@ public final class BizPhotoEditorModule: Module {
         art[placed.art] = sticker
       }
       let sw = Double(source.width), sh = Double(source.height)
-      let cw = ratio == 0 ? sw : min(sw, sh * ratio)
-      let ch = ratio == 0 ? sh : min(sh, sw / ratio)
+      let cw = (ratio == 0 ? sw : min(sw, sh * ratio)) / zoom
+      let ch = (ratio == 0 ? sh : min(sh, sw / ratio)) / zoom
       let scale = min(1, Double(edge) / max(cw, ch))
       let width = max(1.0, (cw * scale).rounded(.down))
       let height = max(1.0, (ch * scale).rounded(.down))
@@ -129,7 +130,7 @@ public final class BizPhotoEditorModule: Module {
       }
       let qualities: [CGFloat] = [0.82, 0.68, 0.54, 0.4, 0.27, 0.15]
       for quality in qualities {
-        if let jpeg = result.jpegData(compressionQuality: quality), jpeg.count <= 120_000 {
+        if let jpeg = result.jpegData(compressionQuality: quality), jpeg.count <= (edge == 192 ? 40_000 : 120_000) {
           return jpeg.base64EncodedString()
         }
       }

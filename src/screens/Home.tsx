@@ -32,11 +32,12 @@ import { PairAvatar, TaskMascot, TaskPeople } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Animated, Image, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, Mic, X } from 'lucide-react-native';
 import { useApp } from '../store';
+import { identifyLocation } from '../lib/locationIdentity';
 import { chatDisplayName } from '../lib/chatDisplayName';
 import { usePairProfiles } from '../components/PairProfileProvider';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
@@ -83,6 +84,11 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
   }, [params.lat, params.lng, params.focusKey]);
   const setFocus = (point: Coordinate) => router.setParams({ lat: String(point.latitude), lng: String(point.longitude), focusKey: String(Date.now()) });
   const ownProfile = app.data.members.find(member => member.user_id === app.userId);
+  const partnerProfile = app.data.members.find(member => member.couple_id === ownProfile?.couple_id && member.user_id !== app.userId);
+  const pairProfiles = usePairProfiles();
+  const mapIdentity = (member: Member | undefined, me: boolean) => identifyLocation(member?.user_id, member?.couple_id,
+    app.data.members, app.userId, pairProfiles, t(me ? "Sen" : "Partnerin"), app.preview);
+
   const setSheet = (_screen: string) => router.push('/settings');
   const setTab = (next: 'map' | 'chat' | 'album') => router.replace(`/${next}`);
   const sharing = app.data.locations.some(location => location.sharing);
@@ -106,7 +112,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     {tab !== 'chat' && <><PageHeader title={tab === 'map' ? t("Konum") : t("Anılar")}
       subtitle={t("İkinize özel alan")} profile={profile} />{notice}</>}
     {tab === 'map' && <View style={{ flex: 1 }}>
-      <View style={s.people}><LocationCard me location={app.data.locations.find(l => l.user_id === app.userId)} preview={app.preview} onPress={() => setSheet('settings')} /><View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} /><LocationCard location={app.data.locations.find(l => l.user_id !== app.userId)} preview={app.preview} onPress={() => { const partner = app.data.locations.find(l => l.user_id !== app.userId && l.sharing); if (partner) setFocus({ latitude: partner.latitude, longitude: partner.longitude }); }} /></View>
+      <View style={s.people}><LocationCard identity={mapIdentity(ownProfile, true)} me location={app.data.locations.find(l => l.user_id === app.userId)} preview={app.preview} onPress={() => setSheet('settings')} /><View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} /><LocationCard identity={mapIdentity(partnerProfile, false)} location={app.data.locations.find(l => l.user_id !== app.userId)} preview={app.preview} onPress={() => { const partner = app.data.locations.find(l => l.user_id !== app.userId && l.sharing); if (partner) setFocus({ latitude: partner.latitude, longitude: partner.longitude }); }} /></View>
       <View style={s.map}><SharedMap memories={[]} locations={app.data.locations} members={app.data.members} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
         <View style={s.mapLegend}><MapPin size={13} color={C.green} /><Text style={{ color: C.ink, fontSize: 11 }}>{app.preview ? t("Örnek konum") : t("Partner konumu")}</Text></View>
         {sharing && <View style={s.recenter}><IconButton icon={LocateFixed} label={t("Paylaşılan konuma odaklan")} onPress={() => {
@@ -143,13 +149,14 @@ function PageHeader({ title, subtitle, profile, tools, chat, chatStatus, partner
     {profile}
   </View>;
 }
-function LocationCard({ me = false, location, preview, onPress }: { me?: boolean; location?: LiveLocation; preview: boolean; onPress: () => void }) {
+function LocationCard({ identity, me = false, location, preview, onPress }: { identity: ReturnType<typeof identifyLocation>; me?: boolean; location?: LiveLocation; preview: boolean; onPress: () => void }) {
   const C = useColors();
   const s = makes(C);
 
   const { t, language } = useTranslation();
   const state = locationState(location);
-  return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}><Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text><View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{me ? t("Sen") : t("Partnerin")} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
+  return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}>{identity.jpeg ? <Image accessible={false} source={{uri:identity.jpeg}} style={{width:34,height:34,borderRadius:17}}/>
+    : identity.mascot ? <TaskMascot mascot={identity.mascot} size={32}/> : <Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text>}<View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{identity.label} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
 }
 function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile, notice }: {
   keyboardVisible: boolean; keyboardHeight?: number; status?: string | null; partnerTyping: boolean; profile: React.ReactNode; notice: React.ReactNode;

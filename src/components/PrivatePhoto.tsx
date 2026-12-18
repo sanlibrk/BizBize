@@ -2,7 +2,7 @@ import { chatPhotoPreviewSize } from '../lib/chatPhotoPreview';
 import { ViewOnceUnavailable } from './ViewOnceUnavailable';
 import { choosePhotoSender } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Image, Keyboard, Modal, Platform, Pressable, Text, View } from 'react-native';
 import { Camera, ImageIcon } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
@@ -11,24 +11,27 @@ import { File, Paths } from 'expo-file-system';
 import { encode, decode } from 'base64-arraybuffer';
 import { useTranslation } from '../i18n/provider';
 import { cleanPrivateJpeg, MAX_PRIVATE_PHOTO_EDGE, type PrivatePhoto, type PrivatePhotoRecord, validPrivatePhoto } from '../lib/privatePhoto';
+import { PROFILE_PHOTO_MAX } from '../lib/profilePhoto';
 import { PERSONAL_STICKER_EDGE } from '../lib/personalSticker';
 import { Button } from './ui';
 import { ChatPhotoEditor } from './ChatPhotoEditor';
 import { ChatCamera } from './ChatCamera';
 import { photoEditorAvailable } from '../lib/photoEditor';
 
-export async function pickPhoto(kind:'gallery'|'camera', forSticker = false) {
+import { photoSession, type PhotoMode } from '../lib/photoSession';
+type Square = false | true | 'profile';
+export async function pickPhoto(kind:'gallery'|'camera', forSticker:Square = false) {
   if (kind === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) return 'denied';
   const select = kind === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
-  const result = await select({ mediaTypes:['images'], allowsEditing:forSticker, aspect:forSticker ? [1,1] : undefined, exif:false });
+  const result = await select({ mediaTypes:['images'], allowsEditing:!!forSticker, aspect:forSticker ? [1,1] : undefined, exif:false });
   if (result.canceled) return undefined;
   return photoFromSource(result.assets[0], forSticker);
 }
 
-export async function photoFromSource(source: {uri:string;width:number;height:number} | undefined, forSticker = false) {
+export async function photoFromSource(source: {uri:string;width:number;height:number} | undefined, forSticker:Square = false) {
   if (!source?.uri || !source.width || !source.height) throw new Error('Invalid image');
   try {
-  for (const [edge, quality] of (forSticker ? [[PERSONAL_STICKER_EDGE,.78],[320,.70],[240,.62]] : [[MAX_PRIVATE_PHOTO_EDGE,.74],[900,.62],[720,.55],[560,.45]])) {
+  for (const [edge, quality] of (forSticker === 'profile' ? [[192,.7],[192,.55],[160,.45]] : forSticker ? [[PERSONAL_STICKER_EDGE,.78],[320,.70],[240,.62]] : [[MAX_PRIVATE_PHOTO_EDGE,.74],[900,.62],[720,.55],[560,.45]])) {
     const context = ImageManipulator.manipulate(source.uri);
     let rendered: Awaited<ReturnType<typeof context.renderAsync>> | undefined;
     const square = Math.min(source.width, source.height);
@@ -43,7 +46,7 @@ export async function photoFromSource(source: {uri:string;width:number;height:nu
       const jpeg = await rendered.saveAsync({ format:SaveFormat.JPEG, compress:quality, base64:true });
       try { if (jpeg.uri.startsWith('file://')) new File(jpeg.uri).delete(); } catch { /* OS cache */ }
       const clean = jpeg.base64 && cleanPrivateJpeg(new Uint8Array(decode(jpeg.base64)));
-      if (clean) return clean;
+      if (clean && (forSticker !== 'profile' || clean.bytes.length <= PROFILE_PHOTO_MAX)) return clean;
     } finally { rendered?.release(); context.release(); }
   }
   throw new Error('Image compression could not meet bounds');
@@ -58,12 +61,13 @@ export async function photoFromSource(source: {uri:string;width:number;height:nu
 export const uriFor = (photo: PrivatePhoto): string | undefined =>
   validPrivatePhoto(photo) ? 'data:image/jpeg;base64,'+encode(Uint8Array.from(photo.bytes).buffer) : undefined;
 
-export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showViewOnce = false, disabled }: {
-  add?: boolean; camera?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto, caption?: string) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>; showViewOnce?: boolean;
+export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showViewOnce = false, disabled, mode = add ? 'memory' : 'chat', trigger, requestOpen, canOpen, stretchTrigger }: {
+  add?: boolean; camera?:boolean; mode?:PhotoMode; trigger?: (open:()=>void) => React.ReactNode; requestOpen?:number; canOpen?:()=>boolean; stretchTrigger?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto, caption?: string) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>; showViewOnce?: boolean;
 }) {
   const C = useColors();
 
   const { t } = useTranslation();
+  const {square,chatControls}=photoSession(mode);
   const [chooser,setChooser] = useState(false);
   const chooserSelection = useRef<'gallery'|'camera'|undefined>(undefined);
   const [cameraOpen,setCameraOpen] = useState(false);
@@ -75,7 +79,7 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
     if (lock.current || disabled) return;
     lock.current = true; setBusy(true);
     try { Keyboard.dismiss();
-      const photo = await pickPhoto(kind);
+      const photo = await pickPhoto(kind,square);
       if (active.current && photo === 'denied') Alert.alert(t('Fotoğraf çekmek için kamera izni gerekiyor.'));
       else if (active.current && typeof photo === 'object') setDraft(photo); }
     catch { if (active.current) Alert.alert(t('Fotoğraf hazırlanamadı.')); }
@@ -93,19 +97,39 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
     if (kind && active.current) void choose(kind);
   };
   const confirm = async (selected = draft, once = false, caption = '') => {
-    if (!active.current || !selected || lock.current || disabled || (once && !onSelectOnce)) return;
+    if (!active.current || !selected || lock.current || disabled || (once && (!chatControls || !onSelectOnce))) return;
     lock.current=true; setBusy(true);
     try { const sender = choosePhotoSender(once, (p:PrivatePhoto) => onSelect(p,caption), onSelectOnce);
       await sender(selected); if (active.current) { setDraft(undefined); setCameraOpen(false); } }
     catch { if (active.current) Alert.alert(t('Fotoğraf kaydedilemedi.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
-  const fullEditor = !add && !!camera && photoEditorAvailable;
+  const fullEditor = photoEditorAvailable;
+  const [openGallery, requestGallery] = useState(0);
+  const launchGallery=useEffectEvent(()=>void choose('gallery'));
+  useEffect(()=>{
+    if(!openGallery)return;
+    const request=setTimeout(()=>{if(active.current)launchGallery();},0);
+    return ()=>clearTimeout(request);
+  },[openGallery]);
+  const open = () => {
+    if (busy || disabled || (canOpen && !canOpen())) return;
+    if (fullEditor && camera && Platform.OS === 'ios') { Keyboard.dismiss(); setCameraOpen(true); }
+    else if (camera) setChooser(true);
+    else requestGallery(n=>n+1);
+  };
+  const openRequested=useEffectEvent(open);
+  const seenRequest=useRef<number|undefined>(undefined);
+  useEffect(()=>{
+    if (!requestOpen || disabled || busy || seenRequest.current===requestOpen) return;
+    seenRequest.current=requestOpen;
+    queueMicrotask(()=>{if(active.current)openRequested();});
+  },[requestOpen,disabled,busy]);
   const preview = draft && !fullEditor ? uriFor(draft) : undefined;
-  return <View style={{ alignItems:'flex-end', flexShrink:1 }}>
-    <Pressable testID="private-photo-pick" accessibilityRole="button" accessibilityLabel={t('Fotoğraf seç')}
-      disabled={busy || disabled} accessibilityState={{disabled:busy || disabled}} onPress={() => { if (fullEditor && Platform.OS === 'ios') { Keyboard.dismiss(); setCameraOpen(true); } else if (camera) setChooser(true); else void choose('gallery'); }}
-      style={{ minHeight:44, minWidth:44, justifyContent:'center', alignItems:'center' }}>{camera ? <Camera color={C.pink} size={22} /> : <ImageIcon color={C.pink} size={23} />}</Pressable>
+  return <View style={stretchTrigger?{alignSelf:'stretch'}:{ alignItems:'flex-end', flexShrink:1 }}>
+    {trigger ? trigger(open) : <Pressable testID="private-photo-pick" accessibilityRole="button" accessibilityLabel={t('Fotoğraf seç')}
+      disabled={busy || disabled} accessibilityState={{disabled:busy || disabled}} onPress={open}
+      style={{ minHeight:44, minWidth:44, justifyContent:'center', alignItems:'center' }}>{camera ? <Camera color={C.pink} size={22} /> : <ImageIcon color={C.pink} size={23} />}</Pressable>}
     <Modal visible={chooser} transparent animationType="fade" onDismiss={sheetDismissed} onRequestClose={() => setChooser(false)}>
       <View accessibilityViewIsModal style={{flex:1,justifyContent:'flex-end',padding:18,backgroundColor:'#0009'}}>
         <View style={{gap:5,padding:16,borderRadius:20,backgroundColor:C.white}}>
@@ -120,21 +144,21 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
     {fullEditor ? <Modal visible={!!draft || cameraOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {
       if (!busy && !editorOperation.current) { if (draft) setDraft(undefined); else setCameraOpen(false); }
     }}>
-      {draft ? <ChatPhotoEditor operationRef={editorOperation} photo={draft} disabled={!!disabled || busy}
-        onConfirm={(p, caption)=>confirm(p,false,caption)} showViewOnce={showViewOnce}
-        onConfirmOnce={onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
+      {draft ? <ChatPhotoEditor operationRef={editorOperation} mode={mode} photo={draft} disabled={!!disabled || busy}
+        onConfirm={(p, caption)=>confirm(p,false,caption)} showViewOnce={chatControls && showViewOnce}
+        onConfirmOnce={chatControls && onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
         : cameraOpen && <ChatCamera onClose={()=>setCameraOpen(false)} onCaptured={async source => {
-          const photo = await photoFromSource(source);
+          const photo = await photoFromSource(source,square);
           if (active.current) setDraft(photo);
         }} onGallery={async () => {
-          const photo = await pickPhoto('gallery');
+          const photo = await pickPhoto('gallery',square);
           if (typeof photo === 'object' && active.current) setDraft(photo);
         }} />}
     </Modal> : <Modal visible={!!preview} animationType="fade" transparent onRequestClose={() => { if (!busy) setDraft(undefined); }}>
       <View accessibilityViewIsModal style={{ flex:1, justifyContent:'center', padding:22, backgroundColor:'#000B' }}>
         {preview && <Image source={{ uri:preview }} accessibilityLabel={t('Fotoğraf önizleme')} resizeMode="contain" style={{ height:'62%', width:'100%' }} />}
         <View style={{ alignSelf:'center', gap:8 }}>
-          {!add && camera && showViewOnce && <ViewOnceUnavailable/>}
+          {chatControls && camera && showViewOnce && <ViewOnceUnavailable/>}
           <Button title={t(add ? 'Fotoğrafı ekle' : 'Fotoğrafı gönder')} busy={busy} disabled={disabled} onPress={() => void confirm()} />
           <Button title={t('Vazgeç')} secondary disabled={busy} onPress={() => setDraft(undefined)} />
         </View>

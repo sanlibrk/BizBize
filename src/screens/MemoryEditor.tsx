@@ -3,8 +3,7 @@ import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { useState } from 'react';
 import { ScrollView, View, Image, Pressable, Text, Platform, KeyboardAvoidingView } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { PrivatePhotoPicker, uriFor } from '../components/PrivatePhoto';
 import * as Location from 'expo-location';
 import { Camera, MapPin, LocateFixed, Check } from 'lucide-react-native';
 import { useApp } from '../store';
@@ -27,12 +26,6 @@ export default function MemoryEditor({ close, taskId }: { close: () => void; tas
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const run = async (work: () => Promise<void>) => { setBusy(true); setError(''); try { await work(); } catch (e) { setError(errorSource(e)); } finally { setBusy(false); } };
-  const choose = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: .85, allowsEditing: false });
-    if (result.canceled) return;
-    const image = await ImageManipulator.manipulateAsync(result.assets[0].uri, [{ resize: { width: 1600 } }], { compress: .8, format: ImageManipulator.SaveFormat.JPEG, base64: true });
-    setPhoto({ uri: image.uri, base64: image.base64 });
-  };
   const current = async () => {
     const permission = await Location.requestForegroundPermissionsAsync();
     if (permission.status !== 'granted') throw new Error('Konum izni verilmedi. Haritaya dokunarak yer seçebilirsin.');
@@ -47,9 +40,13 @@ export default function MemoryEditor({ close, taskId }: { close: () => void; tas
   };
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView contentContainerStyle={{ padding: 24, gap: 19 }} keyboardShouldPersistTaps="handled">
     <CloseRow title={taskId ? t("Görevden bir anıya") : t("Küçük bir anı ekle")} close={busy ? () => {} : close} />
-    <Pressable accessibilityRole="button" accessibilityLabel={t("Fotoğraf seç")} disabled={busy} onPress={() => void run(choose)} style={{ minHeight: 185, backgroundColor: C.pale, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+    <PrivatePhotoPicker add camera stretchTrigger mode="memory" disabled={busy} onSelect={async image=>{
+      const uri=uriFor(image);
+      if (!uri) throw Error('Invalid memory image');
+      setPhoto({uri,base64:uri.split(',')[1]});
+    }} trigger={open=><Pressable accessibilityRole="button" accessibilityLabel={t("Fotoğraf seç")} disabled={busy} onPress={open} style={{ minHeight: 185, backgroundColor: C.pale, borderRadius: 22, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
       {photo.uri ? <Image source={{ uri: photo.uri }} style={{ width: '100%', height: 220 }} /> : <><Camera color={C.pink} size={30} strokeWidth={1.4} /><Text style={{ color: C.pink, fontSize: 13 }}>{t("Bir fotoğraf seç")}</Text><Text style={{ color: C.muted, fontSize: 10 }}>{t("Yalnızca seçtiğin fotoğraf paylaşılır")}</Text></>}
-    </Pressable>
+    </Pressable>}/>
     {app.preview && !photo.uri && <Button title={t("Örnek fotoğrafı kullan")} secondary onPress={() => setPhoto({ uri: 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=900&q=85' })} />}
     <Field label={t("Bu anı nasıl hatırlayalım?")} placeholder={t("Bir kahve, güzel bir sohbet…")} multiline maxLength={500} value={note} onChangeText={setNote} />
     <Field label={t("Tarih · YYYY-AA-GG")} placeholder="2026-11-02" value={date} onChangeText={setDate} keyboardType="numbers-and-punctuation" maxLength={10} />

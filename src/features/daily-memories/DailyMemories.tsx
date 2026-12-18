@@ -210,7 +210,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
             ? { ...previous, voiceEdit: { bytes, seconds } } : previous); }} />}
       </View>}
       {canPhoto && <View style={s.actions}>
-        <PrivatePhotoPicker add disabled={busy || recording} onSelect={async photo =>
+        <PrivatePhotoPicker add camera mode="memory" disabled={busy || recording} onSelect={async photo =>
           setDraft(previous => previous ? { ...previous, photoEdit:photo } : previous)} />
         {(pickedPhoto || keptPhoto) && <>
           <PrivatePhotoView photo={keptPhoto} draft={pickedPhoto ?? undefined} disabled={recording || busy} />

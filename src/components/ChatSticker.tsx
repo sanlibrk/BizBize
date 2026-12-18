@@ -147,8 +147,8 @@ export default function StickerPanel({ recent, busy, onPick, personal, keyboardH
   const [dragHeight,setDragHeight] = useState<number>();
   const [createRequest,setCreateRequest] = useState(0);
   const heights = useMemo(()=>stickerPanelHeights(height,keyboardHeight),[height,keyboardHeight]);
-  const handle = useMemo(()=>PanResponder.create({
-    onMoveShouldSetPanResponder:(_,gesture)=>isStickerPanelDrag(gesture),
+  const panelEdge = useMemo(()=>PanResponder.create({
+    onMoveShouldSetPanResponderCapture:(_,gesture)=>isStickerPanelDrag(gesture),
     onPanResponderMove:(_,gesture)=>setDragHeight(stickerPanelDragHeight(mode,gesture.dy,heights)),
     onPanResponderRelease:(_,gesture)=>{
       setDragHeight(undefined);
@@ -157,6 +157,10 @@ export default function StickerPanel({ recent, busy, onPick, personal, keyboardH
     },
     onPanResponderTerminate:()=>setDragHeight(undefined),
   }),[heights,mode,onDismiss]);
+  const resizeActions = [
+    {name:'expand',label:['Paneli büyüt','Expand panel','Auswahl vergrößern'][locale]},
+    {name:'collapse',label:['Paneli küçült veya kapat','Shrink or close panel','Auswahl verkleinern oder schließen'][locale]},
+  ];
   const searchLabel = ['Çıkartma ara','Search stickers','Sticker suchen'][locale];
   const rows = useMemo(() => {
     if (source==='recent') return rowsFor('recent',recent.flatMap(id=>chatSticker(id)??[]),columns);
@@ -176,22 +180,20 @@ export default function StickerPanel({ recent, busy, onPick, personal, keyboardH
     ['mine','Benimkiler','My stickers','Meine Sticker'],
   ] as const;
   return <View testID="chat-sticker-panel" style={[styles.panel,{height:dragHeight??heights[mode]}]}>
-    <View {...handle.panHandlers} testID="chat-sticker-drag-handle"
-      accessibilityRole="adjustable"
-      accessibilityLabel={['Çıkartma paneli boyutu','Sticker panel size','Größe der Sticker-Auswahl'][locale]}
-      accessibilityActions={[{name:'increment'},{name:'decrement'}]}
-      onAccessibilityAction={e=>{
-        if(e.nativeEvent.actionName==='increment') setMode('expanded');
-        if(e.nativeEvent.actionName==='decrement') {
-          if(mode==='expanded') setMode('compact'); else onDismiss?.();
-        }
-      }} style={styles.dragHandle}><View style={styles.dragMark}/></View>
-    <View style={styles.sourceRow}>
+    {/* Resize from the existing top row; only this row claims vertical drags. */}
+    <View style={styles.sourceRow} {...panelEdge.panHandlers} testID="chat-sticker-top-edge">
     <View accessibilityRole="tablist" style={styles.tabs}>
       {sources.filter(([id])=>id!=='mine'||personal).map(([id,...labels])=>
         <Pressable key={id} testID={id==='recent'?'chat-sticker-tab-recent':'chat-sticker-source-'+id}
           onPress={()=>{setQuery('');setSource(id);setCreateRequest(0);}}
           accessibilityRole="tab" accessibilityState={{selected:id===source}} accessibilityLabel={labels[locale]}
+          accessibilityActions={id===source ? resizeActions : undefined}
+          onAccessibilityAction={id===source ? event=>{
+            if(event.nativeEvent.actionName==='expand') setMode('expanded');
+            if(event.nativeEvent.actionName==='collapse') {
+              if(mode==='expanded') setMode('compact'); else onDismiss?.();
+            }
+          } : undefined}
           style={[styles.tab,id===source&&styles.selected]}>
           {id==='recent'? <Clock3 size={21} color={C.ink}/> : <Text style={styles.tabText}>{labels[locale]}</Text>}
         </Pressable>)}
@@ -243,8 +245,6 @@ export default function StickerPanel({ recent, busy, onPick, personal, keyboardH
 const makestyles = (C:ThemeColors) => StyleSheet.create({
   panel:{paddingHorizontal:6,gap:2,flexShrink:1,overflow:'hidden',backgroundColor:C.white,
     borderTopLeftRadius:18,borderTopRightRadius:18,borderColor:C.line,borderTopWidth:1},
-  dragHandle:{height:24,flexShrink:0,alignItems:'center',justifyContent:'center'},
-  dragMark:{width:36,height:4,borderRadius:4,backgroundColor:C.muted,opacity:.48},
   sourceRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:3,flexShrink:0},
   createShortcut:{minWidth:42,minHeight:38,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:C.pale},
   filterStrip:{flexGrow:0,flexShrink:0},
