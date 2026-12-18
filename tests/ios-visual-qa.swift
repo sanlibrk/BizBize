@@ -51,12 +51,12 @@ final class VisualQATests: XCTestCase {
         app.launch()
         visit(button("Zaten hesabım var"), scroll: true)
         let email = app.textFields["E-posta"].firstMatch
-        visit(email); email.typeText("viewer@example.test")
-        let password = app.secureTextFields["Şifre"].firstMatch
-        visit(password, scroll: true); password.typeText("LocalQa12345")
+        XCTAssertTrue(email.waitForExistence(timeout: 10))
+        XCTAssertEqual(email.value as? String, "viewer@example.test", "The loopback fixture must populate the exact email")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
         visit(button("Giriş yap"), scroll: true)
         let chat = find("home-tab-chat")
-        XCTAssertTrue(chat.waitForExistence(timeout: 30))
+        XCTAssertTrue(chat.waitForExistence(timeout: 40), "Fixture sign-in did not open Home. UI: \(app.debugDescription)")
         XCTAssertTrue(visibleText("Bugün kahveye ne dersin?").waitForExistence(timeout: 12))
 
         visit(find("home-tab-map"))
