@@ -82,7 +82,7 @@ module.exports = ({ config }) => {
     if (photos) config.modResults.NSCameraUsageDescription =
       'Partnerine göndermek için fotoğraf çekmeyi seçtiğinde kamera kullanılır. Fotoğraf onaylamadan gönderilmez.';
     if (photos) config.modResults.NSPhotoLibraryUsageDescription =
-      "Yalnızca Son fotoğrafları göster’e dokunduğunda, izin verdiğin fotoğrafları kamera ekranında göstermek için kullanılır. Fotoğraflar onaylamadan gönderilmez.";
+      "İzin verdiğin son fotoğrafları kamera ekranında göstermek için kullanılır. Fotoğraflar seçip onaylamadan gönderilmez.";
     return config;
   });
 };

@@ -5,6 +5,6 @@
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Wenn du die Standortfreigabe im Hintergrund aktivierst, kann nur deine Partnerin oder dein Partner deinen letzten Standort sehen, auch wenn die App geschlossen ist. Du kannst die Freigabe jederzeit beenden.",
     "NSMicrophoneUsageDescription": "Wenn du auf Aufnahme tippst, kannst du eine Sprachnachricht oder eine Spracherinnerung aufnehmen.",
     "NSCameraUsageDescription": "Die Kamera wird nur verwendet, wenn du ein Foto für deinen Partner aufnehmen möchtest. Das Foto wird erst nach Bestätigung gesendet.",
-    "NSPhotoLibraryUsageDescription": "Wenn du „Neueste Fotos anzeigen“ antippst, kann BizBize die erlaubten Fotos auf dem Kamerabildschirm anzeigen. Ohne Bestätigung wird nichts gesendet."
+    "NSPhotoLibraryUsageDescription": "Damit werden freigegebene aktuelle Fotos in der Kameraansicht angezeigt. Ein Foto wird erst nach Auswahl und Bestätigung gesendet."
   }
 }

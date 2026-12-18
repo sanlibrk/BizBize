@@ -5,6 +5,6 @@
     "NSLocationAlwaysAndWhenInUseUsageDescription": "If you enable background sharing, only your partner can see your last location even when the app is not open. You can stop sharing at any time.",
     "NSMicrophoneUsageDescription": "When you tap record, microphone access lets you record a voice message or a voice memory.",
     "NSCameraUsageDescription": "The camera is used only when you choose to take a photo for your partner. The photo is not sent until you confirm.",
-    "NSPhotoLibraryUsageDescription": "When you tap Show recent photos, this lets BizBize display the photos you allow on the camera screen. Nothing is sent without your confirmation."
+    "NSPhotoLibraryUsageDescription": "This displays recent photos you allow on the camera screen. No photo is sent unless you select and confirm it."
   }
 }

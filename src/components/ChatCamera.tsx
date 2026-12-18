@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Image, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions, type CameraType } from 'expo-camera';
 import * as Media from 'expo-media-library/legacy';
 import { Image as ImageIcon, RefreshCw, X, Zap, ZapOff, ZoomIn } from 'lucide-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from '../i18n/provider';
+import { loadCameraRecents } from '../lib/cameraRecents';
 
 type PhotoSource = { uri:string; width:number; height:number };
 type RecentPhoto = PhotoSource & { id:string };
@@ -20,7 +21,8 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
   const [zoomed,setZoomed] = useState(false);
   const [ready,setReady] = useState(false);
   const [cameraError,setCameraError] = useState(false);
-  const [recent,setRecent] = useState<RecentPhoto[]>();
+  const [recent,setRecent] = useState<RecentPhoto[]>([]);
+  const didAskForPhotos = useRef(false);
   const [busy,setBusy] = useState(false);
   const [galleryOpen,setGalleryOpen] = useState(false);
   const ref = useRef<CameraView>(null);
@@ -32,7 +34,7 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
     const listener=AppState.addEventListener('change', state=>{
       const active=state==='active';
       setForeground(active);
-      if (!active) { setReady(false); setRecent(undefined); }
+      if (!active) { setReady(false); setRecent([]); }
     });
     return ()=>{mounted.current=false;listener.remove();};
   },[]);
@@ -52,27 +54,31 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
     if (photo) await onCaptured(photo);
   },'Fotoğraf çekilemedi.');
   const openGallery=async()=>{
-    setReady(false);setGalleryOpen(true);
+    setReady(false);setRecent([]);setGalleryOpen(true);
     try { await onGallery(); }
     finally { if (mounted.current) setGalleryOpen(false); }
   };
   const selectFromGallery = () => { void run(openGallery); };
-  const showRecent=()=>void run(async()=>{
-    // Only after the explicit Photos shortcut; without permission the system picker still works.
-    const existing=await Media.getPermissionsAsync();
-    const access=existing.granted ? existing : existing.canAskAgain ? await Media.requestPermissionsAsync() : existing;
-    if (!access.granted) { await openGallery(); return; }
-    const page=await Media.getAssetsAsync({first:8,mediaType:Media.MediaType.photo,sortBy:[[Media.SortBy.creationTime,false]]});
-    const result=await Promise.all(page.assets.map(async asset=>{
-      try {
-        const info=await Media.getAssetInfoAsync(asset,{shouldDownloadFromNetwork:false});
-        return info.localUri?.startsWith('file://') ? {id:asset.id,uri:info.localUri,width:info.width,height:info.height} : null;
-      } catch { return null; }
-    }));
-    if(mounted.current && (!AppState.currentState || AppState.currentState==='active')) {
-      setRecent(result.filter((item): item is RecentPhoto => item !== null));
-    }
-  });
+  useEffect(() => {
+    if (!allowed || !foreground || galleryOpen || Platform.OS !== 'ios') return;
+    let active = true;
+    const isCurrent = () => active && (!AppState.currentState || AppState.currentState === 'active');
+    void loadCameraRecents({
+      getPermission: () => Media.getPermissionsAsync(false, ['photo']),
+      requestInitialPermission: async () => {
+        if (didAskForPhotos.current) return undefined;
+        didAskForPhotos.current = true;
+        return Media.requestPermissionsAsync(false, ['photo']);
+      },
+      list: async () => (await Media.getAssetsAsync({
+        first: 8, mediaType: Media.MediaType.photo, sortBy: [[Media.SortBy.creationTime, false]],
+      })).assets,
+      resolve: asset => Media.getAssetInfoAsync(asset, { shouldDownloadFromNetwork: false }),
+      isCurrent,
+    }).then(photos => { if (isCurrent()) setRecent(photos); })
+      .catch(() => { if (isCurrent()) setRecent([]); });
+    return () => { active = false; };
+  }, [allowed, foreground, galleryOpen]);
   const button=(label:string,body:React.ReactNode,action:()=>void,id:string,disabled=busy,selected=false)=>
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} testID={id} onPress={action}
       disabled={disabled} accessibilityState={{disabled,selected}} style={[styles.control,disabled&&styles.disabled]}>
@@ -93,16 +99,13 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
         </Pressable>}
       </View>}
       <View style={styles.controls}>
-        {recent?.length ? <ScrollView horizontal showsHorizontalScrollIndicator={false}
+        {recent.length > 0 && <ScrollView horizontal showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.recents} testID="chat-camera-recents">
           {recent.map((photo,index)=><Pressable key={photo.id} accessibilityRole="button" disabled={busy}
             accessibilityLabel={t('Son fotoğraf {0}',index+1)} onPress={()=>void run(()=>onCaptured(photo))}>
             <Image source={{uri:photo.uri}} style={styles.thumbnail}/>
           </Pressable>)}
-        </ScrollView> : <Pressable accessibilityRole="button" disabled={busy || !!recent} testID="chat-camera-show-recents"
-          onPress={()=>void showRecent()} style={styles.shortcut}>
-          <Text style={styles.text}>{t(recent ? 'Yerel fotoğraf bulunamadı' : 'Son fotoğrafları göster')}</Text>
-        </Pressable>}
+        </ScrollView>}
         <View style={styles.controlRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Galeriden seç')}
             accessibilityState={{disabled:busy}} testID="chat-camera-gallery" onPress={selectFromGallery}
