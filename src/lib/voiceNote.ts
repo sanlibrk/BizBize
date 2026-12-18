@@ -21,3 +21,13 @@ export function voiceAudioMode(recording: boolean, userPlayback = false) {
     interruptionMode: 'doNotMix' as const,
   };
 }
+
+export function voiceTimeLabel(seconds: number): string {
+  const whole = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+  return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+}
+
+export function voiceProgress(position:number, total:number): number {
+  return Number.isFinite(position) && Number.isFinite(total) && total > 0
+    ? Math.max(0, Math.min(1, position / total)) : 0;
+}

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { Bytes, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
-import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, validVoiceRecording, voiceAudioMode, VOICE_PLACEHOLDER } from '../src/lib/voiceNote';
+import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, validVoiceRecording, voiceAudioMode, voiceTimeLabel, voiceProgress, VOICE_PLACEHOLDER } from '../src/lib/voiceNote';
 
 const clip = (size = 30) => {
   const bytes = new Uint8Array(size);
@@ -28,6 +28,15 @@ test('Voice media rejects unsupported headers, oversize payloads, and invalid du
   for (const duration of [0, -1, 1.25, NaN, Infinity, MAX_VOICE_SECONDS+1])
     assert.equal(validVoiceRecording(clip(), duration), false);
   assert.equal(validVoiceRecording(new Uint8Array(300), 3), false);
+});
+
+test('Voice timeline reports bounded progress and formats elapsed and recorded time', () => {
+  assert.deepEqual([0, 1, 5.9, 65, -2, Infinity].map(voiceTimeLabel),
+    ['0:00', '0:01', '0:05', '1:05', '0:00', '0:00']);
+  assert.equal(voiceProgress(4, 8), .5);
+  assert.equal(voiceProgress(12, 8), 1);
+  for (const [position, duration] of [[-1, 8], [1, 0], [NaN, 5], [1, Infinity]])
+    assert.equal(voiceProgress(position, duration), 0);
 });
 
 test('Voice messages: private, bounded, legacy-compatible, and deleted with the source message', {

@@ -201,7 +201,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
         onChangeText={body => setDraft(previous => previous ? { ...previous, body } : previous)} editable={!busy} multiline scrollEnabled maxLength={draftLimit} />
       {canVoice && <View style={s.actions}>
         {editedVoice?.voice_bytes && <VoicePlayButton message={editedVoice}
-          playing={editedVoice.id === playback.playing} onPress={() => play(editedVoice)} />}
+          playing={editedVoice.id === playback.playing} position={playback.positionFor(editedVoice.id)} onSeek={seconds=>playback.seek(editedVoice.id,seconds)} onPress={() => play(editedVoice)} />}
         {editedVoice?.voice_bytes && <Button title={t('Ses kaydını kaldır')} secondary disabled={busy || recording}
           onPress={() => { playback.stop(); setDraft(previous => previous
             ? { ...previous, voiceEdit: currentEntry?.voice_bytes ? null : undefined } : previous); }} />}
@@ -245,7 +245,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
         <Body>{entry.voice_bytes && entry.body === MEMORY_VOICE_PLACEHOLDER ? t('Sesli anı')
           : entry.photo_bytes && entry.body === MEMORY_PHOTO_PLACEHOLDER ? t('Fotoğraflı anı') : entry.body}</Body>
         {canVoice && entry.voice_bytes && <VoicePlayButton message={entry}
-          playing={entry.id === playback.playing} onPress={() => play(entry)} />}
+          playing={entry.id === playback.playing} position={playback.positionFor(entry.id)} onSeek={seconds=>playback.seek(entry.id,seconds)} onPress={() => play(entry)} />}
         <Text style={s.noteAuthor}>{entry.author_id === userId ? t("Sen") : t("Partnerin")}</Text>
         {!preview && entry.author_id !== userId && <Button title={t("Bu anıyı bildir")} secondary disabled={busy} onPress={() => router.push({ pathname: '/report', params: { kind: 'memory', id: entry.id } })} />}
         {entry.author_id === userId && !draft && pendingDelete !== entry.id && <View style={s.actions}>

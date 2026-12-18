@@ -406,7 +406,8 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
         openedAt={message.view_once_opened_at} expiresAt={message.view_once_expires_at} expired={message.view_once_expired}/> : undefined
       : canPhoto && message.couple_id === conversation && message.photo_bytes ? <PrivatePhotoView inChat photo={message} sticker={message.photo_sticker === true} /> : undefined}
     voiceControl={canVoice && message.voice_bytes && message.voice_seconds ? <VoicePlayButton
-      message={message} playing={voice.playing === message.id}
+      message={message} avatar={<VoiceMessageAvatar members={app.data.members} authorId={message.author_id} />}
+      playing={voice.playing === message.id} position={voice.positionFor(message.id)} onSeek={seconds=>voice.seek(message.id,seconds)}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     onMeasure={measureTask} onReport={report} />),
   [chatMessages, app.data.members, app.preview, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
@@ -573,6 +574,11 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
           save={async next=>{ await call('editChatMessage',{id:editingMessage.message.id,expectedPairId:editingMessage.pairId,body:next}); }} /> }
   </View></View></>;
 }
+function VoiceMessageAvatar({members,authorId}:{members:readonly Member[]; authorId:string}) {
+  const sender = members.find(member => member.user_id === authorId);
+  return sender ? <PairAvatar member={sender} size={30}/> : null;
+}
+
 type ChatRowProps = Message & {
   viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; quotedBody?: string; voiceControl?: React.ReactNode; photoControl?: React.ReactNode;
   onMeasure: (id: string, y: number, height: number) => void;
