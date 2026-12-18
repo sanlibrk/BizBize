@@ -35,7 +35,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, Mic, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -201,6 +201,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   const stickerHistory = useStickerHistory(`${app.preview ? 'preview' : app.userId}:${conversation ?? ''}`, Boolean(!app.preview && app.userId && conversation));
   const recordingChanged = useCallback((value: boolean) => { voiceRecording.current = value; }, []);
   const voice = useVoicePlayback(`${app.userId}:${conversation ?? ''}:${paired}`);
+  const hasText = body.trim().length > 0;
   const canVoice = voiceNotesEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
   const canPhoto = privatePhotosEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
   const wallpaperUri = useChatWallpaper(wallpaperScope(app.userId,app.coupleId,app.preview));
@@ -358,7 +359,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
     canReply={replyAvailable && !chatMessageDeleted(message) && validChatReplyId(message.id)} onReply={chooseReply}
     canMutate={canMutateMessage && message.couple_id === conversation} onEdit={selectEditMessage} onDelete={requestDeleteMessage} onHide={requestHideMessage}
     starred={stars.ids.has(message.id)} canStar={stars.ready && finderEligible(message) && message.couple_id===conversation} onStar={starMessage}
-    readByPartner={message.author_id === app.userId && (message.id === receipts.outgoingId || receipts.outgoingHistory?.includes(message.id) === true)}
+    readByPartner={message.author_id === app.userId && ((app.preview && message.id === 'demo-msg-2') || message.id === receipts.outgoingId || receipts.outgoingHistory?.includes(message.id) === true)}
     onJump={jumpToMessage} canJumpQuote={Boolean(!chatMessageDeleted(message) && message.reply_to && messagesById.has(message.reply_to) && !messagesById.get(message.reply_to)?.view_once)}
     quotedBody={message.reply_to ? (chatMessageDeleted(messagesById.get(message.reply_to) ?? {})
       ? t("Bu mesaj silindi") : messagesById.get(message.reply_to)?.body) : undefined}
@@ -371,7 +372,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
       message={message} playing={voice.playing === message.id}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     onMeasure={measureTask} onReport={report} />),
-  [chatMessages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
+  [chatMessages, app.data.members, app.preview, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
   const sendSticker = async (sticker: ChatSticker) => {
     if (!canSticker || !conversation || pending.current || voiceRecording.current) return;
     typing.stop();
@@ -505,20 +506,25 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
         {canPhoto && <PrivatePhotoPicker camera key={`photo:${app.userId}:${conversation}`} disabled={busy}
           showViewOnce={!replySource} onSelect={(p,description)=>sendPhoto(p,false,description)} onSelectOnce={!replySource && oncePhotoAvailable() ? sendOnce : undefined} />}
         <View style={s.messageField}>
-        <TextInput ref={composerInput} testID="chat-compose-input" accessibilityLabel={t("Mesaj")}
-          style={s.messageInput} placeholder={t("İçinden geçen bir şey…")} placeholderTextColor={C.muted}
-          value={body} onFocus={() => setStickerOpen(false)} maxLength={2000} onBlur={typing.stop} onChangeText={value => { draftVersion.current++; setBody(value); typing.note(Boolean(value.trim())); }} multiline />
-        {canVoice && <VoiceComposer compact key={`${app.userId}:${conversation}`}
-          send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />}
+          <TextInput ref={composerInput} testID="chat-compose-input" accessibilityLabel={t("Mesaj")}
+            style={s.messageInput} placeholder={t("İçinden geçen bir şey…")} placeholderTextColor={C.muted}
+            value={body} onFocus={() => setStickerOpen(false)} maxLength={2000} onBlur={typing.stop} onChangeText={value => { draftVersion.current++; setBody(value); typing.note(Boolean(value.trim())); }} multiline />
+          {canSticker && <Pressable testID="chat-sticker-toggle" accessibilityRole="button"
+            accessibilityLabel={t(stickerOpen ? "Klavyeyi aç" : "Sticker’ları aç")} accessibilityState={{ expanded: stickerOpen }}
+            onPress={toggleStickers} style={s.taskToggle}>
+            {stickerOpen ? <KeyboardIcon size={22} color={C.pink} /> : <Smile size={22} color={C.pink} />}
+          </Pressable>}
         </View>
-        {canSticker && <Pressable testID="chat-sticker-toggle" accessibilityRole="button"
-          accessibilityLabel={t(stickerOpen ? "Klavyeyi aç" : "Sticker’ları aç")} accessibilityState={{ expanded: stickerOpen }}
-          onPress={toggleStickers} style={s.taskToggle}>
-          {stickerOpen ? <KeyboardIcon size={22} color={C.pink} /> : <Smile size={22} color={C.pink} />}
+        {canVoice && <VoiceComposer compact hideIdle={hasText} key={`${app.userId}:${conversation}`}
+          send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />}
+        {app.preview && !hasText && <Pressable testID="chat-voice-preview" accessibilityRole="button"
+          accessibilityLabel={t('Ses kaydet')} style={s.send}
+          onPress={() => Alert.alert(t('Ses kaydet'), t('Önizlemede sesli mesaj gönderilmez.'))}>
+          <Mic size={20} color="#fff" />
         </Pressable>}
-        {!!body.trim() && <Pressable testID="chat-send" accessibilityRole="button" accessibilityLabel={t("Gönder")}
-          accessibilityState={{ disabled: busy || !body.trim(), busy }} disabled={busy || !body.trim()}
-          onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}>
+        {(hasText || (!canVoice && !app.preview)) && <Pressable testID="chat-send" accessibilityRole="button" accessibilityLabel={t("Gönder")}
+          accessibilityState={{ disabled: busy || !hasText, busy }} disabled={busy || !hasText}
+          onPress={() => void send()} style={[s.send, (busy || !hasText) && { opacity: .4 }]}>
           <Send size={18} color="#fff" strokeWidth={1.6} />
         </Pressable>}
       </View>

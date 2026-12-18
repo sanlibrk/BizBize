@@ -1,5 +1,12 @@
 // Turkish source copy is the canonical key. Do not send user-authored text here.
 export const english = {
+  "Önizlemede sesli mesaj gönderilmez.": "Voice messages aren't sent in preview.",
+  "Önizlemede bildirim gönderilmez.": "No notifications are sent in preview.",
+  "Bildirimler bu sürümde etkin değil.": "Notifications aren’t enabled in this build.",
+  "Bildirim ayarlarını kullanmak için doğrulanmış bir hesapla eşleş.": "Pair with a verified account to use notification settings.",
+  "Ses seçimi bu sürümde etkin değil.": "Sound selection isn’t enabled in this build.",
+  "Ses seçimi şu anda kullanılamıyor.": "Sound selection is currently unavailable.",
+
   "Tarihe göre ara": "Search by date",
   "Tüm tarihler": "All dates",
   "Son mesaja git": "Go to latest message",

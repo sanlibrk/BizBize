@@ -1,6 +1,12 @@
 import type { english } from './catalog';
 
 export const german = {
+  "Önizlemede sesli mesaj gönderilmez.": "In der Vorschau werden keine Sprachnachrichten gesendet.",
+  "Önizlemede bildirim gönderilmez.": "In der Vorschau werden keine Mitteilungen gesendet.",
+  "Bildirimler bu sürümde etkin değil.": "Mitteilungen sind in dieser Version nicht aktiviert.",
+  "Bildirim ayarlarını kullanmak için doğrulanmış bir hesapla eşleş.": "Kopple ein bestätigtes Konto, um Mitteilungseinstellungen zu nutzen.",
+  "Ses seçimi bu sürümde etkin değil.": "Die Tonauswahl ist in dieser Version nicht aktiviert.",
+  "Ses seçimi şu anda kullanılamıyor.": "Die Tonauswahl ist derzeit nicht verfügbar.",
   "Tarihe göre ara": "Nach Datum suchen",
   "Tüm tarihler": "Alle Daten",
   "Son mesaja git": "Zur neuesten Nachricht",

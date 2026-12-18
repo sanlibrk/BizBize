@@ -7,6 +7,8 @@ import { PairAvatar } from '../components/PairAvatar';
 import { pairAvatar } from '../lib/pairAvatars';
 import { errorSource } from '../i18n/translate';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { supportsChatPush } from '../lib/chatPushDevice';
+import { hasPushToneSettings } from '../lib/notificationTones';
 import { ChatPushSettings } from '../components/ChatPushSettings';
 import { PairStatusSettings } from '../components/PairStatus';
 import { useTranslation } from '../i18n/provider';
@@ -94,7 +96,7 @@ export default function Settings({ close }: { close: () => void }) {
   const profileAvailable = !!ownMember && app.data.members.length === 2;
   const profileName = t('Sen');
   const groups:Pane[][] = [
-    hasNotifications ? ['appearance','notifications','language'] : ['appearance','language'],
+    ['appearance','notifications','language'],
     ['privacy','location','account'],
   ];
   return <ScrollView key={pane ?? 'settings'} keyboardShouldPersistTaps="handled"
@@ -143,8 +145,20 @@ export default function Settings({ close }: { close: () => void }) {
     {pane === 'language' && <LanguageSelector />}
     {pane === 'appearance' && <AppearanceSettings onWallpapers={() => setPane('wallpaper')} />}
     {pane === 'wallpaper' && <AppearanceSettings wallpaperOnly />}
-    {pane === 'notifications' && hasNotifications && app.coupleId &&
-      <ChatPushSettings key={JSON.stringify([app.userId, app.coupleId])} uid={app.userId} pairId={app.coupleId} />}
+    {pane === 'notifications' && (hasNotifications && supportsChatPush && app.coupleId
+      ? <>
+          <ChatPushSettings key={JSON.stringify([app.userId, app.coupleId])} uid={app.userId} pairId={app.coupleId} />
+          {!hasPushToneSettings && <View style={card}><Heading size={18}>{t('Bildirim sesi')}</Heading>
+            <Body muted>{t('Ses seçimi bu sürümde etkin değil.')}</Body></View>}
+        </>
+      : <View style={card}>
+          <Heading size={18}>{t('Mesaj bildirimleri')}</Heading>
+          <Body muted>{app.preview ? t('Önizlemede bildirim gönderilmez.')
+            : !supportsChatPush ? t('Bildirimler bu sürümde etkin değil.')
+            : t('Bildirim ayarlarını kullanmak için doğrulanmış bir hesapla eşleş.')}</Body>
+          <Heading size={18}>{t('Bildirim sesi')}</Heading>
+          <Body muted>{t('Ses seçimi şu anda kullanılamıyor.')}</Body>
+        </View>)}
     {pane === 'location' && <View style={card}><View style={{ flexDirection: 'row', alignItems: 'center', gap: 9 }}><Radio size={20} color={C.green} /><Heading size={23}>{t("Konum paylaşımı")}</Heading></View>
       <Body>{app.preview ? t("Örnek konumlar · canlı değil") : !activeMode && locationState(own) === 'off' ? (busy ? t("Konum paylaşım ayarı güncelleniyor…") : t("Konum paylaşım durumu doğrulanamadı.")) : locationState(own) === 'off' ? t("Paylaşımın kapalı") : locationState(own) === 'stale' ? t("Konumun eski · bağlantını kontrol et") : t("Son konumun partnerinle paylaşılıyor")}</Body>
       {own?.sharing && !app.preview && <Body muted>{t("Son ölçüm:")}{' '}{relativeTime(own.captured_at, undefined, language)}{t(". Doğruluk:")}{' '}{own.accuracy ? t("yaklaşık {0} m", Math.round(own.accuracy)) : t("bilinmiyor")}.</Body>}

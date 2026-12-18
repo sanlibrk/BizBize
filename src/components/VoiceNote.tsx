@@ -17,8 +17,8 @@ const clean = (file?: File) => { try { if (file?.exists) file.delete(); } catch 
 const removeUri = (uri: string | null) => { if (uri?.startsWith('file://')) clean(new File(uri)); };
 const mode = (recording: boolean, userPlayback = false) => setAudioModeAsync(voiceAudioMode(recording, userPlayback));
 
-export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false, compact = false }: {
-  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean; compact?: boolean;
+export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false, compact = false, hideIdle = false }: {
+  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean; compact?: boolean; hideIdle?: boolean;
 }) {
   const C = useColors();
 
@@ -134,9 +134,11 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = f
   if (!compact) return controls;
   const modalVisible = phase === 'recording' || !!draft;
   return <>
-    <Pressable testID="chat-voice-control" accessibilityRole="button" accessibilityLabel={t('Ses kaydet')}
+    {!hideIdle && <Pressable testID="chat-voice-control" accessibilityRole="button" accessibilityLabel={t('Ses kaydet')}
       accessibilityState={{ busy: blocked, disabled: blocked || modalVisible }}
-      disabled={blocked || modalVisible} style={target} onPress={() => void start()}><Mic size={23} color={C.pink} /></Pressable>
+      disabled={blocked || modalVisible} style={[target, { borderRadius:22, backgroundColor:C.pink }]} onPress={() => void start()}>
+      <Mic size={20} color="#fff" />
+    </Pressable>}
     <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={cancel}>
       <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
         <View style={{ width: '100%', maxWidth: 380, padding: 16, backgroundColor: C.white, borderRadius: 18 }}>

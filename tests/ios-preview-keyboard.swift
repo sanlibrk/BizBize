@@ -16,11 +16,19 @@ final class PreviewKeyboardTests: XCTestCase {
 
         let field = app.textViews.matching(identifier: "Mesaj").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
+        let mic = app.descendants(matching: .any).matching(identifier: "chat-voice-preview").firstMatch
+        let send = app.descendants(matching: .any).matching(identifier: "chat-send").firstMatch
+        let read = app.descendants(matching: .any).matching(identifier: "chat-read-receipt").firstMatch
+        XCTAssertTrue(mic.waitForExistence(timeout: 5))
+        XCTAssertTrue(read.exists)
+        XCTAssertFalse(send.exists)
         let keyboard = app.keyboards.firstMatch
         for chunk in ["Taslak", "\nIkinci satir"] {
             field.tap()
             XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
             field.typeText(chunk)
+            XCTAssertTrue(send.waitForExistence(timeout: 5))
+            XCTAssertFalse(mic.exists)
             let before = field.value as? String
             XCTAssertTrue(before?.contains("Taslak") == true)
             XCTAssertLessThanOrEqual(keyboard.frame.minY - field.frame.maxY, 24,
