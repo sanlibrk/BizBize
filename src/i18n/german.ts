@@ -60,6 +60,8 @@ export const german = {
   "Gökyüzü": "Himmel",
   "Sohbet arka planı": "Chat-Hintergrund",
   "Profil": "Profil",
+  "Profil adı": "Profilname",
+  "Adı kaydet": "Namen speichern",
   "Profilini düzenle": "Profil bearbeiten",
   "Görünen ad": "Anzeigename",
   "Profil fotoğrafı": "Profilbild",

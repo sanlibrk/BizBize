@@ -1,17 +1,20 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Manipulator from 'expo-image-manipulator';
 import { useTranslation } from '../i18n/provider';
 import { usePairProfiles, type AvatarChoice } from './PairProfileProvider';
 import { sanitizeProfileJpeg } from '../lib/profilePhoto';
 import { Body, Button, Heading } from './ui';
+import { useApp } from '../store';
 import { useColors } from './AppearanceProvider';
 
 export function ProfileEditor() {
   const C = useColors();
-  const { enabled, save } = usePairProfiles();
+  const { enabled, save, saveName, names } = usePairProfiles();
+  const { userId } = useApp();
   const { t } = useTranslation();
+  const [nameDraft, setNameDraft] = useState<string>();
   const [choice, setChoice] = useState<AvatarChoice>();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -32,6 +35,12 @@ export function ProfileEditor() {
   };
   return <View style={{ gap: 8 }}>
     <Heading size={18}>{t("Profilini düzenle")}</Heading>
+    <Body>{t("Profil adı")}</Body>
+    <TextInput accessibilityLabel={t("Profil adı")} testID="profile-display-name" value={nameDraft ?? names[userId] ?? ''}
+      editable={!busy} onChangeText={setNameDraft} maxLength={40} autoCapitalize="words"
+      style={{ color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 10 }} />
+    {nameDraft !== undefined && <Button title={t("Adı kaydet")} busy={busy}
+      onPress={() => void run(async () => { await saveName(nameDraft); setNameDraft(undefined); })} />}
     <Body muted>{t("Profil fotoğrafını yalnızca aktif eşleştiğin kişi görür.")}</Body>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
       {(['Rex', 'Teddy'] as const).map(kind => <Button key={kind} title={kind} secondary disabled={busy} onPress={() => setChoice({ kind })} />)}

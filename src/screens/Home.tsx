@@ -37,6 +37,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, Mic, X } from 'lucide-react-native';
 import { useApp } from '../store';
+import { usePairProfiles } from '../components/PairProfileProvider';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
 import SharedMap from '../components/SharedMap';
@@ -128,7 +129,7 @@ function PageHeader({ title, subtitle, profile, tools, chat, chatStatus, partner
   return <View style={s.header}>
     {partnerAvatar ?? <View style={s.headerMark}><Heart size={20} color={C.pink} strokeWidth={2} /></View>}
     {chat ? <View style={{flex:1,minWidth:0,justifyContent:'center',gap:1}}>
-      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3}
+      <Text testID="chat-partner-name" accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3}
         style={{color:C.ink,fontSize:17,fontWeight:'700'}}>{title}</Text>
       {!!chatStatus && <Text testID="chat-partner-status" accessibilityLabel={chatStatus}
         numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} maxFontSizeMultiplier={1.2}
@@ -246,6 +247,8 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   const pins = useMemo(() => selectPinnedTasks(taskSource, Object.values(completing)), [taskSource, completing]);
   const peerMember=paired?app.data.members.find(member=>member.user_id!==app.userId && member.couple_id===conversation):undefined;
   const peer=peerMember?.user_id;
+  const { names: profileNames } = usePairProfiles();
+  const peerName = peer ? profileNames[peer] : undefined;
   const taskGroups=useMemo(()=>taskBoardSections(pins,chatMessages,conversation??'',app.userId,peer??''),
     [pins,chatMessages,conversation,app.userId,peer]);
   const openTaskCount=taskGroups.yours.length+taskGroups.waiting.length;
@@ -435,7 +438,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   };
   const showTypingBubble = partnerTyping && !finderPair && !taskBoardOpen && !showLatest;
   return <>
-    <PageHeader title={t(peerMember ? "Partnerin" : "Sohbet")} chat chatStatus={status} profile={profile}
+    <PageHeader title={peerName || t("Sohbet")} chat chatStatus={status} profile={profile}
       partnerAvatar={peerMember ? <PairAvatar member={peerMember} size={42}/> : undefined}
       tools={conversation ? <>
         {peer && <Pressable testID="chat-task-board-open" accessibilityRole="button"

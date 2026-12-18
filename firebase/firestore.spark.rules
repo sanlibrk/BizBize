@@ -69,6 +69,11 @@ service cloud.firestore {
       allow update: if own(uid) && paired(resource.data.pair_id)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar','avatar_updated_at'])
         && request.resource.data.avatar_updated_at == request.time && validAvatar(request.resource.data.avatar);
+      allow update: if own(uid) && paired(resource.data.pair_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name','display_name_updated_at'])
+        && request.resource.data.display_name_updated_at == request.time
+        && request.resource.data.display_name is string && request.resource.data.display_name.size() <= 40
+        && request.resource.data.display_name.matches('^.{0,40}$');
       allow delete: if own(uid) && !activeLink(uid, resource.data.pair_id);
     }
     match /sparkPairs/{pid} {

@@ -61,6 +61,8 @@ export const english = {
   "Gökyüzü": "Sky",
   "Sohbet arka planı": "Chat background",
   "Profil": "Profile",
+  "Profil adı": "Profile name",
+  "Adı kaydet": "Save name",
   "Profilini düzenle": "Edit your profile",
   "Görünen ad": "Display name",
   "Profil fotoğrafı": "Profile photo",

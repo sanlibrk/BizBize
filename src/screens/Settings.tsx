@@ -94,7 +94,7 @@ export default function Settings({ close }: { close: () => void }) {
   ] satisfies { id: LocationOption; title: string; icon: typeof MapPin; apply: () => Promise<void> }[];
   const ownMember = app.data.members.find(member => member.user_id === userId && member.couple_id === coupleId);
   const profileAvailable = !!ownMember && app.data.members.length === 2;
-  const profileName = t('Sen');
+  const profileName = profiles.names[userId] || t('Sen');
   const groups:Pane[][] = [
     ['appearance','notifications','language'],
     ['privacy','location','account'],
@@ -135,7 +135,7 @@ export default function Settings({ close }: { close: () => void }) {
       {app.data.members.filter(member => member.couple_id === coupleId && pairAvatar(member)).map(member =>
         <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <PairAvatar member={member} size={34} />
-          <Body>{t(member.user_id === userId ? "Sen" : "Partnerin")}{profiles.values[member.user_id]?.kind === 'photo' ? ''
+          <Body>{profiles.names[member.user_id] || t(member.user_id === userId ? "Sen" : "Partnerin")}{profiles.values[member.user_id]?.kind === 'photo' ? ''
             : ' · ' + (profiles.values[member.user_id]?.kind === 'Rex' || profiles.values[member.user_id]?.kind === 'Teddy'
               ? profiles.values[member.user_id].kind : pairAvatar(member))}</Body>
         </View>)}
