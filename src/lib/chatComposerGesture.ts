@@ -4,6 +4,24 @@ export function isComposerDismissDrag({ dx, dy, numberActiveTouches }: ComposerD
   return numberActiveTouches === 1 && dy >= 12 && dy >= Math.abs(dx) * 1.4;
 }
 
+/**
+ * The tap that focuses UIKit's text view must never become a dismissal drag
+ * when the keyboard opens and moves the composer underneath that finger.
+ */
+export function createComposerDismissGesture() {
+  let armed = false;
+  return {
+    begin(keyboardAlreadyShown: boolean, activeTouches: number) {
+      armed = keyboardAlreadyShown && activeTouches === 1;
+    },
+    shouldCapture(gesture: ComposerDrag) {
+      if (gesture.numberActiveTouches !== 1) armed = false;
+      return armed && isComposerDismissDrag(gesture);
+    },
+    end() { armed = false; },
+  };
+}
+
 export type StickerPanelMode = 'compact' | 'expanded';
 export function stickerPanelHeights(windowHeight:number, lastKeyboardHeight?:number) {
   const viewport = Math.max(0, Number.isFinite(windowHeight) ? windowHeight : 0);

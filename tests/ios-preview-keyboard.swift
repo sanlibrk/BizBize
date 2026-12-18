@@ -10,11 +10,11 @@ final class PreviewKeyboardTests: XCTestCase {
             .matching(NSPredicate(format: "label BEGINSWITH %@", "Örnek dünyayı keşfet")).firstMatch
         XCTAssertTrue(preview.waitForExistence(timeout: 30))
         preview.tap()
-        let chat = app.descendants(matching: .any).matching(identifier: "Sohbet").firstMatch
+        let chat = app.descendants(matching: .any).matching(identifier: "home-tab-chat").firstMatch
         XCTAssertTrue(chat.waitForExistence(timeout: 15))
         chat.tap()
 
-        let field = app.textViews.matching(identifier: "Mesaj").firstMatch
+        let field = app.textViews.matching(identifier: "chat-compose-input").firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         let mic = app.descendants(matching: .any).matching(identifier: "chat-voice-preview").firstMatch
         let send = app.descendants(matching: .any).matching(identifier: "chat-send").firstMatch
@@ -23,9 +23,16 @@ final class PreviewKeyboardTests: XCTestCase {
         XCTAssertTrue(read.exists)
         XCTAssertFalse(send.exists)
         let keyboard = app.keyboards.firstMatch
+        func assertKeyboardDoesNotBounce() {
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
+            let earlyHide = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: keyboard)
+            earlyHide.isInverted = true
+            XCTAssertEqual(XCTWaiter.wait(for: [earlyHide], timeout: 0.8), .completed,
+                           "The initial tap must not dismiss the keyboard as the composer moves.")
+        }
         for chunk in ["Taslak", "\nIkinci satir"] {
             field.tap()
-            XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
+            assertKeyboardDoesNotBounce()
             field.typeText(chunk)
             XCTAssertTrue(send.waitForExistence(timeout: 5))
             XCTAssertFalse(mic.exists)
@@ -43,7 +50,22 @@ final class PreviewKeyboardTests: XCTestCase {
             XCTAssertEqual(field.value as? String, before)
         }
         field.tap()
-        XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
+        assertKeyboardDoesNotBounce()
         XCTAssertTrue((field.value as? String)?.contains("Ikinci satir") == true)
+
+        let stickers = app.buttons["chat-sticker-toggle"].firstMatch
+        XCTAssertTrue(stickers.isHittable)
+        stickers.tap()
+        let panel = app.descendants(matching: .any).matching(identifier: "chat-sticker-panel").firstMatch
+        XCTAssertTrue(panel.waitForExistence(timeout: 6))
+        let search = app.textFields["chat-sticker-search"].firstMatch
+        XCTAssertTrue(search.isHittable)
+        search.tap()
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 6))
+        stickers.tap()
+        assertKeyboardDoesNotBounce()
+        XCTAssertFalse(panel.exists)
+        field.typeText(" geri")
+        XCTAssertTrue((field.value as? String)?.contains("Ikinci satir geri") == true)
     }
 }

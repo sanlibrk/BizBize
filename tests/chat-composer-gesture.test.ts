@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isComposerDismissDrag } from '../src/lib/chatComposerGesture';
+import { createComposerDismissGesture, isComposerDismissDrag } from '../src/lib/chatComposerGesture';
 
 test('the keyboard edge dismisses from a one-finger downward drag', () => {
   assert.equal(isComposerDismissDrag({dx:2,dy:13,numberActiveTouches:1}), true);
@@ -30,4 +30,25 @@ test('handle allows vertical single-touch resizing, not sideways and multi-finge
   assert.equal(finishStickerPanelDrag('expanded',45,h),'compact');
   assert.equal(finishStickerPanelDrag('compact',45,h),'dismiss');
   assert.equal(finishStickerPanelDrag('expanded',310,h),'dismiss');
+});
+
+test('opening touch is not a drag even after a keyboard frame moves the composer', () => {
+  const drag = createComposerDismissGesture();
+  const downward = {dx:2,dy:24,numberActiveTouches:1};
+  drag.begin(false,1);
+  assert.equal(drag.shouldCapture(downward), false);
+  drag.end();
+  assert.equal(drag.shouldCapture(downward), false);
+  drag.begin(true,1);
+  assert.equal(drag.shouldCapture({dx:0,dy:0,numberActiveTouches:1}), false);
+  assert.equal(drag.shouldCapture(downward), true);
+  drag.end();
+  assert.equal(drag.shouldCapture(downward), false);
+});
+
+test('an added finger disarms dismissal until a new intentional touch', () => {
+  const drag = createComposerDismissGesture();
+  drag.begin(true,1);
+  assert.equal(drag.shouldCapture({dx:0,dy:25,numberActiveTouches:2}), false);
+  assert.equal(drag.shouldCapture({dx:0,dy:35,numberActiveTouches:1}), false);
 });

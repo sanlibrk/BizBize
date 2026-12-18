@@ -50,7 +50,7 @@ import type { DailyMemoryActions } from '../lib/dailyMemoryTypes';
 import DailyMemories from '../features/daily-memories/DailyMemories';
 import { watchSparkOpenTasks } from '../lib/sparkNotes';
 import { selectPinnedTasks } from '../lib/pinnedTasks';
-import { isComposerDismissDrag } from '../lib/chatComposerGesture';
+import { createComposerDismissGesture } from '../lib/chatComposerGesture';
 import { canReportChatMessage, MESSAGE_REPORT_ACTION } from '../lib/chatMessageReport';
 import { chatQuoteExcerpt, createChatReplyGestureHandlers, MESSAGE_REPLY_ACTION, validChatReplyId } from '../lib/chatReply';
 import { taskActions, taskApprovals, taskIsOpen, type TaskAction, type TaskScope } from '../../firebase/functions/src/task-policy';
@@ -123,7 +123,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
       </View>
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
-    {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardVisible={avoidsKeyboard && keyboardVisible} keyboardHeight={lastKeyboardHeight} status={chatStatus.label} partnerTyping={chatStatus.typing} profile={profile} notice={notice} />}
+    {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardHeight={lastKeyboardHeight} status={chatStatus.label} partnerTyping={chatStatus.typing} profile={profile} notice={notice} />}
     {tab === 'album' && <DailyMemories key={`${app.userId}:${app.coupleId ?? ""}`} pairId={app.coupleId ?? undefined} userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
     {(!avoidsKeyboard || !keyboardVisible) && <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: MapIcon }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} testID={`home-tab-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.action }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? '#FFF' : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>}
   </KeyboardAvoidingView>;
@@ -158,18 +158,31 @@ function LocationCard({ identity, me = false, location, preview, onPress }: { id
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}>{identity.jpeg ? <Image accessible={false} source={{uri:identity.jpeg}} style={{width:34,height:34,borderRadius:17}}/>
     : identity.mascot ? <TaskMascot mascot={identity.mascot} size={32}/> : <Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text>}<View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{identity.label} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
 }
-function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile, notice }: {
-  keyboardVisible: boolean; keyboardHeight?: number; status?: string | null; partnerTyping: boolean; profile: React.ReactNode; notice: React.ReactNode;
+function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
+  keyboardHeight?: number; status?: string | null; partnerTyping: boolean; profile: React.ReactNode; notice: React.ReactNode;
 }) {
   const {colors:C,background,preference,dark}=useAppearance();
   const s = makes(C);
 
   const typing = useTypingEmitter();
-  // Capture motion, not touch-down: taps on the field, send and task controls keep working.
-  const dismissDrag = useMemo(() => PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_event, gesture) => isComposerDismissDrag(gesture),
-    onPanResponderGrant: Keyboard.dismiss,
-  }), []);
+  const dismissDrag = useMemo(() => {
+    const drag = createComposerDismissGesture();
+    // Keep the responder mounted through keyboard layout changes. Never arm
+    // the touch which opened the keyboard, before iOS's keyboardDidShow.
+    return PanResponder.create({
+      onStartShouldSetPanResponderCapture: (event) => {
+        drag.begin(Platform.OS === 'ios' && Keyboard.isVisible(), event.nativeEvent.touches.length);
+        return false;
+      },
+      onMoveShouldSetPanResponderCapture: (_event, gesture) => drag.shouldCapture(gesture),
+      onPanResponderGrant: () => {
+        drag.end();
+        Keyboard.dismiss();
+      },
+      onPanResponderEnd: drag.end,
+      onPanResponderTerminate: drag.end,
+    });
+  }, []);
   const { t,language } = useTranslation();
   const taskLabels=taskBoardLabels(language);
   const router = useRouter();
@@ -191,7 +204,20 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   const pending = useRef(false), draftVersion = useRef(0), mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [stickerOpen, setStickerOpen] = useState(false);
-  const dismissStickers = () => { Keyboard.dismiss(); setStickerOpen(false); };
+  const focusAfterStickers = useRef(false);
+  useEffect(() => {
+    if (stickerOpen || !focusAfterStickers.current) return;
+    // If sticker search owned the keyboard, detach it before transferring focus.
+    const frame = requestAnimationFrame(() => {
+      focusAfterStickers.current = false;
+      composerInput.current?.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [stickerOpen]);
+  const dismissStickers = () => {
+    if (!composerInput.current?.isFocused()) Keyboard.dismiss();
+    setStickerOpen(false);
+  };
   const [taskSnapshot, setTaskSnapshot] = useState<Message[]>();
   const [taskBoardOpen,setTaskBoardOpen]=useState(false);
   const [completing, setCompleting] = useState<Record<string, Message>>({});
@@ -406,8 +432,8 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
     }
   };
   const toggleStickers = () => {
-    if (stickerOpen) { setStickerOpen(false); composerInput.current?.focus(); }
-    else { typing.stop(); Keyboard.dismiss(); setStickerOpen(true); }
+    if (stickerOpen) { focusAfterStickers.current = true; setStickerOpen(false); }
+    else { focusAfterStickers.current = false; typing.stop(); Keyboard.dismiss(); setStickerOpen(true); }
   };
   const send = async () => {
     if (pending.current || !body.trim()) return;
@@ -503,7 +529,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
       <ArrowDown size={19} color={C.pink}/>
     </Pressable>}
     </View>
-    <View testID="chat-composer" collapsable={false} style={s.composer}>
+    <View testID="chat-composer" collapsable={false} style={s.composer} {...(!stickerOpen ? dismissDrag.panHandlers : {})}>
       {reply && reply.pairId === conversation && <View testID="chat-reply-preview" style={s.replyPreview}>
         <View style={s.replyPreviewContent}>
           <Text style={s.replyLabel}>{t("Yanıtlanan mesaj")}</Text>
@@ -513,7 +539,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
         <Pressable accessibilityRole="button" accessibilityLabel={t("Yanıtı kaldır")} style={s.pinCount}
           onPress={() => { draftVersion.current++; setReply(undefined); }}><X size={16} color={C.pink} /></Pressable>
       </View>}
-      <View style={s.composerRow} {...(keyboardVisible && !stickerOpen ? dismissDrag.panHandlers : {})}>
+      <View style={s.composerRow}>
         {canPhoto && <PrivatePhotoPicker camera key={`photo:${app.userId}:${conversation}`} disabled={busy}
           showViewOnce={!replySource} onSelect={(p,description)=>sendPhoto(p,false,description)} onSelectOnce={!replySource && oncePhotoAvailable() ? sendOnce : undefined} />}
         <View style={s.messageField}>
