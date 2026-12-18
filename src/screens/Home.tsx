@@ -1,3 +1,4 @@
+import { deliveryStage } from '../lib/deliveryPolicy';
 import { ChatTaskBoard } from '../components/ChatTaskBoard';
 import { taskBoardAuthors, taskBoardSections } from '../lib/taskBoard';
 import { taskBoardLabels } from '../i18n/taskBoard';
@@ -34,7 +35,7 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSync
 import { Alert, Animated, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
+import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -62,11 +63,16 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
   const chatStatus = useChatStatus(tab === 'chat');
   const avoidsKeyboard = Platform.OS === 'ios' && tab === 'chat';
   const [keyboardVisible, setKeyboardVisible] = useState(() => Platform.OS === 'ios' && Keyboard.isVisible());
+  const [lastKeyboardHeight, setLastKeyboardHeight] = useState<number>();
   useEffect(() => {
     if (Platform.OS !== 'ios') return;
-    const show = Keyboard.addListener('keyboardWillShow', () => setKeyboardVisible(true));
+    const remember = (event: import('react-native').KeyboardEvent) => {
+      if (event.endCoordinates.height > 0) setLastKeyboardHeight(event.endCoordinates.height);
+    };
+    const show = Keyboard.addListener('keyboardWillShow', event => { remember(event); setKeyboardVisible(true); });
+    const didShow = Keyboard.addListener('keyboardDidShow', remember);
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
-    return () => { show.remove(); hide.remove(); };
+    return () => { show.remove(); didShow.remove(); hide.remove(); };
   }, []);
   const params = useLocalSearchParams<{ lat?: string; lng?: string; focusKey?: string }>();
   const focus = useMemo(() => {
@@ -84,20 +90,19 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     const timer = setInterval(() => tick(current => current + 1), 15000);
     return () => clearInterval(timer);
   }, [tab, sharing]);
-  // The root SafeAreaView supplies the top inset; keyboard screenY uses window coordinates.
-  // Avoid at the screen root so the header, expanding composer and tab bar share one layout.
-  return <KeyboardAvoidingView style={s.screen} enabled={avoidsKeyboard}
-    behavior={avoidsKeyboard ? 'padding' : undefined} keyboardVerticalOffset={avoidsKeyboard ? safeTop : 0}>
-    <View style={s.header}>
-      <View style={s.headerMark}><Heart size={20} color={C.pink} strokeWidth={2} /></View>
-      <View style={s.headerTitle}><Heading size={23}>{tab === 'map' ? t("Konum") : tab === 'chat' ? t("Sohbet") : t("Anılar")}</Heading><Text style={s.headerSubtitle}>{chatStatus ?? t("İkinize özel alan")}</Text></View>
-      {ownProfile && app.data.members.length === 2
+  const profile = ownProfile && app.data.members.length === 2
         ? <Pressable accessibilityRole="button" accessibilityLabel={t("Profil ve ayarlar")} onPress={() => setSheet('settings')}
           style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><PairAvatar member={ownProfile} size={32} /></Pressable>
-        : <IconButton icon={SettingsIcon} label={t("Profil ve ayarlar")} onPress={() => setSheet('settings')} />}
-    </View>
+        : <IconButton icon={SettingsIcon} label={t("Profil ve ayarlar")} onPress={() => setSheet('settings')} />;
+  const notice = <>
     {(app.preview || backendMode === 'emulator' || /bağlantısı yok|^Bağlantı yok|kota/i.test(app.sync)) && <View style={s.modeBar}><View style={[s.tinyDot, { backgroundColor: C.pink }]} /><Text style={s.modeText}>{app.preview ? t("ÖNİZLEME · Örnek kişiler ve konumlar, canlı değil") : backendMode === 'emulator' ? t("FIREBASE EMÜLATÖRÜ · Yerel test · bulut değil") : t(app.sync)}</Text></View>}
     {!!app.error && <Pressable accessibilityRole="button" accessibilityLabel={t("Uyarıyı kapat")} onPress={() => app.setError('')} style={{ paddingHorizontal: 24, paddingVertical: 10, backgroundColor: C.pale }}><Body style={{ color: C.pink }}>{t(app.error)} ×</Body></Pressable>}
+  </>;
+  // The root SafeAreaView supplies the top inset; keyboard screenY uses window coordinates.
+  return <KeyboardAvoidingView style={s.screen} enabled={avoidsKeyboard}
+    behavior={avoidsKeyboard ? 'padding' : undefined} keyboardVerticalOffset={avoidsKeyboard ? safeTop : 0}>
+    {tab !== 'chat' && <><PageHeader title={tab === 'map' ? t("Konum") : t("Anılar")}
+      subtitle={t("İkinize özel alan")} profile={profile} />{notice}</>}
     {tab === 'map' && <View style={{ flex: 1 }}>
       <View style={s.people}><LocationCard me location={app.data.locations.find(l => l.user_id === app.userId)} preview={app.preview} onPress={() => setSheet('settings')} /><View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} /><LocationCard location={app.data.locations.find(l => l.user_id !== app.userId)} preview={app.preview} onPress={() => { const partner = app.data.locations.find(l => l.user_id !== app.userId && l.sharing); if (partner) setFocus({ latitude: partner.latitude, longitude: partner.longitude }); }} /></View>
       <View style={s.map}><SharedMap memories={[]} locations={app.data.locations} members={app.data.members} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
@@ -110,10 +115,31 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
       </View>
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
-    {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardVisible={avoidsKeyboard && keyboardVisible} />}
+    {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardVisible={avoidsKeyboard && keyboardVisible} keyboardHeight={lastKeyboardHeight} status={chatStatus.label} partnerTyping={chatStatus.typing} profile={profile} notice={notice} />}
     {tab === 'album' && <DailyMemories key={`${app.userId}:${app.coupleId ?? ""}`} pairId={app.coupleId ?? undefined} userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
     {(!avoidsKeyboard || !keyboardVisible) && <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: MapIcon }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} testID={`home-tab-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.action }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? '#FFF' : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>}
   </KeyboardAvoidingView>;
+}
+function PageHeader({ title, subtitle, profile, tools, chat, chatStatus, partnerAvatar }: {
+  title: string; subtitle?: string; profile: React.ReactNode; tools?: React.ReactNode;
+  chat?: boolean; chatStatus?: string | null; partnerAvatar?: React.ReactNode;
+}) {
+  const C = useColors(), s = makes(C);
+  return <View style={s.header}>
+    {partnerAvatar ?? <View style={s.headerMark}><Heart size={20} color={C.pink} strokeWidth={2} /></View>}
+    {chat ? <View style={{flex:1,minWidth:0,justifyContent:'center',gap:1}}>
+      <Text accessibilityRole="header" numberOfLines={1} maxFontSizeMultiplier={1.3}
+        style={{color:C.ink,fontSize:17,fontWeight:'700'}}>{title}</Text>
+      {!!chatStatus && <Text testID="chat-partner-status" accessibilityLabel={chatStatus}
+        numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.84} maxFontSizeMultiplier={1.2}
+        style={{color:C.muted,fontSize:12}}>{chatStatus}</Text>}
+    </View> : <View style={s.headerTitle}>
+      <Heading size={23}>{title}</Heading>
+      <Text numberOfLines={1} style={s.headerSubtitle}>{subtitle}</Text>
+    </View>}
+    {tools}
+    {profile}
+  </View>;
 }
 function LocationCard({ me = false, location, preview, onPress }: { me?: boolean; location?: LiveLocation; preview: boolean; onPress: () => void }) {
   const C = useColors();
@@ -123,7 +149,9 @@ function LocationCard({ me = false, location, preview, onPress }: { me?: boolean
   const state = locationState(location);
   return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}><Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text><View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{me ? t("Sen") : t("Partnerin")} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
 }
-function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
+function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile, notice }: {
+  keyboardVisible: boolean; keyboardHeight?: number; status?: string | null; partnerTyping: boolean; profile: React.ReactNode; notice: React.ReactNode;
+}) {
   const {colors:C,background,preference,dark}=useAppearance();
   const s = makes(C);
 
@@ -137,14 +165,12 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const taskLabels=taskBoardLabels(language);
   const router = useRouter();
   const app=useApp(), {chatDraft,draftScope}=app;
-  const [ephemeralBody,setEphemeralBody]=useState(''), [taskBody,setTaskBody]=useState('');
-  const [task,setTask]=useState<TaskScope|null>(null), [busy,setBusy]=useState(false);
+  const [ephemeralBody,setEphemeralBody]=useState(''), [busy,setBusy]=useState(false);
   const readDraft=useCallback(()=>chatDraft.read(draftScope),[chatDraft,draftScope]);
   const draft=useSyncExternalStore(chatDraft.subscribe,readDraft,readDraft);
-  const body=task?taskBody:draftScope?draft.text:ephemeralBody;
+  const body=draftScope?draft.text:ephemeralBody;
   const setBody=(text:string)=>{
-    if(task) setTaskBody(text);
-    else if(draftScope) chatDraft.write(draftScope,text);
+    if(draftScope) chatDraft.write(draftScope,text);
     else setEphemeralBody(text);
   };
   const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
@@ -156,6 +182,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const pending = useRef(false), draftVersion = useRef(0), mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [stickerOpen, setStickerOpen] = useState(false);
+  const dismissStickers = useCallback(() => { Keyboard.dismiss(); setStickerOpen(false); }, []);
   const [taskSnapshot, setTaskSnapshot] = useState<Message[]>();
   const [taskBoardOpen,setTaskBoardOpen]=useState(false);
   const [completing, setCompleting] = useState<Record<string, Message>>({});
@@ -178,10 +205,10 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const canPhoto = privatePhotosEnabled && Platform.OS === 'ios' && isSparkNotes && !app.preview && paired && !!conversation;
   const wallpaperUri = useChatWallpaper(wallpaperScope(app.userId,app.coupleId,app.preview));
   const personalScope = canPhoto && app.userId && conversation ? personalStickerScope(app.userId, conversation) : undefined;
-  const sendPhoto = async (photo: PrivatePhoto, photoSticker = false) => {
+  const sendPhoto = async (photo: PrivatePhoto, photoSticker = false, description = '') => {
     if (!canPhoto || !conversation || voiceRecording.current) throw new Error('Pair unavailable');
     const replyId = replySource?.id;
-    await call('sendMessage', { id:randomUUID(), kind:'text', body:PHOTO_PLACEHOLDER, photo,
+    await call('sendMessage', { id:randomUUID(), kind:'text', body:(!photoSticker && description) || PHOTO_PLACEHOLDER, photo,
       expectedPairId:conversation, ...(photoSticker ? {photo_sticker:true} : {}), ...(replyId ? { reply_to:replyId } : {}) });
     if (mounted.current && replyId) setReply(previous => previous?.pairId === conversation
       && previous.messageId === replyId ? undefined : previous);
@@ -201,7 +228,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   const messagesById = useMemo(() => new Map(chatMessages.filter(message => message.couple_id === conversation)
     .map(message => [message.id, message])), [chatMessages, conversation]);
   const replySource = reply?.pairId === conversation ? messagesById.get(reply?.messageId ?? '') : undefined;
-  const replyAvailable = (isSparkNotes || app.preview) && Boolean(conversation) && paired && !task;
+  const replyAvailable = (isSparkNotes || app.preview) && Boolean(conversation) && paired;
   const chooseReply = useCallback((messageId: string) => {
     const source = messagesById.get(messageId);
     if (!replyAvailable || !conversation || source?.couple_id !== conversation || chatMessageDeleted(source)) return;
@@ -216,7 +243,8 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
   }, [app.preview, conversation, paired]);
   const taskSource = taskSnapshot ?? app.data.messages;
   const pins = useMemo(() => selectPinnedTasks(taskSource, Object.values(completing)), [taskSource, completing]);
-  const peer=paired?app.data.members.find(member=>member.user_id!==app.userId && member.couple_id===conversation)?.user_id:undefined;
+  const peerMember=paired?app.data.members.find(member=>member.user_id!==app.userId && member.couple_id===conversation):undefined;
+  const peer=peerMember?.user_id;
   const taskGroups=useMemo(()=>taskBoardSections(pins,chatMessages,conversation??'',app.userId,peer??''),
     [pins,chatMessages,conversation,app.userId,peer]);
   const openTaskCount=taskGroups.yours.length+taskGroups.waiting.length;
@@ -330,7 +358,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     canReply={replyAvailable && !chatMessageDeleted(message) && validChatReplyId(message.id)} onReply={chooseReply}
     canMutate={canMutateMessage && message.couple_id === conversation} onEdit={selectEditMessage} onDelete={requestDeleteMessage} onHide={requestHideMessage}
     starred={stars.ids.has(message.id)} canStar={stars.ready && finderEligible(message) && message.couple_id===conversation} onStar={starMessage}
-    readByPartner={message.author_id === app.userId && message.id === receipts.outgoingId}
+    readByPartner={message.author_id === app.userId && (message.id === receipts.outgoingId || receipts.outgoingHistory?.includes(message.id) === true)}
     onJump={jumpToMessage} canJumpQuote={Boolean(!chatMessageDeleted(message) && message.reply_to && messagesById.has(message.reply_to) && !messagesById.get(message.reply_to)?.view_once)}
     quotedBody={message.reply_to ? (chatMessageDeleted(messagesById.get(message.reply_to) ?? {})
       ? t("Bu mesaj silindi") : messagesById.get(message.reply_to)?.body) : undefined}
@@ -338,14 +366,14 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       ? canPhoto && message.couple_id === conversation ? <ViewOncePhotoRow key={app.userId+':'+conversation+':'+message.id}
         id={message.id} pairId={message.couple_id} viewer={app.userId} sender={message.author_id}
         openedAt={message.view_once_opened_at} expiresAt={message.view_once_expires_at} expired={message.view_once_expired}/> : undefined
-      : canPhoto && message.couple_id === conversation && message.photo_bytes ? <PrivatePhotoView photo={message} sticker={message.photo_sticker === true} /> : undefined}
+      : canPhoto && message.couple_id === conversation && message.photo_bytes ? <PrivatePhotoView inChat photo={message} sticker={message.photo_sticker === true} /> : undefined}
     voiceControl={canVoice && message.voice_bytes && message.voice_seconds ? <VoicePlayButton
       message={message} playing={voice.playing === message.id}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
-    completing={Boolean(completing[message.id])} onAction={onTaskAction} onConvert={convertTaskToMemory ? onConvertTask : undefined} onMeasure={measureTask} onReport={report} />),
-  [chatMessages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, onTaskAction, onConvertTask, convertTaskToMemory, completing, measureTask, report, canVoice, voice, t, receipts.outgoingId, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
+    onMeasure={measureTask} onReport={report} />),
+  [chatMessages, app.data.members, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
   const sendSticker = async (sticker: ChatSticker) => {
-    if (!canSticker || !conversation || task || pending.current || voiceRecording.current) return;
+    if (!canSticker || !conversation || pending.current || voiceRecording.current) return;
     typing.stop();
     pending.current = true;
     setBusy(true);
@@ -359,7 +387,7 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       if (draftVersion.current === sentVersion && !body.trim()) setReply(undefined);
       scroll.current?.scrollToEnd({ animated: true });
     } catch (error) {
-      if (mounted.current) app.setError(errorSource(error, 'Mesaj gönderilemedi.'));
+      if (mounted.current) Alert.alert(t('Sticker gönderilemedi.'), t(errorSource(error, 'Mesaj gönderilemedi.')));
     } finally {
       pending.current = false;
       if (mounted.current) setBusy(false);
@@ -378,12 +406,12 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
     try {
       atBottom.current = true;
       if (reply && reply.pairId === conversation && (!replySource || chatMessageDeleted(replySource))) throw new Error('Yanıtlanan mesaj artık kullanılamıyor.');
-      await app.send(body, task, replySource?.id);
-      if (!task && draftScope) chatDraft.clearSent(draftScope,draft);
+      await app.send(body, null, replySource?.id);
+      if (draftScope) chatDraft.clearSent(draftScope,draft);
       if (!mounted.current) return;
       if (draftVersion.current === sentVersion) {
-        if(task || !draftScope) setBody('');
-        setTask(null); setReply(undefined);
+        if(!draftScope) setBody('');
+        setReply(undefined);
       }
       scroll.current?.scrollToEnd({ animated: true });
     } catch (e) {
@@ -393,30 +421,46 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
       if (mounted.current) setBusy(false);
     }
   };
-  return <View style={[s.screen, s.chatWidth, {backgroundColor:background[0]}]}>
+  const submitTask = async (text: string, scope: TaskScope) => {
+    if (!peer || pending.current || voiceRecording.current) throw Error('Pair unavailable');
+    pending.current = true;
+    setBusy(true);
+    try {
+      await app.send(text, scope);
+    } finally {
+      pending.current = false;
+      if (mounted.current) setBusy(false);
+    }
+  };
+  const showTypingBubble = partnerTyping && !finderPair && !taskBoardOpen && !showLatest;
+  return <>
+    <PageHeader title={t(peerMember ? "Partnerin" : "Sohbet")} chat chatStatus={status} profile={profile}
+      partnerAvatar={peerMember ? <PairAvatar member={peerMember} size={42}/> : undefined}
+      tools={conversation ? <>
+        {peer && <Pressable testID="chat-task-board-open" accessibilityRole="button"
+          accessibilityLabel={taskLabels.title+(openTaskCount?' · '+taskLabels.count(openTaskCount):'')+(openTaskAuthorLabel?' · '+openTaskAuthorLabel:'')}
+          accessibilityState={{expanded:taskBoardOpen}} style={[s.headerTool,openTaskCount>0&&s.headerTaskActive]}
+          onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
+          <ListTodo size={19} color={C.pink}/>
+          {openTaskCount>0 && <View style={s.chatToolBadge} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            {openTaskAuthors.length?openTaskAuthors.map(author=><TaskMascot key={author.id} mascot={author.mascot} size={19} sign="notice"/>)
+              :<Sparkles size={10} color={C.pink}/>}
+            <Text style={s.chatToolBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.25}>{openTaskCount>99?'99+':openTaskCount}</Text>
+          </View>}
+        </Pressable>}
+        <Pressable testID="chat-finder-open" accessibilityRole="button" accessibilityLabel={t('Sohbette ara')}
+          onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setFinderPair(conversation);}} style={s.headerTool}>
+          <Search size={20} color={C.pink}/>
+        </Pressable>
+      </> : undefined}
+    />
+    {notice}
+    <View style={[s.screen, s.chatWidth, {backgroundColor:background[0]}]}>
     <ChatWallpaper id={preference.background} dark={dark} accent={background[1]} uri={wallpaperUri}/>
-    {!!conversation && <View style={s.chatTools}>
-      {peer&&<Pressable testID="chat-task-board-open" accessibilityRole="button"
-        accessibilityLabel={taskLabels.title+(openTaskCount?' · '+taskLabels.count(openTaskCount):'')+(openTaskAuthorLabel?' · '+openTaskAuthorLabel:'')}
-        accessibilityState={{expanded:taskBoardOpen}} style={s.chatTool}
-        onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
-        <ListTodo size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{taskLabels.title}</Text>
-        {openTaskCount>0&&<View style={s.chatToolBadge} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {openTaskAuthors.length?openTaskAuthors.map(author=><TaskMascot key={author.id} mascot={author.mascot} size={24} sign="notice"/>)
-            :<Sparkles size={11} strokeWidth={2} color={C.ink}/>}
-          <Text style={s.chatToolBadgeText}>{openTaskCount}</Text>
-        </View>}
-      </Pressable>}
-      <Pressable testID="chat-finder-open" accessibilityRole="button" accessibilityLabel={t('Sohbette ara')}
-        onPress={()=>{Keyboard.dismiss();setStickerOpen(false);setFinderPair(conversation);}}
-        style={[s.chatTool,{marginLeft:'auto'}]}>
-        <Search size={17} color={C.pink}/><Text numberOfLines={1} style={s.chatToolText}>{t('Sohbette ara')}</Text>
-      </Pressable>
-    </View>}
     {finderPair && finderPair===conversation && <ChatFinder messages={chatMessages} pair={finderPair} starred={stars.ids}
       onJump={jumpToMessage} onClose={()=>setFinderPair(undefined)}/>}
     {taskBoardOpen&&peer&&<ChatTaskBoard groups={taskGroups} members={app.data.members} viewer={app.userId} peer={peer}
-      loaded={messagesById} close={()=>setTaskBoardOpen(false)}
+      loaded={messagesById} close={()=>setTaskBoardOpen(false)} onCreate={submitTask}
       onJump={id=>{setTaskBoardOpen(false);jumpToMessage(id);}}
       actions={item=><>
         <TaskActionButtons message={item} uid={app.userId} busy={!!completing[item.id]} onAction={onTaskAction}/>
@@ -434,18 +478,21 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
         const next=atBottom.current ? distance<130 : distance<65;
         if(next!==atBottom.current){atBottom.current=next;setShowLatest(!next);}
         receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
-      scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 14, gap: 8, flexGrow: 1 }}>
+      scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: showTypingBubble ? 36 : 14, gap: 8, flexGrow: 1 }}>
     {hiddenMessages.ready && chatMessages.length === 0 && <Empty title={t("İlk merhabayı sen söyle")} text={t("Bir mesaj gönder veya birlikte yapacağınız küçük bir görev paylaş.")} icon={MessageCircle} />}
     {rows}
   </ScrollView>
+    {showTypingBubble && <View testID="chat-typing-bubble" style={s.typingBubble} pointerEvents="none"
+      accessible accessibilityLiveRegion="polite" accessibilityLabel={t("Yazıyor…")}>
+      {[0,1,2].map(dot => <View key={dot} style={s.typingDot} />)}
+    </View>}
     {showLatest && chatMessages.length>0 && <Pressable testID="chat-jump-latest" accessibilityRole="button"
       accessibilityLabel={t('Son mesaja git')} onPress={jumpToLatest} style={s.jumpLatest}>
       <ArrowDown size={19} color={C.pink}/>
     </Pressable>}
     </View>
-    <View testID="chat-composer" collapsable={false} style={s.composer}
-      {...(keyboardVisible ? dismissDrag.panHandlers : {})}>
-      {reply && reply.pairId === conversation && !task && <View testID="chat-reply-preview" style={s.replyPreview}>
+    <View testID="chat-composer" collapsable={false} style={s.composer}>
+      {reply && reply.pairId === conversation && <View testID="chat-reply-preview" style={s.replyPreview}>
         <View style={s.replyPreviewContent}>
           <Text style={s.replyLabel}>{t("Yanıtlanan mesaj")}</Text>
           <Text style={s.replyText} numberOfLines={2}>{replySource
@@ -454,55 +501,37 @@ function Chat({ keyboardVisible }: { keyboardVisible: boolean }) {
         <Pressable accessibilityRole="button" accessibilityLabel={t("Yanıtı kaldır")} style={s.pinCount}
           onPress={() => { draftVersion.current++; setReply(undefined); }}><X size={16} color={C.pink} /></Pressable>
       </View>}
-      {task && (
-        <View style={s.taskScopes} accessibilityLabel={t("Görev türü")}>
-          {(['partner', 'shared'] as const).map(scope => (
-            <Pressable key={scope} accessibilityRole="button" accessibilityState={{ selected: task === scope }}
-              onPress={() => { draftVersion.current++; setTask(scope); }}
-              style={[s.taskScope, task === scope && s.taskScopeSelected]}>
-              <Text style={s.taskScopeText}>{t(scope === 'partner' ? "Sadece partnerim" : "Ortak görev")}</Text>
-            </Pressable>
-          ))}
-          <Text style={s.taskScopeHint}>{t(task === 'partner' ? "Yalnız partnerin tamamlayabilir." : "İkinizin de onayı gerekir.")}</Text>
+      <View style={s.composerRow} {...(keyboardVisible && !stickerOpen ? dismissDrag.panHandlers : {})}>
+        {canPhoto && <PrivatePhotoPicker camera key={`photo:${app.userId}:${conversation}`} disabled={busy}
+          showViewOnce={!replySource} onSelect={(p,description)=>sendPhoto(p,false,description)} onSelectOnce={!replySource && oncePhotoAvailable() ? sendOnce : undefined} />}
+        <View style={s.messageField}>
+        <TextInput ref={composerInput} testID="chat-compose-input" accessibilityLabel={t("Mesaj")}
+          style={s.messageInput} placeholder={t("İçinden geçen bir şey…")} placeholderTextColor={C.muted}
+          value={body} onFocus={() => setStickerOpen(false)} maxLength={2000} onBlur={typing.stop} onChangeText={value => { draftVersion.current++; setBody(value); typing.note(Boolean(value.trim())); }} multiline />
+        {canVoice && <VoiceComposer compact key={`${app.userId}:${conversation}`}
+          send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />}
         </View>
-      )}
-      {(canVoice || canPhoto) && !task && <View style={{ flexDirection:'row', justifyContent:'flex-end', alignItems:'center', marginBottom:7 }}>
-        {canPhoto && <PrivatePhotoPicker camera key={`photo:${app.userId}:${conversation}`} disabled={busy} onSelect={sendPhoto} onSelectOnce={!replySource && oncePhotoAvailable() ? sendOnce : undefined} />}
-        {canVoice && <VoiceComposer key={`${app.userId}:${conversation}`} send={sendVoice} stopPlayback={voice.stop} recordingChanged={recordingChanged} />}
-      </View>}
-      <View style={s.composerRow}>
-        <Pressable testID="chat-task-toggle" accessibilityRole="button" accessibilityLabel={task ? t("Mesaja geç") : t("Görev gönder")}
-          accessibilityState={{ selected: task !== null }}
-          onPress={() => { draftVersion.current++; setReply(undefined); typing.stop(); setStickerOpen(false); setTask(value => value ? null : 'partner'); }}
-          style={[s.taskToggle, task && { backgroundColor: C.action }]}>
-          <ListTodo size={21} color={task ? '#FFF' : C.pink} strokeWidth={1.6} />
-        </Pressable>
-        <TextInput ref={composerInput} testID="chat-compose-input" accessibilityLabel={task ? t("Görev metni") : t("Mesaj")}
-          style={s.messageInput} placeholder={task ? t("Görevi yaz…") : t("İçinden geçen bir şey…")} placeholderTextColor={C.muted}
-          value={body} onFocus={() => setStickerOpen(false)} maxLength={2000} onBlur={typing.stop} onChangeText={value => { draftVersion.current++; setBody(value); typing.note(!task && Boolean(value.trim())); }} multiline />
-        {canSticker && !task && <Pressable testID="chat-sticker-toggle" accessibilityRole="button"
+        {canSticker && <Pressable testID="chat-sticker-toggle" accessibilityRole="button"
           accessibilityLabel={t(stickerOpen ? "Klavyeyi aç" : "Sticker’ları aç")} accessibilityState={{ expanded: stickerOpen }}
           onPress={toggleStickers} style={s.taskToggle}>
           {stickerOpen ? <KeyboardIcon size={22} color={C.pink} /> : <Smile size={22} color={C.pink} />}
         </Pressable>}
-        <Pressable testID="chat-send" accessibilityRole="button" accessibilityLabel={t("Gönder")}
+        {!!body.trim() && <Pressable testID="chat-send" accessibilityRole="button" accessibilityLabel={t("Gönder")}
           accessibilityState={{ disabled: busy || !body.trim(), busy }} disabled={busy || !body.trim()}
           onPress={() => void send()} style={[s.send, (busy || !body.trim()) && { opacity: .4 }]}>
           <Send size={18} color="#fff" strokeWidth={1.6} />
-        </Pressable>
+        </Pressable>}
       </View>
-      {canSticker && !task && stickerOpen && <StickerPanel recent={stickerHistory.recent} busy={busy} onPick={sticker => void sendSticker(sticker)} personal={personalScope ? ({recentOnly,query}) => <PersonalStickers key={personalScope + (recentOnly ? '-recent' : '-mine')} scope={personalScope} busy={busy} recentOnly={recentOnly} query={query} onSend={image => sendPhoto(image, true)} /> : undefined} />}
+      {canSticker && stickerOpen && <StickerPanel recent={stickerHistory.recent} busy={busy} keyboardHeight={keyboardHeight} onDismiss={dismissStickers} onPick={sticker => void sendSticker(sticker)} personal={personalScope ? ({recentOnly,query,createRequest}) => <PersonalStickers key={personalScope + (recentOnly ? '-recent' : '-mine')} scope={personalScope} busy={busy} recentOnly={recentOnly} query={query} createRequest={createRequest} onSend={image => sendPhoto(image, true)} /> : undefined} />}
       {editingMessage && canMutateMessage && editingMessage.pairId === conversation && editingMessage.author === app.userId
         && messagesById.has(editingMessage.message.id) && !chatMessageDeleted(messagesById.get(editingMessage.message.id)!)
         && <ChatMessageEditor key={editingMessage.message.id} body={editingMessage.message.body}
           cancel={()=>setEditingMessage(undefined)}
           save={async next=>{ await call('editChatMessage',{id:editingMessage.message.id,expectedPairId:editingMessage.pairId,body:next}); }} /> }
-  </View></View>;
+  </View></View></>;
 }
 type ChatRowProps = Message & {
-  viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; completing: boolean; quotedBody?: string; voiceControl?: React.ReactNode; photoControl?: React.ReactNode;
-  onAction: (message: Message, action: TaskAction) => void;
-  onConvert?: (message: Message) => void;
+  viewer: string; taskMembers?: readonly Member[]; canReport: boolean; canReply: boolean; quotedBody?: string; voiceControl?: React.ReactNode; photoControl?: React.ReactNode;
   onMeasure: (id: string, y: number, height: number) => void;
   readByPartner: boolean; starred:boolean; canStar:boolean; onStar:(id:string)=>void;
   onReport: (id: string) => void;
@@ -533,7 +562,7 @@ function TaskActionButtons({ message, uid, busy, onAction }: {
 
 // Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
 const ChatRow = memo(function ChatRow({
-  viewer, taskMembers, canReport, canReply, completing, readByPartner, quotedBody, voiceControl, photoControl, onAction, onConvert, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, onJump, canJumpQuote, ...message
+  viewer, taskMembers, canReport, canReply, readByPartner, quotedBody, voiceControl, photoControl, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, onJump, canJumpQuote, ...message
 }: ChatRowProps) {
   const C = useColors();
   const s = makes(C);
@@ -542,6 +571,7 @@ const ChatRow = memo(function ChatRow({
   const removed = chatMessageDeleted(message);
   const isTask = message.kind === 'task';
   const sticker = messageSticker(message);
+  const stage = deliveryStage(message, viewer, readByPartner);
   const me = message.author_id === viewer;
   const eventDate = message.created_at;
   const stamp = `${dateLabel(eventDate, language)} · ${new Date(eventDate).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
@@ -624,14 +654,12 @@ const ChatRow = memo(function ChatRow({
         : <View style={s.bubbleText}>{bubbleText}</View>}
       {!removed && voiceControl}
       {!removed && photoControl}
+      {!removed && message.photo_bytes && !message.photo_sticker && !message.view_once &&
+        message.body !== PHOTO_PLACEHOLDER && <View style={s.bubbleText}><Body>{message.body}</Body></View>}
       {isTask && <View style={s.bubbleTaskActions}>
       {taskMembers && <TaskPeople task={message} members={taskMembers} viewer={viewer} />}
-      <TaskActionButtons message={message} uid={viewer} busy={completing} onAction={onAction} />
-      {isTask && !!message.completed_at && !message.task_resolution && (
-        message.memory_id ? <Text style={s.taskScopeHint}>{t("Anıya dönüştürüldü")}</Text>
-          : onConvert ? <Button title={t("Anıya dönüştür")} icon={BookHeart} secondary
-            busy={completing} onPress={() => onConvert(message)} style={s.convertTask} /> : null
-      )}
+      {!!message.completed_at && !message.task_resolution && !!message.memory_id &&
+        <Text style={s.taskScopeHint}>{t("Anıya dönüştürüldü")}</Text>}
       </View>}
       </Animated.View>
     </View>
@@ -646,11 +674,22 @@ const ChatRow = memo(function ChatRow({
       ...(reportable ? [{label:t("Mesajı bildir"),go:confirmReport}] : []),
     ]} />}
     {!removed && starred && <Star accessibilityLabel={t('Yıldızlı')} accessible size={11} fill={C.pink} color={C.pink} style={{alignSelf:me?'flex-end':'flex-start'}}/>}
-    <Text style={{ color: C.muted, fontSize: 9, alignSelf: me ? 'flex-end' : 'flex-start' }}>{stamp}{!removed && message.edited_at ? ' · ' + t("Düzenlendi") : ''}{!removed && readByPartner ? ' · ' + t("Okundu") : ''}</Text>
+    <View style={{flexDirection:'row',alignItems:'center',alignSelf:me?'flex-end':'flex-start',gap:3}}>
+      <Text style={{color:C.muted,fontSize:9}}>{stamp}{!removed && message.edited_at ? ' · ' + t("Düzenlendi") : ''}</Text>
+      {!removed && stage && <View testID={`chat-${stage}-receipt`} accessible
+        accessibilityLabel={t(stage === 'read' ? 'Okundu' : stage === 'delivered' ? 'Ulaştı' : 'İletildi')}>
+        {stage === 'sent' ? <Check size={14} color={C.muted} strokeWidth={2.4}/>
+          : <CheckCheck size={14} color={stage === 'read' ? '#1587DC' : C.muted} strokeWidth={2.4}/>}
+      </View>}
+    </View>
   </View>;
 });
 const makes = (C: ThemeColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.cream },
+  typingBubble: { position: 'absolute', bottom: 5, left: 16, minHeight: 26, flexDirection: 'row',
+    alignItems: 'center', gap: 3, paddingHorizontal: 9, borderRadius: 13, borderBottomLeftRadius: 4,
+    backgroundColor: C.white, borderColor: C.line, borderWidth: StyleSheet.hairlineWidth },
+  typingDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: C.muted },
   chatWidth: { width: '100%', maxWidth: 840, alignSelf: 'center' },
   jumpLatest: { position:'absolute', right:16, bottom:12, width:44, height:44, borderRadius:22, borderWidth:1, borderColor:C.line, backgroundColor:C.white, alignItems:'center', justifyContent:'center' },
   swipeReplyIcon: { position: 'absolute', left: 8, top: 10 },
@@ -660,19 +699,14 @@ const makes = (C: ThemeColors) => StyleSheet.create({
   replyQuote: { borderLeftWidth: 2, borderLeftColor: C.pink, paddingLeft: 7, marginBottom: 6 },
   replyLabel: { color: C.pink, fontSize: 11, fontWeight: '600' },
   replyText: { color: C.muted, fontSize: 12 },
-  composerRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  taskScopes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 5 },
-  taskScope: { minHeight: 44, paddingHorizontal: 10, borderRadius: 12, justifyContent: 'center', borderWidth: 1, borderColor: C.line },
-  taskScopeSelected: { backgroundColor: C.pale, borderColor: C.pink },
-  taskScopeText: { fontSize: 12, color: C.pink, fontWeight: '600' },
+  composerRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  messageField: { flex:1,minWidth:0,minHeight:44,flexDirection:'row',alignItems:'center',backgroundColor:C.cream,borderRadius:22,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line },
   taskScopeHint: { width: '100%', fontSize: 11, color: C.muted },
   taskActions: { marginTop: 8, gap: 6 },
-  convertTask: { marginTop: 8 },
   pinCount: { flexShrink: 0, minWidth: 44, minHeight: 44, justifyContent: 'center', alignItems: 'center', flexDirection: 'row', gap: 5, paddingHorizontal: 12 },
-  chatTools: { flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:14,backgroundColor:C.white },
-  chatTool: { minWidth:44,minHeight:44,maxWidth:'49%',flexDirection:'row',gap:6,alignItems:'center',justifyContent:'center' },
-  chatToolText: { color:C.ink,fontSize:12,fontWeight:'600',flexShrink:1 },
-  chatToolBadge: { flexShrink:0,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:C.cream,paddingHorizontal:6,paddingVertical:2,borderRadius:9 },
+  headerTool: { minWidth:44,height:44,flexShrink:0,alignItems:'center',justifyContent:'center' },
+  headerTaskActive: { minWidth:57 },
+  chatToolBadge: { flexDirection:'row',alignItems:'center',gap:2 },
   chatToolBadgeText: { color:C.ink,fontSize:11,fontWeight:'700' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { padding: 15, paddingBottom: 17, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 35, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, maxHeight: 110, minHeight: 42, padding: 11, backgroundColor: C.cream, borderRadius: 15, fontSize: 13, color: C.ink }, send: { width: 41, height: 41, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { flexShrink: 1, paddingHorizontal: 8, paddingVertical: 5, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, minWidth: 0, maxHeight: 110, minHeight: 42, paddingHorizontal: 11, paddingVertical: 10, fontSize: 15, color: C.ink }, send: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
 

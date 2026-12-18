@@ -1,6 +1,8 @@
+import { PHOTO_CAPTION_LIMIT, photoCaptionEnabled, trimPhotoCaption } from '../lib/photoCaption';
+import { viewOncePresentation, choosePhotoSender } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
-import { useRef, useState } from 'react';
-import { Alert, FlatList, Image, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Polyline } from 'react-native-svg';
 import { encode } from 'base64-arraybuffer';
 import { useTranslation } from '../i18n/provider';
@@ -9,19 +11,24 @@ import { chatStickers, stickerLabel } from '../lib/chatStickers';
 import type { PrivatePhoto } from '../lib/privatePhoto';
 import { extendInk, inkColors, MAX_INK_STROKES, normalizedInkPoint, type InkColor, type InkStroke } from '../lib/photoInk';
 import { MAX_PHOTO_STICKERS, normalizeSticker, type PhotoSticker, type PhotoStickerArt } from '../lib/photoStickers';
-import { Button } from './ui';
+import { Check, Crop, PenLine, Send, Sticker, Trash2, Type, Undo2, X } from 'lucide-react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { photoCanvasSize } from '../lib/photoEditorLayout';
 
-export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce,mode='chat'}:{
-  photo:PrivatePhoto; disabled:boolean; mode?:'chat'|'sticker'; onConfirm:(p:PrivatePhoto)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto)=>Promise<void>; onCancel:()=>void;
+export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce,showViewOnce=false,mode='chat',operationRef}:{
+  photo:PrivatePhoto; disabled:boolean; mode?:'chat'|'sticker'; onConfirm:(p:PrivatePhoto, description?:string)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto)=>Promise<void>; showViewOnce?:boolean; operationRef?:{current:boolean}; onCancel:()=>void;
 }) {
   const C = useColors();
 
   const {language,t}=useTranslation();
   const local=(tr:string,en:string,de:string)=>language==='tr'?tr:language==='de'?de:en;
   const stickerModeInput=mode==='sticker';
+  const oncePresentation=viewOncePresentation(!stickerModeInput&&showViewOnce,!!onConfirmOnce);
   const [edit,setEdit]=useState<PhotoEdit>(()=>stickerModeInput?{...initialPhotoEdit,ratio:1,edge:448}:initialPhotoEdit);
   const [preview,setPreview]=useState(photo);
-  const [applied,setApplied]=useState(edit);
+  const localLock=useRef(false);
+  const actionLock=operationRef??localLock;
+  const [aux,setAux]=useState<'crop'|'text'>();
   const [busy,setBusy]=useState(false);
   const locked=busy||disabled;
   const [stickers,setStickers]=useState<readonly PhotoSticker[]>([]);
@@ -42,9 +49,8 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
   const [current,setCurrent]=useState<InkStroke>();
   const active=useRef<InkStroke | undefined>(undefined);
   const [frame,setFrame]=useState({width:0,height:0});
-  const aspect=preview.width/preview.height;
-  const width=Math.min(frame.width,245*aspect);
-  const height=width/aspect;
+  const {width,height}=photoCanvasSize(frame,preview);
+  const previewUri=useMemo(()=>'data:image/jpeg;base64,'+encode(Uint8Array.from(preview.bytes).buffer),[preview]);
   const pen=Math.max(1,Math.min(width,height)*.009);
   const canInk=()=>draw&&!locked&&strokes.length<MAX_INK_STROKES;
   const inkStart=(event:GestureResponderEvent)=>{
@@ -61,34 +67,81 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
     active.current=undefined;setCurrent(undefined);
   };
   const inkCancel=()=>{active.current=undefined;setCurrent(undefined);};
-  const dirty=JSON.stringify(edit)!==JSON.stringify(applied);
-  const update=async()=>{
-    if(locked||!dirty)return;
-    setBusy(true);
-    try {setPreview(await editPrivatePhoto(photo,edit));if(edit.ratio!==applied.ratio){setStrokes([]);setStickers([]);setSelected(undefined);}setApplied(edit);}
-    catch {Alert.alert(local('Fotoğraf düzenlenemedi.','Could not edit photo.','Foto konnte nicht bearbeitet werden.'));}
-    finally{setBusy(false);}
+  const setTool=(tool:'crop'|'text'|'draw'|'sticker')=>{
+    Keyboard.dismiss();
+    setDraw(tool==='draw' && !draw);
+    setStickerMode(tool==='sticker' && !stickerMode);
+    setAux(tool==='text' || tool==='crop' ? (aux===tool ? undefined : tool) : undefined);
   };
-  const send=async(once=false)=>{
-    if(locked||dirty||(once&&!onConfirmOnce))return;
-    setBusy(true);
-    try {await (once?onConfirmOnce!:onConfirm)(strokes.length || stickers.length ? await editPrivatePhoto(photo,edit,strokes,stickers) : preview);}
-    catch {Alert.alert(local('Fotoğraf gönderilemedi.','Could not send photo.','Foto konnte nicht gesendet werden.'));}
-    finally {setBusy(false);}
+  const applyCrop=async(ratio:PhotoEdit['ratio'])=>{
+    if(locked||actionLock.current)return;
+    if(ratio===edit.ratio){setAux(undefined);return;}
+    actionLock.current=true; setBusy(true);
+    try {
+      const next={...edit,ratio};
+      const cropped=await editPrivatePhoto(photo,{...next,caption:''});
+      setPreview(cropped);setEdit(next);setAux(undefined);
+      setStrokes([]);setStickers([]);setSelected(undefined);
+    } catch {Alert.alert(local('Fotoğraf kırpılamadı.','Could not crop photo.','Foto konnte nicht zugeschnitten werden.'));}
+    finally{actionLock.current=false;setBusy(false);}
   };
-  const chip=(title:string, selected:boolean, choose:()=>void)=><Pressable key={title} onPress={choose} disabled={locked}
-    accessibilityRole="button" accessibilityState={{selected,disabled:locked}}
-    style={{minHeight:44,justifyContent:'center',backgroundColor:selected?C.pink:C.pale,borderRadius:9,paddingHorizontal:10}}>
-    <Text style={{color:selected?C.white:C.ink}}>{title}</Text>
-  </Pressable>;
-  return <KeyboardAvoidingView behavior="padding" style={{height:'100%',width:'100%'}}>
-    <ScrollView keyboardShouldPersistTaps="handled" scrollEnabled={!draw && !stickerMode} contentContainerStyle={{flexGrow:1,justifyContent:'center',gap:8}}>
-      <View onLayout={event=>setFrame(event.nativeEvent.layout)} style={{height:245,width:'100%',alignItems:'center',justifyContent:'center'}}>
+  const crop=(ratio:PhotoEdit['ratio'])=>{
+    if(ratio!==edit.ratio&&(strokes.length||stickers.length)){
+      Alert.alert(local('Çizimler ve çıkartmalar kaldırılsın mı?','Remove drawings and stickers?','Zeichnungen und Sticker entfernen?'),undefined,[
+        {text:t('Vazgeç'),style:'cancel'},{text:local('Kırp','Crop','Zuschneiden'),onPress:()=>void applyCrop(ratio)}]);
+    } else void applyCrop(ratio);
+  };
+  const [once,setOnce]=useState(false);
+  const [description,setDescription]=useState('');
+  const send=async()=>{
+    if(locked||actionLock.current||(once&&oncePresentation!=='available'))return;
+    Keyboard.dismiss();actionLock.current=true;setBusy(true);
+    try{
+      const output=edit.caption.trim()||strokes.length||stickers.length
+        ? await editPrivatePhoto(photo,edit,strokes,stickers) : preview;
+      await choosePhotoSender(once,(p:PrivatePhoto)=>onConfirm(p,trimPhotoCaption(description)),onConfirmOnce)(output);
+    }catch{Alert.alert(stickerModeInput ? local('Çıkartma kaydedilemedi.','Could not save sticker.','Sticker konnte nicht gespeichert werden.') :
+      local('Fotoğraf gönderilemedi.','Could not send photo.','Foto konnte nicht gesendet werden.'));}
+    finally{actionLock.current=false;setBusy(false);}
+  };
+  const spark='#D78EAD';
+  const icon=(label:string, art:React.ReactNode, action:()=>void, selected=false, id?:string)=>
+    <Pressable testID={id} accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={{selected,disabled:locked}} disabled={locked} onPress={action}
+      style={{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:selected?'#533542':'#232023'}}>
+      {art}
+    </Pressable>;
+  const chip=(title:string, selected:boolean, action:()=>void)=>
+    <Pressable key={title} accessibilityRole="button" accessibilityState={{selected,disabled:locked}} disabled={locked}
+      onPress={action} style={{minHeight:44,paddingHorizontal:11,justifyContent:'center',borderRadius:12,backgroundColor:selected?'#533542':'#232023'}}>
+      <Text style={{color:'white'}}>{title}</Text>
+    </Pressable>;
+  const sendLabel=stickerModeInput?local('Çıkartmayı kaydet','Save sticker','Sticker speichern'):t('Fotoğrafı gönder');
+  const selectedItem=stickers.find(s=>s.id===selected);
+  return <SafeAreaView accessibilityViewIsModal testID={stickerModeInput?'personal-sticker-editor':'chat-photo-editor'}
+    style={{flex:1,backgroundColor:'#111012'}}>
+    <KeyboardAvoidingView behavior={Platform.OS==='ios'?'padding':undefined} style={{flex:1}}>
+      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',paddingHorizontal:12,minHeight:52}}>
+        {icon(t('Vazgeç'),<X color="white" size={22}/>,onCancel,false,'photo-editor-close')}
+        <View style={{flexDirection:'row',gap:4}}>
+          {!stickerModeInput && icon(local('Kırp','Crop','Zuschneiden'),<Crop color="white" size={21}/>,()=>setTool('crop'),aux==='crop','photo-editor-crop')}
+          {!stickerModeInput && icon(local('Çıkartma ekle','Add sticker','Sticker hinzufügen'),<Sticker color="white" size={21}/>,()=>setTool('sticker'),stickerMode,'photo-editor-stickers')}
+          {icon(local('Yazı ekle','Add text','Text hinzufügen'),<Type color="white" size={21}/>,()=>setTool('text'),aux==='text','photo-editor-text')}
+          {icon(local('Çiz','Draw','Zeichnen'),<PenLine color="white" size={21}/>,()=>setTool('draw'),draw,'photo-editor-draw')}
+        </View>
+      </View>
+      <View onLayout={event=>{const {width,height}=event.nativeEvent.layout;setFrame({width,height});}}
+        style={{flex:1,width:'100%',alignItems:'center',justifyContent:'center'}}>
         <View onStartShouldSetResponder={canInk} onMoveShouldSetResponder={canInk} onResponderGrant={inkStart}
           onResponderMove={inkMove} onResponderRelease={inkEnd} onResponderTerminate={inkCancel}
           onResponderTerminationRequest={()=>false} style={{width,height,overflow:'hidden'}} testID="chat-photo-drawing-surface">
-          <Image pointerEvents="none" source={{uri:'data:image/jpeg;base64,'+encode(Uint8Array.from(preview.bytes).buffer)}}
+          <Image pointerEvents="none" source={{uri:previewUri}}
             resizeMode="stretch" style={{width,height}} accessibilityLabel={local('Fotoğraf önizleme','Photo preview','Fotovorschau')}/>
+          {!!edit.caption.trim() && <View pointerEvents="none" style={{position:'absolute',left:'6%',right:'6%',maxHeight:'40%',
+            ...(edit.placement==='top' ? {top:'6%'} : edit.placement==='center' ? {top:'38%'} : {bottom:'6%'})}}>
+            <Text numberOfLines={3} style={{color:'white',fontWeight:'700',textAlign:'center',fontSize:Math.max(8,Math.min(width,height)*.065),
+              textShadowColor:'#000',textShadowRadius:3,textShadowOffset:{width:0,height:1}}}>{edit.caption.trim()}</Text>
+          </View>}
           <Svg pointerEvents="none" width={width} height={height} style={{position:'absolute',top:0,left:0}}>
             {[...strokes,...(current?[current]:[])].map((stroke,i)=>stroke.points.length===1
               ? <Circle key={i} cx={stroke.points[0].x*width} cy={stroke.points[0].y*height} r={pen/2} fill={stroke.color}/>
@@ -101,60 +154,78 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
 
         </View>
       </View>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-        {chip(draw?local('Kalemi kapat','Done drawing','Zeichnen beenden'):local('Çiz','Draw','Zeichnen'),draw,()=>{setStickerMode(false);setDraw(!draw);})}
-        {strokes.length>0&&chip(local('Geri al','Undo','Rückgängig'),false,()=>setStrokes(p=>p.slice(0,-1)))}
-        {draw&&inkColors.map((value,i)=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:inkColor===value}}
-          accessibilityLabel={local(['Siyah','Beyaz','Pembe','Mavi','Yeşil','Sarı'][i],['Black','White','Pink','Blue','Green','Yellow'][i],['Schwarz','Weiß','Rosa','Blau','Grün','Gelb'][i])}
-          onPress={()=>setInkColor(value)} disabled={locked} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}>
-          <View style={{width:26,height:26,borderRadius:13,backgroundColor:value,borderWidth:inkColor===value?3:1,borderColor:'white'}} />
-        </Pressable>)}
-      </View>
-      <View style={{flexDirection:'row',gap:6,flexWrap:'wrap'}}>
-        {chip(stickerMode?local('Sticker düzenlemeyi kapat','Finish stickers','Sticker fertig'):local('Sticker ekle','Add sticker','Sticker hinzufügen'),stickerMode,
-          ()=>{setDraw(false);setStickerMode(!stickerMode);})}
-        {stickerMode && stickers.length<MAX_PHOTO_STICKERS && <FlatList horizontal nestedScrollEnabled keyboardShouldPersistTaps="always"
-          style={{width:'100%',flexGrow:0}} contentContainerStyle={{gap:6}} data={chatStickers}
-          initialNumToRender={12} maxToRenderPerBatch={18} windowSize={5} keyExtractor={sticker=>sticker.id}
-          renderItem={({item:sticker})=><Pressable accessibilityRole="button" accessibilityLabel={stickerLabel(sticker,language)}
-            testID={'photo-sticker-'+sticker.id} disabled={locked} onPress={()=>addSticker(sticker.id as PhotoStickerArt)}
-            style={{minWidth:50,minHeight:50,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:C.pale}}>
-            <Image source={photoStickerSources[sticker.id]} accessibilityElementsHidden style={{width:45,height:45}} resizeMode="contain" />
-          </Pressable>}/>}
-        {stickerMode && selected!==undefined && stickers.some(s=>s.id===selected) && <>
-          {chip(local('Küçült','Smaller','Kleiner'),false,()=>modifySticker(selected,{scale:(stickers.find(s=>s.id===selected)?.scale??.26)-.05}))}
-          {chip(local('Büyüt','Larger','Größer'),false,()=>modifySticker(selected,{scale:(stickers.find(s=>s.id===selected)?.scale??.26)+.05}))}
-          {chip(local('Kaldır','Remove','Entfernen'),false,()=>{setStickers(prev=>prev.filter(s=>s.id!==selected));setSelected(undefined);})}
-        </>}
-        {stickerMode && stickers.length>0 && chip(local('Son ekleneni geri al','Undo last addition','Letzten entfernen'),false,()=>{
-          setSelected(undefined);setStickers(prev=>prev.slice(0,-1));
-        })}
-      </View>
-      <Text style={{color:'white'}}>{preview.width} × {preview.height} px</Text>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-        {(stickerModeInput?[[1,'1:1']] as const:[[0,local('Orijinal','Original','Original')],[1,'1:1'],[.75,'3:4'],[4/3,'4:3']] as const).map(([value,title])=>
-          chip(title,edit.ratio===value,()=>setEdit({...edit,ratio:value as PhotoEdit['ratio']})))}
-      </View>
-      <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
-        {(stickerModeInput?[224,320,448] as const:[480,720,1024] as const).map(value=>chip(value+' px',edit.edge===value,()=>setEdit({...edit,edge:value})))}
-      </View>
-      <TextInput value={edit.caption} onChangeText={caption=>setEdit({...edit,caption})} maxLength={120} editable={!locked}
-        accessibilityLabel={local('Fotoğrafa yazı ekle','Add text to photo','Text aufs Foto schreiben')}
-        placeholder={local('Fotoğrafa yazı ekle','Add text to photo','Text aufs Foto schreiben')}
-        style={{backgroundColor:C.white,color:C.ink,padding:12,borderRadius:9}} />
-      {Boolean(edit.caption.trim())&&<View style={{flexDirection:'row',gap:6,flexWrap:'wrap'}}>
-        {([{at:'top',txt:local('Üst','Top','Oben')},{at:'center',txt:local('Orta','Middle','Mitte')},{at:'bottom',txt:local('Alt','Bottom','Unten')}] as const)
-          .map(p=>chip(p.txt,edit.placement===p.at,()=>setEdit({...edit,placement:p.at})))}
+
+      {aux==='crop'&&<View style={{flexDirection:'row',justifyContent:'center',gap:4,padding:6}}>
+        {([[0,local('Orijinal','Original','Original')],[1,'1:1'],[.75,'3:4'],[1.3333333333333333,'4:3']] as const).map(([ratio,title])=>
+          <Pressable key={ratio} accessibilityRole="button" accessibilityState={{selected:edit.ratio===ratio,disabled:locked}}
+            disabled={locked} onPress={()=>crop(ratio)} style={{minHeight:44,paddingHorizontal:11,justifyContent:'center',
+              borderRadius:12,backgroundColor:edit.ratio===ratio?'#533542':'#232023'}}>
+            <Text style={{color:'white'}}>{title}</Text>
+          </Pressable>)}
       </View>}
-      <Button title={local('Önizlemeyi güncelle','Update preview','Vorschau aktualisieren')} disabled={locked||!dirty} busy={busy} onPress={()=>void update()}/>
-      <Button title={stickerModeInput?local('Kategori seç','Choose category','Kategorie wählen'):local('Fotoğrafı gönder','Send photo','Foto senden')} disabled={locked||dirty} onPress={()=>void send()}/>
-      {!stickerModeInput && onConfirmOnce && <Button title={t('Bir kez görüntüle')} disabled={locked||dirty}
-        onPress={()=>Alert.alert(t('Tek seferlik fotoğraf'),
-          t('Yalnızca bir kez açılır. Ekran görüntüsü engellenmez.'),
-          [{text:local('Vazgeç','Cancel','Abbrechen'),style:'cancel'},{text:local('Gönder','Send','Senden'),onPress:()=>void send(true)}])}/>}
-      <Button title={local('Vazgeç','Cancel','Abbrechen')} secondary disabled={locked} onPress={onCancel}/>
-    </ScrollView>
-  </KeyboardAvoidingView>;
+      {aux==='text'&&<View style={{gap:4,paddingHorizontal:12,paddingVertical:4}}>
+        <TextInput autoFocus editable={!locked} maxLength={120} value={edit.caption}
+          onChangeText={caption=>setEdit(previous=>({...previous,caption}))}
+          placeholder={local('Fotoğrafa yazı ekle','Add text to photo','Text aufs Foto schreiben')} placeholderTextColor="#C9BFC6"
+          accessibilityLabel={local('Fotoğrafa yazı ekle','Add text to photo','Text aufs Foto schreiben')}
+          returnKeyType="done" onSubmitEditing={()=>setAux(undefined)}
+          style={{color:'white',backgroundColor:'#232023',borderRadius:18,minHeight:44,paddingHorizontal:14}}/>
+        {!!edit.caption.trim() && <View style={{flexDirection:'row',justifyContent:'center',gap:5}}>
+          {([['top',local('Üst','Top','Oben')],['center',local('Orta','Middle','Mitte')],['bottom',local('Alt','Bottom','Unten')]] as const)
+            .map(([placement,label])=>chip(label,edit.placement===placement,()=>setEdit(previous=>({...previous,placement}))))}
+        </View>}
+      </View>}
+      {draw&&<View style={{flexDirection:'row',justifyContent:'center',flexWrap:'wrap'}}>
+        {inkColors.map((value,i)=><Pressable key={value} accessibilityRole="button" accessibilityState={{selected:inkColor===value}}
+          accessibilityLabel={local(['Siyah','Beyaz','Pembe','Mavi','Yeşil','Sarı'][i],['Black','White','Pink','Blue','Green','Yellow'][i],['Schwarz','Weiß','Rosa','Blau','Grün','Gelb'][i])}
+          onPress={()=>setInkColor(value)} disabled={locked} style={{width:40,height:44,alignItems:'center',justifyContent:'center'}}>
+          <View style={{width:23,height:23,borderRadius:12,backgroundColor:value,borderWidth:inkColor===value?3:1,borderColor:'white'}} />
+        </Pressable>)}
+        {strokes.length>0&&icon(local('Geri al','Undo','Rückgängig'),<Undo2 color="white" size={19}/>,()=>setStrokes(p=>p.slice(0,-1)))}
+      </View>}
+      {stickerMode&&<View style={{gap:3,paddingHorizontal:12,paddingVertical:4}}>
+        {stickers.length<MAX_PHOTO_STICKERS&&<FlatList horizontal keyboardShouldPersistTaps="always" style={{height:52,flexGrow:0}}
+          contentContainerStyle={{gap:6}} data={chatStickers} initialNumToRender={12} maxToRenderPerBatch={18} windowSize={5}
+          keyExtractor={sticker=>sticker.id} renderItem={({item:sticker})=><Pressable accessibilityRole="button"
+            accessibilityLabel={stickerLabel(sticker,language)} disabled={locked} onPress={()=>addSticker(sticker.id as PhotoStickerArt)}
+            testID={'photo-sticker-'+sticker.id} style={{width:50,height:50,alignItems:'center',justifyContent:'center'}}>
+            <Image source={photoStickerSources[sticker.id]} accessibilityElementsHidden style={{width:45,height:45}} resizeMode="contain"/>
+          </Pressable>}/>}
+        {selectedItem&&<View style={{flexDirection:'row',justifyContent:'center',gap:5}}>
+          {chip(local('Küçült','Smaller','Kleiner'),false,()=>modifySticker(selectedItem.id,{scale:selectedItem.scale-.05}))}
+          {chip(local('Büyüt','Larger','Größer'),false,()=>modifySticker(selectedItem.id,{scale:selectedItem.scale+.05}))}
+          {icon(local('Kaldır','Remove','Entfernen'),<Trash2 color="white" size={19}/>,()=>{
+            setStickers(prev=>prev.filter(s=>s.id!==selectedItem.id));setSelected(undefined);
+          })}
+        </View>}
+      </View>}
+      {!stickerModeInput && (photoCaptionEnabled || oncePresentation === 'available') &&
+        <View style={{marginHorizontal:12,flexDirection:'row',alignItems:'center',borderWidth:1,
+          borderColor:'#545054',borderRadius:26,minHeight:46,paddingHorizontal:4,backgroundColor:'#181719'}}>
+          {photoCaptionEnabled && <TextInput value={description} onChangeText={setDescription}
+            editable={!locked && !once} maxLength={PHOTO_CAPTION_LIMIT} placeholder={t('Açıklama ekle…')}
+            accessibilityLabel={t('Açıklama ekle…')} placeholderTextColor="#C2B9BF" returnKeyType="done"
+            testID="photo-editor-description" style={{flex:1,minHeight:44,paddingHorizontal:12,color:'white'}}/>}
+          {oncePresentation==='available' && !trimPhotoCaption(description) && icon(t('Bir kez görüntüle'),
+            <Text style={{borderWidth:1,borderStyle:'dashed',borderColor:once?spark:'#F9F1F5',color:once?spark:'white',
+              width:22,height:22,borderRadius:11,textAlign:'center',overflow:'hidden'}}>1</Text>,
+            ()=>setOnce(value=>!value),once,'photo-editor-once')}
+        </View>}
+      <View style={{minHeight:60,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:12}}>
+        <Text style={{color:'#E5DBE2'}}>{stickerModeInput
+          ? local('Çıkartma Benimkiler’e eklenir.','Saved to My stickers.','Unter Meine Sticker gespeichert.')
+          : t('Partnerin')}</Text>
+        <Pressable testID="photo-editor-confirm" accessibilityRole="button" accessibilityLabel={once?t('Bir kez görüntüle'):sendLabel}
+          accessibilityState={{disabled:locked,busy}} disabled={locked} onPress={()=>void send()}
+          style={{height:46,minWidth:46,paddingHorizontal:stickerModeInput?14:0,borderRadius:23,alignItems:'center',justifyContent:'center',
+            backgroundColor:locked?'#4C4148':C.pink}}>
+          {stickerModeInput ? <Text style={{color:'white',fontWeight:'700'}}>{busy?'…':local('Kaydet','Save','Speichern')}</Text> :
+            once ? <Check color="white" size={21}/> : <Send color="white" size={21}/>}
+        </Pressable>
+      </View>
+    </KeyboardAvoidingView>
+  </SafeAreaView>;
+
 }
 
 

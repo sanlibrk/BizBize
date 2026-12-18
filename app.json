@@ -70,6 +70,24 @@
           "microphonePermission": false
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": false,
+          "microphonePermission": false,
+          "recordAudioAndroid": false,
+          "barcodeScannerEnabled": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": false,
+          "granularPermissions": [],
+          "preventAutomaticLimitedAccessAlert": true
+        }
+      ],
       "expo-router",
       "expo-splash-screen",
       [

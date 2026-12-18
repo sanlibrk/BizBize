@@ -1,12 +1,13 @@
 import { useColors } from './AppearanceProvider';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Keyboard, Pressable, Text, View } from 'react-native';
+import { Alert, AppState, Keyboard, Modal, Pressable, Text, View } from 'react-native';
 import { AudioQuality, createAudioPlayer, RecordingPresets, requestRecordingPermissionsAsync, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { randomUUID } from 'expo-crypto';
 import { Mic, Play, Square } from 'lucide-react-native';
 import { useTranslation } from '../i18n/provider';
-import { MAX_VOICE_SECONDS, validVoiceRecording } from '../lib/voiceNote';
+import { errorSource } from '../i18n/translate';
+import { MAX_VOICE_SECONDS, validVoiceRecording, voiceAudioMode } from '../lib/voiceNote';
 
 type PlayableVoice = { id: string; voice_bytes?: import('firebase/firestore').Bytes; voice_seconds?: number };
 
@@ -14,13 +15,10 @@ const preset = { ...RecordingPresets.HIGH_QUALITY, sampleRate: 22050, bitRate: 3
   ios: { ...RecordingPresets.HIGH_QUALITY.ios, audioQuality: AudioQuality.MEDIUM } };
 const clean = (file?: File) => { try { if (file?.exists) file.delete(); } catch { /* cache is OS-managed */ } };
 const removeUri = (uri: string | null) => { if (uri?.startsWith('file://')) clean(new File(uri)); };
-const mode = (recording: boolean) => setAudioModeAsync({
-  allowsRecording: recording, playsInSilentMode: false, allowsBackgroundRecording: false,
-  shouldPlayInBackground: false, interruptionMode: 'doNotMix',
-});
+const mode = (recording: boolean, userPlayback = false) => setAudioModeAsync(voiceAudioMode(recording, userPlayback));
 
-export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false }: {
-  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean;
+export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = false, compact = false }: {
+  send: (bytes: Uint8Array, duration: number) => Promise<void>; stopPlayback: () => void; recordingChanged: (active: boolean) => void; attach?: boolean; compact?: boolean;
 }) {
   const C = useColors();
 
@@ -39,7 +37,8 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = f
     clearTimeout(timer.current);
     try {
       const seconds = Math.min(MAX_VOICE_SECONDS, Math.ceil((recorder.getStatus().durationMillis || (Date.now() - started.current)) / 1000));
-      if (recorder.getStatus().isRecording) await recorder.stop();
+      // Finalize paused/interrupted clips too; native stop is a no-op after automatic finish.
+      await recorder.stop();
       if (keep && active.current && recorder.uri) {
         const bytes = await new File(recorder.uri).bytes();
         if (!validVoiceRecording(bytes, seconds)) throw new Error('voice format');
@@ -87,6 +86,11 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = f
         return;
       }
       recorder.record({ forDuration: MAX_VOICE_SECONDS });
+      // Native status can report the requested state even when the microphone did not start.
+      if (!recorder.isRecording) {
+        await recorder.stop().catch(() => {});
+        throw new Error('Recorder did not start');
+      }
       started.current = Date.now();
       state('recording');
       timer.current = setTimeout(() => void finish(true), MAX_VOICE_SECONDS * 1000);
@@ -104,22 +108,44 @@ export function VoiceComposer({ send, stopPlayback, recordingChanged, attach = f
     if (!draft || current.current !== 'idle') return;
     state('working');
     try { await send(draft.bytes, draft.seconds); if (active.current) setDraft(undefined); }
-    catch { if (active.current) Alert.alert(t(attach ? 'Ses kaydı eklenemedi.' : 'Sesli mesaj gönderilemedi.')); }
+    catch (error) {
+      if (active.current) {
+        const title = attach ? 'Ses kaydı eklenemedi.' : 'Sesli mesaj gönderilemedi.';
+        const detail = errorSource(error, title);
+        Alert.alert(t(title), detail === title ? undefined : t(detail));
+      }
+    }
     finally { state('idle'); }
   }
   const label = draft ? t(attach ? 'Ses kaydını ekle' : 'Ses kaydını gönder') : phase === 'recording' ? t('Kaydı durdur') : t('Ses kaydet');
-  return <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
-    {(draft || phase === 'recording') && <Pressable accessibilityRole="button" onPress={() => {
-      if (draft) setDraft(undefined); else void finish(false);
-    }} disabled={phase === 'working'} hitSlop={6}><Text style={{ color: C.pink }}>{t('Vazgeç')}</Text></Pressable>}
-    <Pressable testID="chat-voice-control" accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={{ busy: phase === 'preparing' || phase === 'working' }}
-      disabled={phase === 'preparing' || phase === 'working'} hitSlop={6}
-      onPress={() => { if (draft) void confirm(); else if (phase === 'recording') void finish(true); else void start(); }}>
+  const blocked = phase === 'preparing' || phase === 'working';
+  const cancel = () => { if (!blocked) { if (draft) setDraft(undefined); else void finish(false); } };
+  const action = () => { if (draft) void confirm(); else if (phase === 'recording') void finish(true); else void start(); };
+  const target = { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 } as const;
+  const controls = <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: 8 }}>
+    {(draft || phase === 'recording') && <Pressable accessibilityRole="button" onPress={cancel}
+      disabled={blocked} style={target}><Text style={{ color: C.pink }}>{t('Vazgeç')}</Text></Pressable>}
+    <Pressable testID={compact ? 'chat-voice-action' : 'chat-voice-control'} accessibilityRole="button" accessibilityLabel={label}
+      accessibilityState={{ busy: blocked, disabled: blocked }} disabled={blocked} style={target} onPress={action}>
       {draft ? <Text style={{ color: C.pink }}>{draft.seconds}s {t(attach ? 'Ekle' : 'Gönder')}</Text>
         : phase === 'recording' ? <Square size={22} color={C.pink} /> : <Mic size={23} color={C.pink} />}
     </Pressable>
   </View>;
+  if (!compact) return controls;
+  const modalVisible = phase === 'recording' || !!draft;
+  return <>
+    <Pressable testID="chat-voice-control" accessibilityRole="button" accessibilityLabel={t('Ses kaydet')}
+      accessibilityState={{ busy: blocked, disabled: blocked || modalVisible }}
+      disabled={blocked || modalVisible} style={target} onPress={() => void start()}><Mic size={23} color={C.pink} /></Pressable>
+    <Modal visible={modalVisible} transparent animationType="fade" onRequestClose={cancel}>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: '#0006', justifyContent: 'center', alignItems: 'center', padding: 24 }}>
+        <View style={{ width: '100%', maxWidth: 380, padding: 16, backgroundColor: C.white, borderRadius: 18 }}>
+          <Text style={{ color: C.ink }}>{label}</Text>
+          {controls}
+        </View>
+      </View>
+    </Modal>
+  </>;
 }
 
 export function useVoicePlayback(scope: string) {
@@ -143,7 +169,7 @@ export function useVoicePlayback(scope: string) {
     const bytes = message.voice_bytes.toUint8Array();
     if (!validVoiceRecording(bytes, message.voice_seconds)) throw new Error('Invalid voice note');
     const ticket = generation.current;
-    await mode(false);
+    await mode(false, true);
     if (ticket !== generation.current) return;
     const file = new File(Paths.cache, `biz-voice-${randomUUID()}.m4a`);
     try {

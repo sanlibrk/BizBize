@@ -1,3 +1,4 @@
+import { PHOTO_CAPTION_LIMIT, photoCaptionEnabled } from './photoCaption';
 import { CHAT_DELETED_BODY, canDeleteOwnChatMessage, canDeleteOwnChatMessageForEveryone, canEditOwnChatMessage, chatMessageMutationsEnabled } from './chatMessageMutation';
 import { personalStickerPhoto } from './personalSticker';
 import { chatSticker, stickerLabel } from './chatStickers';
@@ -5,13 +6,14 @@ import { MEMORY_PHOTO_PLACEHOLDER, PHOTO_PLACEHOLDER, privatePhotosEnabled, type
 import { MAX_VOICE_SECONDS, MEMORY_VOICE_PLACEHOLDER, validVoiceRecording, VOICE_PLACEHOLDER, voiceNotesEnabled } from './voiceNote';
 import { validChatReplyId } from './chatReply';
 import { isTaskScope, taskActionPatch, taskActions, taskIsOpen } from '../../firebase/functions/src/task-policy';
+import { deliveryEnabled, shouldConfirmDelivery } from './deliveryPolicy';
 import { commitChatMessage } from './chatCommit';
 import { textAllowed } from '../../firebase/functions/src/content-safety';
 import { deleteUser } from 'firebase/auth';
 import {
   Bytes, collection, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
-  type DocumentData,
+  type DocumentData, type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
@@ -22,6 +24,11 @@ import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '..
 import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
 import { civilDate } from '../features/daily-memories/calendar';
 
+function confirmedMessage(d: QueryDocumentSnapshot): Message {
+  const m = d.data() as Message;
+  const accepted = !d.metadata.hasPendingWrites;
+  return { ...m, sync: { accepted, fresh: accepted && !d.metadata.fromCache, delivered: accepted && m.delivered === true } };
+}
 const db = () => services().firestore;
 const pairRef = (pid: string) => doc(db(), 'sparkPairs', pid);
 const userRef = (uid: string) => doc(db(), 'sparkUsers', uid);
@@ -73,7 +80,7 @@ export async function loadSparkShared(uid: string): Promise<SharedData> {
     getDocsFromServer(query(collection(room.ref, 'messages'), orderBy('created_at', 'desc'), limit(120))),
     getDocsFromServer(collection(room.ref, 'locations')),
   ]);
-  return { ...parts, messages: messages.docs.map(d => d.data() as Message).reverse(),
+  return { ...parts, messages: messages.docs.map(confirmedMessage).reverse(),
     locations: locations.docs.map(d => d.data() as LiveLocation) };
 }
 export function watchSparkShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void) {
@@ -100,9 +107,22 @@ export function watchSparkShared(uid: string, onData: (data: SharedData) => void
       update({ members: shape(next, room).members });
       if (room.status !== 'active' || open) return;
       open = true; const version = generation;
+      const peer = room.members.length === 2 ? room.members.find(member => member !== uid) : undefined;
+      const attempted = new Set<string>();
       sharedStops = [
-        onSnapshot(query(collection(ref, 'messages'), orderBy('created_at', 'desc'), limit(120)), data => {
-          if (version === generation) update({ messages: data.docs.map(d => d.data() as Message).reverse() });
+        onSnapshot(query(collection(ref, 'messages'), orderBy('created_at', 'desc'), limit(120)), { includeMetadataChanges: true }, data => {
+          if (version !== generation) return;
+          const messages = data.docs.map(confirmedMessage).reverse();
+          update({ messages });
+          if (!deliveryEnabled || !peer || data.metadata.fromCache || services().auth.currentUser?.uid !== uid) return;
+          const current = new Set(messages.filter(m => m.delivery_v === 1 && !m.delivered).map(m => m.id));
+          for (const id of attempted) if (!current.has(id)) attempted.delete(id);
+          for (const m of messages) {
+            if (!shouldConfirmDelivery(m, next, peer, uid) || attempted.has(m.id)) continue;
+            attempted.add(m.id);
+            // One small update per new message; no extra subscription or push-based inference.
+            void sparkWrite(() => updateDoc(doc(ref, 'messages', m.id), { delivered: true })).catch(() => {});
+          }
         }, failed),
         onSnapshot(collection(ref, 'locations'), data => {
           if (version === generation) update({ locations: data.docs.map(d => d.data() as LiveLocation) });
@@ -250,7 +270,8 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
           || sticker || args.task_scope !== undefined || voice !== undefined || duration !== undefined))
           throw new Error('Kişisel sticker geçersiz.');
         if (photo !== undefined && (!privatePhotosEnabled || !photo || voice !== undefined
-          || args.kind !== 'text' || args.body !== PHOTO_PLACEHOLDER || !validPrivatePhoto(photo)))
+          || args.kind !== 'text' || !validPrivatePhoto(photo) || (args.body !== PHOTO_PLACEHOLDER
+            && (!photoCaptionEnabled || typeof args.body !== 'string' || args.body.length > PHOTO_CAPTION_LIMIT))))
           throw new Error('Fotoğraf hazırlanamadı.');
         if (voice !== undefined && (!voiceNotesEnabled || args.kind !== 'text' || args.body !== VOICE_PLACEHOLDER
           || !(voice instanceof Uint8Array) || typeof duration !== 'number' || duration > MAX_VOICE_SECONDS
@@ -266,6 +287,7 @@ export async function sparkCall(name: string, args: Record<string, unknown>): Pr
         const messageRef = doc(room.ref, 'messages', String(args.id));
         const message = { id:args.id, author_id:uid, couple_id:room.pid,
           kind:args.kind, body:args.body, completed_at:null, memory_id:null, created_at:now(),
+          ...(deliveryEnabled && args.kind === 'text' ? { delivery_v: 1 } : {}),
           ...(chatMessageMutationsEnabled && args.kind === 'text' ? {server_created_at:serverTimestamp()} : {}),
           ...(isTaskScope(scope) ? { task_scope: scope } : {}),
           ...(replyTo ? { reply_to: replyTo } : {}),

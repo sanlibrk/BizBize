@@ -1,12 +1,13 @@
 import { useColors } from './AppearanceProvider';
 import type { ThemeColors } from '../lib/themePreferences';
 import React, { memo, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { Clock3, Search } from 'lucide-react-native';
+import { FlatList, Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Clock3, Plus, Search } from 'lucide-react-native';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
 import { type ChatSticker, type StickerMood, type StickerCharacter, chatStickers, chatSticker, findStickers, stickerCategory, stickerHasText, stickerLabel } from '../lib/chatStickers';
 import { illustratedStickerImages } from '../lib/illustratedStickerImages';
 import { useTranslation } from '../i18n/provider';
+import { finishStickerPanelDrag, isStickerPanelDrag, stickerPanelDragHeight, stickerPanelHeights, type StickerPanelMode } from '../lib/chatComposerGesture';
 
 const ink = '#322B29', rose = '#DB607E';
 const heart = 'M0 4 C0 -4 10 -7 15 0 C20 -7 30 -4 30 4 C30 13 15 21 15 21 S0 13 0 4';
@@ -126,9 +127,10 @@ function rowsFor(group:string, stickers:readonly ChatSticker[], columns:number):
     id:group+'-'+i, stickers:stickers.slice(i*columns,(i+1)*columns),
   }));
 }
-export default function StickerPanel({ recent, busy, onPick, personal }: {
+export default function StickerPanel({ recent, busy, onPick, personal, keyboardHeight, onDismiss }: {
   recent:readonly string[]; busy:boolean; onPick:(sticker:ChatSticker)=>void;
-  personal?:(options:{recentOnly:boolean; query:string})=>React.ReactNode;
+  keyboardHeight?:number; onDismiss?:()=>void;
+  personal?:(options:{recentOnly:boolean;query:string;createRequest:number})=>React.ReactNode;
 }) {
   const C = useColors(), styles = makestyles(C);
   const { language } = useTranslation();
@@ -141,7 +143,20 @@ export default function StickerPanel({ recent, busy, onPick, personal }: {
   const queryInput = useRef<React.ElementRef<typeof TextInput>>(null);
   const searching = Boolean(query.trim());
   const columns = width >= 650 ? 7 : width >= 370 ? 5 : 4;
-  const maxHeight = Math.max(74,Math.min(220,height*.28));
+  const [mode,setMode] = useState<StickerPanelMode>('compact');
+  const [dragHeight,setDragHeight] = useState<number>();
+  const [createRequest,setCreateRequest] = useState(0);
+  const heights = useMemo(()=>stickerPanelHeights(height,keyboardHeight),[height,keyboardHeight]);
+  const handle = useMemo(()=>PanResponder.create({
+    onMoveShouldSetPanResponder:(_,gesture)=>isStickerPanelDrag(gesture),
+    onPanResponderMove:(_,gesture)=>setDragHeight(stickerPanelDragHeight(mode,gesture.dy,heights)),
+    onPanResponderRelease:(_,gesture)=>{
+      setDragHeight(undefined);
+      const next=finishStickerPanelDrag(mode,gesture.dy,heights);
+      if (next==='dismiss') onDismiss?.(); else setMode(next);
+    },
+    onPanResponderTerminate:()=>setDragHeight(undefined),
+  }),[heights,mode,onDismiss]);
   const searchLabel = ['Çıkartma ara','Search stickers','Sticker suchen'][locale];
   const rows = useMemo(() => {
     if (source==='recent') return rowsFor('recent',recent.flatMap(id=>chatSticker(id)??[]),columns);
@@ -160,15 +175,32 @@ export default function StickerPanel({ recent, busy, onPick, personal }: {
     ['official','Rex & Teddy','Rex & Teddy','Rex & Teddy'],
     ['mine','Benimkiler','My stickers','Meine Sticker'],
   ] as const;
-  return <View testID="chat-sticker-panel" style={styles.panel}>
+  return <View testID="chat-sticker-panel" style={[styles.panel,{height:dragHeight??heights[mode]}]}>
+    <View {...handle.panHandlers} testID="chat-sticker-drag-handle"
+      accessibilityRole="adjustable"
+      accessibilityLabel={['Çıkartma paneli boyutu','Sticker panel size','Größe der Sticker-Auswahl'][locale]}
+      accessibilityActions={[{name:'increment'},{name:'decrement'}]}
+      onAccessibilityAction={e=>{
+        if(e.nativeEvent.actionName==='increment') setMode('expanded');
+        if(e.nativeEvent.actionName==='decrement') {
+          if(mode==='expanded') setMode('compact'); else onDismiss?.();
+        }
+      }} style={styles.dragHandle}><View style={styles.dragMark}/></View>
+    <View style={styles.sourceRow}>
     <View accessibilityRole="tablist" style={styles.tabs}>
       {sources.filter(([id])=>id!=='mine'||personal).map(([id,...labels])=>
         <Pressable key={id} testID={id==='recent'?'chat-sticker-tab-recent':'chat-sticker-source-'+id}
-          onPress={()=>{setQuery('');setSource(id);}}
+          onPress={()=>{setQuery('');setSource(id);setCreateRequest(0);}}
           accessibilityRole="tab" accessibilityState={{selected:id===source}} accessibilityLabel={labels[locale]}
           style={[styles.tab,id===source&&styles.selected]}>
           {id==='recent'? <Clock3 size={21} color={C.ink}/> : <Text style={styles.tabText}>{labels[locale]}</Text>}
         </Pressable>)}
+    </View>
+    {personal && <Pressable testID="chat-sticker-create-shortcut" accessibilityRole="button" disabled={busy}
+      accessibilityLabel={['Çıkartma oluştur','Create sticker','Sticker erstellen'][locale]}
+      onPress={()=>{setQuery('');setSource('mine');setCreateRequest(n=>n+1);}} style={styles.createShortcut}>
+      <Plus color={C.pink} size={20}/>
+    </Pressable>}
     </View>
     {source==='recent' ? <Text accessibilityRole="header" style={styles.packTitle}>{sources[0][locale+1]}</Text> :
       <View style={styles.search}>
@@ -180,12 +212,12 @@ export default function StickerPanel({ recent, busy, onPick, personal }: {
           autoCapitalize="none" autoCorrect={false} maxLength={80}/>
       </View>}
     {source==='official' && <>
-      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={styles.filterStrip} contentContainerStyle={styles.tabs}>
         {characters.map(([id,...labels])=><Pressable key={id} testID={'chat-sticker-character-'+id}
           onPress={()=>setCharacter(id)} accessibilityRole="tab" accessibilityState={{selected:id===character}}
           style={[styles.tab,id===character&&styles.selected]}><Text style={styles.tabText}>{labels[locale]}</Text></Pressable>)}
       </ScrollView>
-      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
+      <ScrollView horizontal keyboardShouldPersistTaps="always" showsHorizontalScrollIndicator={false} style={styles.filterStrip} contentContainerStyle={styles.tabs}>
         {tabs.map(([id,...labels])=><Pressable key={id} testID={'chat-sticker-tab-'+id} onPress={()=>setTab(id)}
           accessibilityRole="tab" accessibilityState={{selected:id===tab}} style={[styles.tab,id===tab&&styles.selected]}>
           <Text style={styles.tabText}>{labels[locale]}</Text>
@@ -193,7 +225,7 @@ export default function StickerPanel({ recent, busy, onPick, personal }: {
       </ScrollView>
     </>}
     {source==='recent'&& <Text accessibilityRole="header" style={styles.packTitle}>Rex &amp; Teddy</Text>}
-    {source!=='mine' && <FlatList key={source+':'+tab+':'+character} keyboardShouldPersistTaps="always" style={{maxHeight:source==='recent' ? Math.min(maxHeight,122):maxHeight}}
+    {source!=='mine' && <FlatList key={source+':'+tab+':'+character} keyboardShouldPersistTaps="always" style={source==='recent' ? styles.recents : styles.grid}
       data={rows} keyExtractor={row=>row.id} initialNumToRender={6} maxToRenderPerBatch={5} windowSize={5}
       ListEmptyComponent={<Text style={styles.empty}>{source==='recent'
         ? ['Gönderdiğin çıkartmalar burada görünür.','Sent stickers will appear here.','Hier erscheinen gesendete Sticker.'][locale]
@@ -205,19 +237,27 @@ export default function StickerPanel({ recent, busy, onPick, personal }: {
           style={({pressed})=>[styles.cell,{width:`${(100-2*columns)/columns}%`},pressed&&styles.selected]}>
           <StickerArt sticker={sticker} size={54}/>
         </Pressable>)}</View>}/>}
-    {source!=='official' && personal?.({recentOnly:source==='recent',query:source==='mine'?query:''})}
+    {source!=='official' && personal && <View style={styles.grid}>{personal({recentOnly:source==='recent',query:source==='mine'?query:'',createRequest:source==='mine'?createRequest:0})}</View>}
   </View>;
 }
 const makestyles = (C:ThemeColors) => StyleSheet.create({
-  panel:{paddingTop:6,gap:3},
+  panel:{paddingHorizontal:6,gap:2,flexShrink:1,overflow:'hidden',backgroundColor:C.white,
+    borderTopLeftRadius:18,borderTopRightRadius:18,borderColor:C.line,borderTopWidth:1},
+  dragHandle:{height:24,flexShrink:0,alignItems:'center',justifyContent:'center'},
+  dragMark:{width:36,height:4,borderRadius:4,backgroundColor:C.muted,opacity:.48},
+  sourceRow:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:3,flexShrink:0},
+  createShortcut:{minWidth:42,minHeight:38,borderRadius:10,alignItems:'center',justifyContent:'center',backgroundColor:C.pale},
+  filterStrip:{flexGrow:0,flexShrink:0},
+  grid:{flex:1,minHeight:0},
+  recents:{flexShrink:1,maxHeight:104},
   packTitle:{color:C.ink,fontSize:13,fontWeight:'700',paddingVertical:3},
   search:{flexDirection:'row',alignItems:'center',gap:8,paddingHorizontal:10,backgroundColor:C.cream,borderRadius:10},
   searchButton:{minWidth:36,minHeight:36,alignItems:'center',justifyContent:'center'},
   query:{flex:1,minHeight:36,fontSize:14,color:C.ink},
   tabs:{flexDirection:'row',gap:3},
-  tab:{minWidth:44,minHeight:44,borderRadius:10,justifyContent:'center',alignItems:'center',paddingHorizontal:8},
+  tab:{minWidth:44,minHeight:34,borderRadius:10,justifyContent:'center',alignItems:'center',paddingHorizontal:8},
   tabText:{color:C.ink,fontSize:12,fontWeight:'600'},
   selected:{backgroundColor:C.pale},
-  cell:{minHeight:60,borderRadius:9,alignItems:'center',justifyContent:'center'},
+  cell:{minHeight:50,borderRadius:9,alignItems:'center',justifyContent:'center'},
   empty:{color:C.muted,paddingVertical:10},
 });

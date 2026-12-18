@@ -2,14 +2,25 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { Bytes, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from 'firebase/firestore';
-import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, validVoiceRecording, VOICE_PLACEHOLDER } from '../src/lib/voiceNote';
+import { Bytes, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
+import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, validVoiceRecording, voiceAudioMode, VOICE_PLACEHOLDER } from '../src/lib/voiceNote';
 
 const clip = (size = 30) => {
   const bytes = new Uint8Array(size);
   bytes.set([102,116,121,112],4);
   return bytes;
 };
+test('iOS keeps recording, manual playback and idle in separate valid modes', () => {
+  const capture = voiceAudioMode(true);
+  // Expo Audio iOS 58.0.12 AudioUtils.validateAudioMode throws on recording + silent=false.
+  assert.equal(capture.allowsRecording, true);
+  assert.equal(capture.playsInSilentMode, true);
+  assert.equal(capture.allowsBackgroundRecording, false);
+  assert.equal(capture.shouldPlayInBackground, false);
+  assert.deepEqual(voiceAudioMode(false), { ...capture, allowsRecording: false, playsInSilentMode: false });
+  assert.deepEqual(voiceAudioMode(false, true), { ...capture, allowsRecording: false });
+});
+
 test('Voice media rejects unsupported headers, oversize payloads, and invalid duration', () => {
   assert.equal(validVoiceRecording(clip(), 1), true);
   assert.equal(validVoiceRecording(clip(MAX_VOICE_BYTES), MAX_VOICE_SECONDS), true);
@@ -41,7 +52,7 @@ test('Voice messages: private, bounded, legacy-compatible, and deleted with the 
     const audio = (id: string, voice_bytes: unknown = Bytes.fromUint8Array(clip()), voice_seconds: unknown = 2) =>
       ({ ...text(id), body:VOICE_PLACEHOLDER, voice_bytes, voice_seconds });
     await assertSucceeds(setDoc(ref(a,'legacy'),text('legacy')));
-    await assertSucceeds(setDoc(ref(a,'clip'),{...audio('clip'),reply_to:'legacy'}));
+    await assertSucceeds(setDoc(ref(a,'clip'),{...audio('clip'),reply_to:'legacy',server_created_at:serverTimestamp()}));
     const partner = (await assertSucceeds(getDoc(ref(b,'clip')))).data()!;
     assert.equal(partner.kind, 'text');
     assert.equal(partner.body, VOICE_PLACEHOLDER);

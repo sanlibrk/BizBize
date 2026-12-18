@@ -9,3 +9,15 @@ export function validVoiceRecording(bytes: Uint8Array, duration: number): boolea
 }
 
 export const MEMORY_VOICE_PLACEHOLDER = 'Sesli anı';
+
+// Expo Audio on iOS rejects allowsRecording=true with playsInSilentMode=false.
+// User-triggered playback must be audible even in silent mode; idle never enables recording.
+export function voiceAudioMode(recording: boolean, userPlayback = false) {
+  return {
+    allowsRecording: recording,
+    playsInSilentMode: recording || userPlayback,
+    allowsBackgroundRecording: false,
+    shouldPlayInBackground: false,
+    interruptionMode: 'doNotMix' as const,
+  };
+}

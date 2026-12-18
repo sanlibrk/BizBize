@@ -35,6 +35,16 @@ module.exports = ({ config }) => {
         || process.env.BIZBIZE_PHOTO_RULES_ACKNOWLEDGED !== '1')) {
     throw new Error('Verify the deployed, backward-compatible private photo/media report rules and indexes before archiving.');
   }
+  const caption = process.env.EXPO_PUBLIC_BIZBIZE_PHOTO_CAPTION === '1';
+  const receipts = process.env.EXPO_PUBLIC_BIZBIZE_DELIVERY_RECEIPTS === '1';
+  const spark = process.env.EXPO_PUBLIC_FIREBASE_PRODUCT === 'spark-notes';
+  const liveFirestore = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID === 'biz-bize-65c02';
+  if (caption && (!photos || !spark || (liveFirestore && (
+    process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_PHOTO_CAPTION_RULES_ACKNOWLEDGED !== '1'
+  )))) throw new Error('Photo captions require the verified Spark Notes photo rules.');
+  if (receipts && (!spark || (liveFirestore && (
+    process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_DELIVERY_RULES_ACKNOWLEDGED !== '1'
+  )))) throw new Error('Delivery receipts require the verified Spark Notes receipt rules.');
   const presence = process.env.EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE === '1';
   if (presence && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
     throw new Error('Private chat status requires the Spark Notes Firestore backend.');
@@ -71,6 +81,8 @@ module.exports = ({ config }) => {
       'Bu izin, kayıt düğmesine dokunduğunda sesli mesaj veya sesli anı kaydetmek için kullanılır.';
     if (photos) config.modResults.NSCameraUsageDescription =
       'Partnerine göndermek için fotoğraf çekmeyi seçtiğinde kamera kullanılır. Fotoğraf onaylamadan gönderilmez.';
+    if (photos) config.modResults.NSPhotoLibraryUsageDescription =
+      "Yalnızca Son fotoğrafları göster’e dokunduğunda, izin verdiğin fotoğrafları kamera ekranında göstermek için kullanılır. Fotoğraflar onaylamadan gönderilmez.";
     return config;
   });
 };

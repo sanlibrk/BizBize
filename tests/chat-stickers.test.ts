@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { chatSticker, chatStickers, findStickers, messageSticker, rememberSticker, stickerCategory, stickerHasText, stickerLabel } from '../src/lib/chatStickers';
 
 test('Built-in stickers have stable IDs, translations and readable legacy fallbacks', async () => {
@@ -71,7 +71,12 @@ test('Sticker writes preserve pair privacy, replies and old text compatibility',
     await assertSucceeds(setDoc(ref(a,'sticker'),{...message('sticker'),sticker_id:'rex-laugh',reply_to:'text'}));
     assert.equal((await assertSucceeds(getDoc(ref(b,'sticker')))).data()?.body,'Rex · Kahkaha');
     await assertSucceeds(setDoc(ref(b,'back'),{...message('back','b'),body:'Teddy · Sarılalım',sticker_id:'duo-hug',reply_to:'sticker'}));
-    await assertSucceeds(setDoc(ref(a,'new-release-sticker'),{...message('new-release-sticker'),sticker_id:'rt-333'}));
+    for (const id of ['rt-01', 'rt-99', 'rt-100', 'rt-333']) {
+      const sticker = chatSticker(id)!;
+      await assertSucceeds(setDoc(ref(a,id),{...message(id),body:stickerLabel(sticker,'tr'),
+        sticker_id:id,server_created_at:serverTimestamp()}));
+      assert.equal((await assertSucceeds(getDoc(ref(b,id)))).data()?.sticker_id,id);
+    }
     await assertFails(setDoc(ref(a,'unknown-release-sticker'),{...message('unknown-release-sticker'),sticker_id:'rt-334'}));
     await assertFails(getDoc(ref(outsider,'sticker')));
     await assertFails(setDoc(ref(outsider,'outside'),{...message('outside','c'),sticker_id:'duo-hug'}));
@@ -79,6 +84,11 @@ test('Sticker writes preserve pair privacy, replies and old text compatibility',
     await assertFails(setDoc(ref(a,'unknown'),{...message('unknown'),sticker_id:'rex-unknown'}));
     await assertFails(setDoc(ref(a,'task'),{...message('task'),kind:'task',sticker_id:'teddy-pout'}));
     await assertFails(updateDoc(ref(b,'sticker'),{sticker_id:'duo-hug'}));
+    await env.withSecurityRulesDisabled(async ctx=>{
+      await setDoc(doc(ctx.firestore(),'sparkBlocks','b','accounts','a'),{});
+    });
+    await assertFails(setDoc(ref(a,'blocked'),{...message('blocked'),sticker_id:'rt-01'}));
+    await assertFails(setDoc(ref(b,'blocker'),{...message('blocker','b'),sticker_id:'rt-01'}));
   } finally { await env.cleanup(); }
 });
 

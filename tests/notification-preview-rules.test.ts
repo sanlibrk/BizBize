@@ -57,7 +57,7 @@ test('notification preview is granted only for an opted-in live receiving regist
     await assertFails(getDocs(collection(relay,'sparkPairs',pid,'messages')));
     for(const fields of [
       {voice_bytes:Bytes.fromUint8Array(new Uint8Array(30)),voice_seconds:1},
-      {photo_bytes:Bytes.fromUint8Array(new Uint8Array(30)),photo_width:10,photo_height:12},
+      {body:'Private photo caption must never be a notification preview',photo_bytes:Bytes.fromUint8Array(new Uint8Array(30)),photo_width:10,photo_height:12},
       {sticker_id:'anything'},
       {edited_at:stamp},
       {deleted_at:stamp},

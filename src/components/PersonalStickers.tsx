@@ -1,5 +1,5 @@
 import { useColors } from './AppearanceProvider';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Alert, Image, KeyboardAvoidingView, Modal, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 import { randomUUID } from 'expo-crypto';
@@ -18,8 +18,10 @@ import { normalizeStickerSearch, stickerSearchWords } from '../lib/chatStickers'
 
 function boxFor(scope:string) { return new Directory(Paths.cache, 'personal-stickers-v1', scope); }
 
-export function PersonalStickers({ scope, busy, onSend, recentOnly = false, query = '' }: {
-  scope: string; busy:boolean; recentOnly?:boolean; query?:string; onSend: (image:PrivatePhoto) => Promise<void>;
+function makePersonalStickerName() { return Date.now() + '-' + randomUUID(); }
+
+export function PersonalStickers({ scope, busy, onSend, recentOnly = false, query = '', createRequest = 0 }: {
+  scope: string; busy:boolean; recentOnly?:boolean; query?:string; createRequest?:number; onSend: (image:PrivatePhoto) => Promise<void>;
 }) {
   const C = useColors();
 
@@ -42,7 +44,7 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
   const [metadata,setMetadata] = useState<PersonalStickerMetadata>({});
   const storedMeta = useRef<PersonalStickerMetadata>({});
   const metaKey = personalStickerMetadataKey(scope);
-  const active = useRef(true), lock = useRef(false);
+  const active = useRef(true), lock = useRef(false), editorOperation = useRef(false);
   const dir = boxFor(scope);
   function refresh() {
     try {
@@ -95,43 +97,53 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
     if (active.current) { setSelected(next.id); setNewCategory(undefined); setCategoryError(false); }
   });
   const add = () => run(async () => {
+    if (files.length >= MAX_PERSONAL_STICKERS) {
+      Alert.alert(tr('Önce bir çıkartma kaldır.', 'Remove one sticker first.', 'Entferne zuerst einen Sticker.'));
+      return;
+    }
     const picked = await pickPhoto('gallery', true);
     if (!active.current || !picked || picked === 'denied') return;
     if (!personalStickerPhoto(picked)) throw new Error('Invalid sticker');
     close(); setSelected('uncategorized');
     if (photoEditorAvailable) setEditorDraft(picked); else setDraft(picked);
   });
-  const save = () => run(async () => {
-    if (!active.current || !draft || !personalStickerPhoto(draft)) return;
-    if (files.length >= MAX_PERSONAL_STICKERS) {
-      Alert.alert(tr('Önce bir sticker kaldır.', 'Remove one sticker first.', 'Entferne zuerst einen Sticker.'));
-      return;
-    }
+  const handledCreateRequest=useRef(0);
+  const openFromShortcut=useEffectEvent(()=>{void add();});
+  useEffect(()=>{
+    if (!createRequest) { handledCreateRequest.current=0; return; }
+    if (recentOnly || !ready || busy || working || handledCreateRequest.current===createRequest) return;
+    handledCreateRequest.current=createRequest;
+    queueMicrotask(()=>{if(active.current) openFromShortcut();});
+  },[createRequest,recentOnly,ready,busy,working]);
+  const saveSticker = async (image:PrivatePhoto, category:PersonalStickerCategory) => {
+    if (!active.current) return;
+    if (!personalStickerPhoto(image) || files.length >= MAX_PERSONAL_STICKERS) throw new Error('Invalid sticker');
     dir.create({intermediates:true,idempotent:true});
-    const name = Date.now() + '-' + randomUUID();
+    const name = makePersonalStickerName();
     const temp = new File(dir, name + '.tmp');
     try {
       temp.create();
-      await temp.write(draft.bytes);
+      await temp.write(image.bytes);
       if (!active.current) return;
       const dest = new File(dir, name + '.jpg');
       await temp.move(dest);
       if (!active.current) return;
       try {
-        if (selected !== 'uncategorized') {
-          await writeMetadata({...storedMeta.current,[dest.name]:{category:selected}},[...files.map(f=>f.name),dest.name]);
+        if (category !== 'uncategorized') {
+          await writeMetadata({...storedMeta.current,[dest.name]:{category}},[...files.map(f=>f.name),dest.name]);
         }
       } catch (error) {
         if (dest.exists) dest.delete();
         throw error;
       }
       if (!active.current) return;
-      setFilter(selected === 'uncategorized' ? 'all' : selected);
+      setFilter(category === 'uncategorized' ? 'all' : category);
       close(); refresh();
     } finally {
       try { if (temp.name.endsWith('.tmp') && temp.exists) temp.delete(); } catch { /* best effort */ }
     }
-  });
+  };
+  const save = () => run(async()=>{if(draft) await saveSticker(draft,selected);});
   const moveCategory = () => run(async () => {
     if (!editing?.exists) return;
     await writeMetadata({...storedMeta.current,[editing.name]:{...storedMeta.current[editing.name],category:selected}},files.map(f=>f.name));
@@ -175,13 +187,13 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
       <Text style={{color:selected===id?C.ink:'white'}}>{name}</Text>
     </Pressable>)}
   </ScrollView>;
-  return <View testID="personal-sticker-picker">
+  return <View testID="personal-sticker-picker" style={{flex:1,minHeight:0}}>
     {recentOnly && <Text accessibilityRole="header" style={{color:C.ink,fontWeight:'700',paddingVertical:3}}>{tr('Benimkiler','My stickers','Meine Sticker')}</Text>}
     {!recentOnly && <Pressable testID="personal-sticker-create" accessibilityRole="button" disabled={locked}
       onPress={() => void add()} style={{minHeight:44,justifyContent:'center'}}>
       <Text style={{color:C.pink,fontWeight:'700'}}>{tr('＋ Çıkartma oluştur', '＋ Create sticker', '＋ Sticker erstellen')}</Text>
     </Pressable>}
-    {!recentOnly && (files.length>0 || categories.length>0) && <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={{gap:4}}>
+    {!recentOnly && (files.length>0 || categories.length>0) && <ScrollView horizontal keyboardShouldPersistTaps="always" style={{flexGrow:0,flexShrink:0}} contentContainerStyle={{gap:4}}>
       {choices.map(([id,label])=><Pressable key={id} testID={'personal-sticker-filter-'+id}
         accessibilityRole="tab" accessibilityState={{selected:filter===id}} onPress={()=>setFilter(id)}
         style={{minHeight:44,paddingHorizontal:10,borderRadius:8,justifyContent:'center',backgroundColor:filter===id?C.pale:'transparent'}}>
@@ -193,7 +205,7 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
         : words.length ? tr('Bu adla kategori bulunamadı.','No matching category.','Keine passende Kategorie.')
         : tr('Bu kategoride çıkartma yok.','No stickers in this category.','Keine Sticker in dieser Kategorie.')}
     </Text>}
-    {!!visible.length && <ScrollView keyboardShouldPersistTaps="always" style={{maxHeight:recentOnly ? 116 : Math.max(64,Math.min(200,height*.24))}}
+    {!!visible.length && <ScrollView keyboardShouldPersistTaps="always" style={{flex:1,minHeight:0}}
       contentContainerStyle={{gap:8,paddingVertical:3,flexDirection:'row',flexWrap:'wrap'}}>
       {visible.map((file,i) => <Pressable key={file.name} testID="personal-sticker-send" accessibilityRole="button"
         accessibilityLabel={tr('Kişisel sticker', 'Personal sticker', 'Persönlicher Sticker') + ' ' + (i+1)}
@@ -214,14 +226,12 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
         <Image source={{uri:file.uri}} style={{width:54,height:54,borderRadius:8}} resizeMode="cover" />
       </Pressable>)}
     </ScrollView>}
-    <Modal visible={Boolean(editorDraft || preview || editing)} animationType="fade" transparent onRequestClose={() => { if (!locked) close(); }}>
-      {editorDraft ? <View accessibilityViewIsModal style={{flex:1,backgroundColor:'#000B',padding:18}}>
-        {editorDraft && <ChatPhotoEditor mode="sticker" photo={editorDraft} disabled={locked}
-          onConfirm={async edited => {
-            if (!active.current || !personalStickerPhoto(edited)) throw new Error('Invalid sticker');
-            setEditorDraft(undefined); setDraft(edited);
-          }} onCancel={close}/>}
-      </View> : <KeyboardAvoidingView behavior="padding" accessibilityViewIsModal style={{flex:1,backgroundColor:'#000B'}}>
+    <Modal visible={!!editorDraft} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => { if (!locked && !editorOperation.current) close(); }}>
+      {editorDraft && <ChatPhotoEditor operationRef={editorOperation} mode="sticker" photo={editorDraft} disabled={locked}
+        onConfirm={edited=>saveSticker(edited,'uncategorized')} onCancel={() => { if (!editorOperation.current) close(); }}/>}
+    </Modal>
+    <Modal visible={Boolean(preview || editing)} animationType="fade" transparent onRequestClose={() => { if (!locked) close(); }}>
+      <KeyboardAvoidingView behavior="padding" accessibilityViewIsModal style={{flex:1,backgroundColor:'#000B'}}>
         <ScrollView testID="personal-sticker-dialog-scroll" keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive" contentInsetAdjustmentBehavior="always"
           style={{flex:1}} contentContainerStyle={{flexGrow:1,justifyContent:'center',alignItems:'center',gap:10,padding:18}}>
@@ -263,7 +273,7 @@ export function PersonalStickers({ scope, busy, onSend, recentOnly = false, quer
           {editing && newCategory === undefined && <Button title={tr('Kaldır','Remove','Entfernen')} secondary disabled={locked} onPress={removeEdited} />}
           <Button title={tr('Vazgeç', 'Cancel', 'Abbrechen')} secondary disabled={locked} onPress={close} />
         </ScrollView>
-      </KeyboardAvoidingView>}
+      </KeyboardAvoidingView>
     </Modal>
   </View>;
 }

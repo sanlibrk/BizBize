@@ -6,6 +6,10 @@ export type Memory = Coordinate & {
   happened_on: string; photo_path: string; photo_url?: string; created_at: string;
 };
 export type Message = import("./lib/privatePhoto").PrivatePhotoRecord & {
+  // sync is local-only metadata, never written to Firestore.
+  sync?: { accepted: boolean; fresh: boolean; delivered: boolean };
+  delivery_v?: 1;
+  delivered?: true;
   sticker_id?: string;
   photo_sticker?: true;
   server_created_at?: import("firebase/firestore").Timestamp;

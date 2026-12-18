@@ -37,12 +37,13 @@ const event={name:root+'/pushReleaseQueue/'+messageId,fields:{
   pair_id:str(pairId),sender:str(sender),recipient:str(recipient),queued_at:time(now-3000),
 }};
 const paths={ preview:'/sparkPairs/'+pairId+'/messages/'+messageId, device:'/sparkPushDevices/'+recipient, event:'/pushReleaseQueue/'+messageId };
-async function simulate({flag=true,oldConsent=now-4000,changed=false,blocked=false,denied=false,extra=false,replaced=false,edited=false}={}){
+async function simulate({flag=true,oldConsent=now-4000,changed=false,blocked=false,denied=false,extra=false,replaced=false,edited=false,tone,latestTone,inactive=false}={}){
   const calls=[], sent=[], cache=new Map();
   let deviceCalls=0,eventCalls=0;
   const device={fields:{owner:str(recipient),pair_id:str(pairId),token:str('ExpoPushToken[fixture_123456789]'),
     registration_id:str(registration),language:str('en'),optedInAt:time(now-6000),expiresAt:time(now+50000),
-    optIn:{booleanValue:true},sessionActive:{booleanValue:true},
+    platform:str('ios'),optIn:{booleanValue:!inactive},sessionActive:{booleanValue:true},
+    ...(tone ? {soundPreference:str(tone)} : {}),
     ...(oldConsent===null?{}:{contentPreviewAt:time(oldConsent)}),
   }};
   const gateway=makeClientQueue({projectId,mode:'release',allowContentPreview:flag,getIdToken:async()=>'synthetic',
@@ -60,6 +61,7 @@ async function simulate({flag=true,oldConsent=now-4000,changed=false,blocked=fal
       if(path===paths.device){
         if(++deviceCalls>1&&changed) return Response.json({fields:{...device.fields,contentPreviewAt:undefined}});
         if(deviceCalls>1&&replaced) return Response.json({fields:{...device.fields,token:str('ExpoPushToken[fixture_second]')}});
+        if(deviceCalls>1&&latestTone!==undefined) return Response.json({fields:{...device.fields,soundPreference:latestTone?str(latestTone):undefined}});
         return Response.json(device);
       }
       if(path===paths.preview){
@@ -94,4 +96,14 @@ test('explicit consent may read only one masked body; revoke, media/denied and e
     const result=await simulate(config);
     assert.equal(result.result,'skipped');assert.deepEqual(result.sent,[]);
   }
+});
+
+test('release push retains chosen audio and rechecks audio when resolving text preview', async()=>{
+  const configured=await simulate({tone:'chime', flag:false});
+  assert.equal(configured.sent[0].sound,'biz_chime.wav');
+  const changed=await simulate({tone:'chime',latestTone:'spark'});
+  assert.equal(changed.sent[0].sound,'biz_spark.wav');
+  const silent=await simulate({tone:'chime',latestTone:null});
+  assert.ok(!Object.hasOwn(silent.sent[0],'sound'));
+  assert.equal((await simulate({tone:'chime',inactive:true})).result,'skipped');
 });

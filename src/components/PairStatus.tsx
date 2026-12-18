@@ -1,3 +1,4 @@
+import { deliveryEnabled } from '../lib/deliveryPolicy';
 import { useColors } from './AppearanceProvider';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AppState, Switch, View } from 'react-native';
@@ -21,6 +22,7 @@ function useForeground() {
   const [foreground, set] = useState(() => AppState.currentState === 'active');
   useEffect(() => {
     const listener = AppState.addEventListener('change', state => set(state === 'active'));
+    set(AppState.currentState === 'active');
     return () => listener.remove();
   }, []);
   return foreground;
@@ -32,16 +34,18 @@ function useStatusScope() {
   return presenceAvailable && !app.preview && app.session?.user.emailVerified && app.startup === 'chat' && app.coupleId && other
     ? [app.coupleId, app.userId, other] as const : undefined;
 }
-function usePresence(uid: string | undefined, pairId: string | undefined, partner = false) {
+function usePresence(uid: string | undefined, pairId: string | undefined, partner = false, onSnapshotTime?: (now: number) => void) {
   const key = pairId && uid ? JSON.stringify([pairId, uid]) : undefined;
   const [snapshot, set] = useState<{ key: string; data: PresenceData | undefined; failed?: boolean }>();
   useEffect(() => {
     if (!key || !uid || !pairId) return;
     let live = true;
-    const unsubscribe = watchPresence(uid, pairId, data => { if (live) set({ key, data }); },
+    const unsubscribe = watchPresence(uid, pairId, data => {
+      if (live) { onSnapshotTime?.(Date.now()); set({ key, data }); }
+    },
       () => { if (live) set({ key, data: undefined, failed: true }); }, partner);
     return () => { live = false; unsubscribe(); set(old => old?.key === key ? undefined : old); };
-  }, [key, uid, pairId, partner]);
+  }, [key, uid, pairId, partner, onSnapshotTime]);
   return key && snapshot?.key === key ? snapshot : undefined;
 }
 
@@ -137,15 +141,17 @@ export function useChatStatus(inChat: boolean) {
   const [focused, setFocused] = useState(false);
   useFocusEffect(useCallback(() => { setFocused(true); return () => setFocused(false); }, []));
   const enabled = inChat && foreground && focused && Boolean(pairId && uid && peer);
-  const { data } = usePresence(enabled ? peer : undefined, enabled ? pairId : undefined, true) ?? {};
+  const [clock, setClock] = useState(() => Date.now());
+  const { data } = usePresence(enabled ? peer : undefined, enabled ? pairId : undefined, true, setClock) ?? {};
   const [signal, setSignal] = useState<{ key: string; at: number }>();
   const watchKey = enabled ? JSON.stringify([pairId, peer]) : undefined;
-  const [clock, setClock] = useState(() => Date.now());
   const received = watchKey && signal?.key === watchKey ? signal.at : null;
   useEffect(() => {
     if (!watchKey || !pairId || !peer) return;
     let live = true;
-    const unsubscribe = watchTyping(pairId, peer, at => { if (live) setSignal(at === null ? undefined : { key: watchKey, at }); });
+    const unsubscribe = watchTyping(pairId, peer, at => {
+      if (live) { setClock(Date.now()); setSignal(at === null ? undefined : { key: watchKey, at }); }
+    });
     return () => { live = false; unsubscribe(); setSignal(old => old?.key === watchKey ? undefined : old); };
   }, [watchKey, pairId, peer]);
   const stamp = data?.signalMs;
@@ -161,12 +167,11 @@ export function useChatStatus(inChat: boolean) {
     return () => timers.forEach(clearTimeout);
   }, [enabled, stamp, received, clock]);
   const { t, language } = useTranslation();
-  if (!enabled) return null;
-  if (typingActive(received, clock)) return t("💬 Yazıyor…");
+  if (!enabled) return { label: null, typing: false };
+  const typing = typingActive(received, clock);
   const label = presenceLabel(data, clock);
-  if (label?.kind === 'online') return t("Çevrimiçi");
-  if (label?.kind === 'lastSeen') return t("Son görülme: {0}", relativeTime(new Date(label.at).toISOString(), clock, language));
-  return null;
+  return { typing, label: label?.kind === 'online' ? t("Çevrimiçi")
+    : label?.kind === 'lastSeen' ? t("Son görülme: {0}", relativeTime(new Date(label.at).toISOString(), clock, language)) : null };
 }
 
 export function useTypingEmitter() {
@@ -236,10 +241,12 @@ export function useChatReceipts(messages: readonly Message[], chatVisible=true) 
     clearTimeout(timer.current);
     if (!sharing) { lastAttempt.current = undefined; return; }
     if (!pairId || !uid || !enabled || !focusedNow.current || AppState.currentState !== 'active') return;
-    const getCandidate = () => chooseVisibleIncoming(messages, uid, viewport.current, positions.current);
+    const getCandidate = () => chooseVisibleIncoming(messages, uid, viewport.current, positions.current, candidate =>
+      candidate.sync?.fresh !== false && (!deliveryEnabled ||
+        (candidate.id !== publishedId && !own?.history?.includes(candidate.id))));
     const initial = getCandidate();
     if (!initial || initial.id === publishedId || initial.id === lastAttempt.current ||
-        (publishedAt && initial.created_at < publishedAt)) return;
+        (!deliveryEnabled && publishedAt && initial.created_at < publishedAt)) return;
     const generation = activeGeneration.current;
     const stillVisible = () => focusedNow.current && AppState.currentState === 'active' &&
       activeGeneration.current === generation && initial.id === getCandidate()?.id;
@@ -251,7 +258,7 @@ export function useChatReceipts(messages: readonly Message[], chatVisible=true) 
         if (lastAttempt.current === initial.id) lastAttempt.current = undefined;
       });
     }, Math.max(READ_DWELL_MS, READ_THROTTLE_MS - (Date.now() - lastWrite.current)));
-  }, [pairId, uid, enabled, sharing, publishedId, publishedAt, messages]);
+  }, [pairId, uid, enabled, sharing, publishedId, publishedAt, own?.history, messages]);
 
   useEffect(() => {
     const generation = ++activeGeneration.current;
@@ -265,6 +272,7 @@ export function useChatReceipts(messages: readonly Message[], chatVisible=true) 
 
   return {
     outgoingId: partner?.enabled ? partner.messageId : undefined,
+    outgoingHistory: partner?.enabled ? partner.history : undefined,
     onLayout,
     scrolling: (y: number, height: number) => {
       viewportHeight.current = height;

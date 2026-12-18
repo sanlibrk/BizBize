@@ -11,6 +11,8 @@ import { hasPushToneSettings, localChatPushTone, storeChatPushTone, type ChatPus
 
 import { devicePushContentPreview, pushContentPreviewAvailable, storeDevicePushContentPreview } from './chatPushPreviewPreference';
 
+import { canReceiveChatNotifications, chatPushPresentation } from './chatPushPresentation';
+
 export const supportsChatPush = Platform.OS === 'ios' && isSparkNotes &&
   Constants.expoConfig?.extra?.bizBizeChatPush === true;
 const STORE_KEY = 'bizbize.chat-push.v1';
@@ -36,7 +38,7 @@ function stillSignedIn(uid: string) {
 }
 
 function allowsAlerts(p: Awaited<ReturnType<typeof Notifications.getPermissionsAsync>>) {
-  return p.granted === true && p.ios?.allowsAlert !== false;
+  return canReceiveChatNotifications(p);
 }
 
 async function replaceDevice(device: Device, token: string, language: PushLanguage, renewOnly: boolean): Promise<State> {
@@ -174,9 +176,9 @@ export const refreshChatPush = (uid: string, pairId: string, language: Language)
   return state;
 });
 
-export function installChatPushForegroundHandler() {
+export function installChatPushForegroundHandler(hasLivePair:()=>boolean) {
   if (!supportsChatPush) return;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }),
+    handleNotification: async notification => chatPushPresentation(notification.request, hasLivePair()),
   });
 }

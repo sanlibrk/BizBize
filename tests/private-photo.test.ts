@@ -51,6 +51,12 @@ test('Private photos and explicit media reports preserve rules and existing eras
       created_at:new Date().toISOString(),updated_at:new Date().toISOString()});
     await assertSucceeds(setDoc(ref(a,'messages'),{...text('source'),...fields}));
     await assertSucceeds(setDoc(ref(a,'notes'),{...memory('source'),...fields}));
+    const caption = 'Birlikte ilk kahvemiz';
+    await assertSucceeds(setDoc(ref(a,'messages','caption'),{...text('caption'),...fields,body:caption}));
+    assert.equal((await assertSucceeds(getDoc(ref(b,'messages','caption')))).data()?.body,caption);
+    await assertFails(getDoc(ref(c,'messages','caption')));
+    await assertFails(setDoc(ref(a,'messages','too-long'),{...text('too-long'),...fields,body:'x'.repeat(241)}));
+    await assertFails(updateDoc(ref(b,'messages','caption'),{body:'yeni'}));
     assert.deepEqual((await assertSucceeds(getDoc(ref(b,'notes')))).data()?.photo_bytes.toUint8Array(),jpg.bytes);
     await assertFails(getDoc(ref(c,'notes')));
     await assertFails(getDoc(ref(unverified,'messages')));

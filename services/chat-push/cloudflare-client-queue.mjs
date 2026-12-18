@@ -73,7 +73,9 @@ export function makeClientQueue({projectId,mode='pilot',allowContentPreview=fals
     if(!TOKEN.test(token??'')||f.owner?.stringValue!==event.recipient||f.pair_id?.stringValue!==pairId||
        !(Date.parse(f.optedInAt?.timestampValue)<=atMs)||!(Date.parse(f.expiresAt?.timestampValue)>now()))return 'skipped';
     if((await fresh())?.stamp!==event.stamp||now()-atMs>=90_000)return 'skipped';
-    let preview;
+    if(mode==='release' && (f.platform?.stringValue!=='ios' || f.optIn?.booleanValue!==true ||
+       f.sessionActive?.booleanValue!==true))return 'skipped';
+    let preview, sound=f.soundPreference?.stringValue;
     const consent = f.contentPreviewAt?.timestampValue;
     const reg = f.registration_id?.stringValue;
     if (mode==='release' && allowContentPreview && MID.test(reg??'') && Date.parse(consent)<=atMs) {
@@ -89,6 +91,7 @@ export function makeClientQueue({projectId,mode='pilot',allowContentPreview=fals
            || again?.optIn?.booleanValue!==true || again?.sessionActive?.booleanValue!==true
            || !(Date.parse(again?.expiresAt?.timestampValue)>now())) return 'skipped';
         if(again.contentPreviewAt?.timestampValue!==consent) preview=undefined;
+        sound=again.soundPreference?.stringValue;
         if((await fresh())?.stamp!==event.stamp||now()-atMs>=90_000)return 'skipped';
         if(preview) {
           // The final check reads only the ID and server version, never another copy of the body.
@@ -99,10 +102,11 @@ export function makeClientQueue({projectId,mode='pilot',allowContentPreview=fals
         }
       }
     }
+    if(now()-atMs>=90_000)return 'skipped';
     await storage.put(limitKey,at);
     try {
       await transport.send({to:token,title:'BizBize Hasbihal',body:preview ?? (Object.hasOwn(LABEL,lang)?LABEL[lang]:LABEL.tr),
-        ...notificationSoundFields(f.soundPreference?.stringValue),data:{type:'chat-message'},expiration:Math.floor((atMs+90_000)/1000)});
+        ...notificationSoundFields(sound),data:{type:'chat-message'},expiration:Math.floor((atMs+90_000)/1000)});
       return 'accepted-by-transport';
     } catch {return 'transport-unconfirmed';}
   };

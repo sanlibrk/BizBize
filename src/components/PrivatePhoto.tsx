@@ -1,7 +1,10 @@
+import { chatPhotoPreviewSize } from '../lib/chatPhotoPreview';
+import { ViewOnceUnavailable } from './ViewOnceUnavailable';
+import { choosePhotoSender } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, AppState, Image, Keyboard, Modal, Pressable, Text, View } from 'react-native';
-import { ImageIcon } from 'lucide-react-native';
+import { Alert, AppState, Image, Keyboard, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { Camera, ImageIcon } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { File, Paths } from 'expo-file-system';
@@ -11,6 +14,7 @@ import { cleanPrivateJpeg, MAX_PRIVATE_PHOTO_EDGE, type PrivatePhoto, type Priva
 import { PERSONAL_STICKER_EDGE } from '../lib/personalSticker';
 import { Button } from './ui';
 import { ChatPhotoEditor } from './ChatPhotoEditor';
+import { ChatCamera } from './ChatCamera';
 import { photoEditorAvailable } from '../lib/photoEditor';
 
 export async function pickPhoto(kind:'gallery'|'camera', forSticker = false) {
@@ -18,7 +22,10 @@ export async function pickPhoto(kind:'gallery'|'camera', forSticker = false) {
   const select = kind === 'camera' ? ImagePicker.launchCameraAsync : ImagePicker.launchImageLibraryAsync;
   const result = await select({ mediaTypes:['images'], allowsEditing:forSticker, aspect:forSticker ? [1,1] : undefined, exif:false });
   if (result.canceled) return undefined;
-  const source = result.assets[0];
+  return photoFromSource(result.assets[0], forSticker);
+}
+
+export async function photoFromSource(source: {uri:string;width:number;height:number} | undefined, forSticker = false) {
   if (!source?.uri || !source.width || !source.height) throw new Error('Invalid image');
   try {
   for (const [edge, quality] of (forSticker ? [[PERSONAL_STICKER_EDGE,.78],[320,.70],[240,.62]] : [[MAX_PRIVATE_PHOTO_EDGE,.74],[900,.62],[720,.55],[560,.45]])) {
@@ -51,16 +58,18 @@ export async function pickPhoto(kind:'gallery'|'camera', forSticker = false) {
 export const uriFor = (photo: PrivatePhoto): string | undefined =>
   validPrivatePhoto(photo) ? 'data:image/jpeg;base64,'+encode(Uint8Array.from(photo.bytes).buffer) : undefined;
 
-export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, disabled }: {
-  add?: boolean; camera?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>;
+export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showViewOnce = false, disabled }: {
+  add?: boolean; camera?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto, caption?: string) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>; showViewOnce?: boolean;
 }) {
   const C = useColors();
 
   const { t } = useTranslation();
   const [chooser,setChooser] = useState(false);
+  const chooserSelection = useRef<'gallery'|'camera'|undefined>(undefined);
+  const [cameraOpen,setCameraOpen] = useState(false);
   const [draft,setDraft] = useState<PrivatePhoto>();
   const [busy,setBusy] = useState(false);
-  const active = useRef(true), lock = useRef(false);
+  const active = useRef(true), lock = useRef(false), editorOperation = useRef(false);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   const choose = async (kind:'gallery'|'camera') => {
     if (lock.current || disabled) return;
@@ -72,38 +81,68 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, disabl
     catch { if (active.current) Alert.alert(t('Fotoğraf hazırlanamadı.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
-  const confirm = async (selected = draft, once = false) => {
-    if (!selected || lock.current || disabled || (once && !onSelectOnce)) return;
+  const chooseFromSheet = (kind:'gallery'|'camera') => {
+    if (busy || disabled || chooserSelection.current) return;
+    if (Platform.OS === 'ios') chooserSelection.current=kind;
+    setChooser(false);
+    if (Platform.OS !== 'ios') void choose(kind);
+  };
+  const sheetDismissed = () => {
+    const kind=chooserSelection.current;
+    chooserSelection.current=undefined;
+    if (kind && active.current) void choose(kind);
+  };
+  const confirm = async (selected = draft, once = false, caption = '') => {
+    if (!active.current || !selected || lock.current || disabled || (once && !onSelectOnce)) return;
     lock.current=true; setBusy(true);
-    try { await (once ? onSelectOnce! : onSelect)(selected); if (active.current) setDraft(undefined); }
+    try { const sender = choosePhotoSender(once, (p:PrivatePhoto) => onSelect(p,caption), onSelectOnce);
+      await sender(selected); if (active.current) { setDraft(undefined); setCameraOpen(false); } }
     catch { if (active.current) Alert.alert(t('Fotoğraf kaydedilemedi.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
-  const preview = draft ? uriFor(draft) : undefined;
+  const fullEditor = !add && !!camera && photoEditorAvailable;
+  const preview = draft && !fullEditor ? uriFor(draft) : undefined;
   return <View style={{ alignItems:'flex-end', flexShrink:1 }}>
     <Pressable testID="private-photo-pick" accessibilityRole="button" accessibilityLabel={t('Fotoğraf seç')}
-      disabled={busy || disabled} accessibilityState={{disabled:busy || disabled}} onPress={() => { if (camera) setChooser(true); else void choose('gallery'); }}
-      style={{ minHeight:44, minWidth:44, justifyContent:'center', alignItems:'center' }}><ImageIcon color={C.pink} size={23} /></Pressable>
-    {chooser && <View style={{ gap:5 }}>
-      <Pressable testID="private-photo-gallery" accessibilityRole="button" onPress={() => { setChooser(false); void choose('gallery'); }}
+      disabled={busy || disabled} accessibilityState={{disabled:busy || disabled}} onPress={() => { if (fullEditor && Platform.OS === 'ios') { Keyboard.dismiss(); setCameraOpen(true); } else if (camera) setChooser(true); else void choose('gallery'); }}
+      style={{ minHeight:44, minWidth:44, justifyContent:'center', alignItems:'center' }}>{camera ? <Camera color={C.pink} size={22} /> : <ImageIcon color={C.pink} size={23} />}</Pressable>
+    <Modal visible={chooser} transparent animationType="fade" onDismiss={sheetDismissed} onRequestClose={() => setChooser(false)}>
+      <View accessibilityViewIsModal style={{flex:1,justifyContent:'flex-end',padding:18,backgroundColor:'#0009'}}>
+        <View style={{gap:5,padding:16,borderRadius:20,backgroundColor:C.white}}>
+      <Pressable testID="private-photo-gallery" accessibilityRole="button" onPress={() => chooseFromSheet('gallery')}
         style={{minHeight:44,justifyContent:'center'}}><Text style={{color:C.pink}}>{t('Galeriden seç')}</Text></Pressable>
-      <Pressable testID="private-photo-camera" accessibilityRole="button" onPress={() => { setChooser(false); void choose('camera'); }}
+      <Pressable testID="private-photo-camera" accessibilityRole="button" onPress={() => chooseFromSheet('camera')}
         style={{minHeight:44,justifyContent:'center'}}><Text style={{color:C.pink}}>{t('Fotoğraf çek')}</Text></Pressable>
       <Button title={t('Vazgeç')} secondary onPress={() => setChooser(false)} />
-    </View>}
-    <Modal visible={!!preview} animationType="fade" transparent onRequestClose={() => { if (!busy) setDraft(undefined); }}>
-      <View accessibilityViewIsModal style={{ flex:1, justifyContent:'center', padding:22, backgroundColor:'#000B' }}>
-        {!add && camera && photoEditorAvailable && draft ? <ChatPhotoEditor photo={draft} disabled={!!disabled || busy} onConfirm={confirm} onConfirmOnce={onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => setDraft(undefined)} /> : <>
-        {preview && <Image source={{ uri:preview }} accessibilityLabel={t('Fotoğraf önizleme')} resizeMode="contain" style={{ height:'62%', width:'100%' }} />}
-        <View style={{ alignSelf:'center', gap:8 }}>
-          <Button title={t(add ? 'Fotoğrafı ekle' : 'Fotoğrafı gönder')} busy={busy} disabled={disabled} onPress={() => void confirm()} />
-          <Button title={t('Vazgeç')} secondary disabled={busy} onPress={() => setDraft(undefined)} />
-        </View></>}
+        </View>
       </View>
     </Modal>
+    {fullEditor ? <Modal visible={!!draft || cameraOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {
+      if (!busy && !editorOperation.current) { if (draft) setDraft(undefined); else setCameraOpen(false); }
+    }}>
+      {draft ? <ChatPhotoEditor operationRef={editorOperation} photo={draft} disabled={!!disabled || busy}
+        onConfirm={(p, caption)=>confirm(p,false,caption)} showViewOnce={showViewOnce}
+        onConfirmOnce={onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
+        : cameraOpen && <ChatCamera onClose={()=>setCameraOpen(false)} onCaptured={async source => {
+          const photo = await photoFromSource(source);
+          if (active.current) setDraft(photo);
+        }} onGallery={async () => {
+          const photo = await pickPhoto('gallery');
+          if (typeof photo === 'object' && active.current) setDraft(photo);
+        }} />}
+    </Modal> : <Modal visible={!!preview} animationType="fade" transparent onRequestClose={() => { if (!busy) setDraft(undefined); }}>
+      <View accessibilityViewIsModal style={{ flex:1, justifyContent:'center', padding:22, backgroundColor:'#000B' }}>
+        {preview && <Image source={{ uri:preview }} accessibilityLabel={t('Fotoğraf önizleme')} resizeMode="contain" style={{ height:'62%', width:'100%' }} />}
+        <View style={{ alignSelf:'center', gap:8 }}>
+          {!add && camera && showViewOnce && <ViewOnceUnavailable/>}
+          <Button title={t(add ? 'Fotoğrafı ekle' : 'Fotoğrafı gönder')} busy={busy} disabled={disabled} onPress={() => void confirm()} />
+          <Button title={t('Vazgeç')} secondary disabled={busy} onPress={() => setDraft(undefined)} />
+        </View>
+      </View>
+    </Modal>}
   </View>;
 }
-export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, card = false, sticker = false }: { photo?:PrivatePhotoRecord; draft?:PrivatePhoto; disabled?:boolean; thumbnail?:boolean; card?:boolean; sticker?:boolean }) {
+export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, card = false, sticker = false, inChat = false }: { photo?:PrivatePhotoRecord; draft?:PrivatePhoto; disabled?:boolean; thumbnail?:boolean; card?:boolean; sticker?:boolean; inChat?:boolean }) {
   const C = useColors();
 
   const { t } = useTranslation();
@@ -113,20 +152,23 @@ export function PrivatePhotoView({ photo, draft, disabled, thumbnail = false, ca
     return () => sub.remove();
   },[]);
   const cachedBytes=photo?.photo_bytes, width=photo?.photo_width, height=photo?.photo_height;
-  const preview = useMemo(() => {
-    if (!open) return undefined;
-    if (draft) return uriFor(draft);
+  const exposeInline = thumbnail || sticker || inChat;
+  const uri = useMemo(() => {
+    if (!open && !exposeInline) return undefined;
+    if (draft) return open ? uriFor(draft) : undefined;
     return cachedBytes && uriFor({ bytes:cachedBytes.toUint8Array(),width:width!,height:height! });
-  }, [open,draft,cachedBytes,width,height]);
-  const inlinePhoto = useMemo(() => (thumbnail || sticker) && cachedBytes ? uriFor({bytes:cachedBytes.toUint8Array(),
-    width:width!,height:height!}) : undefined, [thumbnail,sticker,cachedBytes,width,height]);
+  }, [open,exposeInline,draft,cachedBytes,width,height]);
+  const preview = open ? uri : undefined;
+  const inlinePhoto = exposeInline ? uri : undefined;
+  const chatSize = inChat && !sticker && width && height ? chatPhotoPreviewSize(width,height) : undefined;
   if (!draft && !cachedBytes) return null;
   return <>
-    <Pressable testID="private-photo-open" accessibilityRole="button" disabled={disabled} onPress={() => setOpen(true)}
-      style={{ minHeight:44, flexDirection:'row', gap:8, alignItems:'center', paddingHorizontal:card ? 0 : 12,
+    <Pressable testID="private-photo-open" accessibilityRole="button" accessibilityLabel={t('Fotoğrafı aç')} disabled={disabled} onPress={() => setOpen(true)}
+      style={{ minHeight:44, flexDirection:'row', gap:8, alignItems:'center', paddingHorizontal:card ? 0 : inChat ? 8 : 12,
+        ...(chatSize ? { paddingBottom:8 } : {}),
         ...(card ? {height:220,justifyContent:'center',backgroundColor:C.pale,borderRadius:5} : {}) }}>
-      {inlinePhoto ? <Image testID="memory-photo-thumbnail" source={{uri:inlinePhoto}} accessibilityIgnoresInvertColors
-        resizeMode="cover" style={sticker ? { width:106,height:106,borderRadius:12 } : { width:'100%', height:220, borderRadius:5 }} />
+      {inlinePhoto ? <Image testID={chatSize ? "chat-photo-thumbnail" : "memory-photo-thumbnail"} source={{uri:inlinePhoto}} accessibilityIgnoresInvertColors
+        resizeMode={chatSize ? "contain" : "cover"} style={chatSize ? {...chatSize,borderRadius:12} : sticker ? { width:106,height:106,borderRadius:12 } : { width:'100%', height:220, borderRadius:5 }} />
         : <><ImageIcon color={C.pink} size={19} /><Text style={{ color:C.pink }}>{t('Fotoğrafı aç')}</Text></>}
     </Pressable>
     <Modal visible={open} animationType="fade" transparent onRequestClose={() => setOpen(false)}>

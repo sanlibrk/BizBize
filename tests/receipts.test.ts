@@ -21,6 +21,12 @@ test('receipt picks only a visible incoming text message; gaps, tasks and own bu
   assert.equal(chooseVisibleIncoming(items,'a',{y:201,height:100},bounds)?.id, 'skipped');
   assert.equal(chooseVisibleIncoming(items,'a',{y:401,height:100},bounds), undefined);
 });
+test('a fully visible bubble flush with the top edge can be read, but a clipped leading edge cannot', () => {
+  const incoming = [data('edge','b')];
+  const bounds = new Map([['edge', {y:0, height:48}]]);
+  assert.equal(chooseVisibleIncoming(incoming, 'a', {y:0,height:80}, bounds)?.id, 'edge');
+  assert.equal(chooseVisibleIncoming(incoming, 'a', {y:1,height:80}, bounds), undefined);
+});
 test('one receipt is accessible only to the current pair and confirms exactly a partner message', {
   skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 60_000,
 }, async () => {

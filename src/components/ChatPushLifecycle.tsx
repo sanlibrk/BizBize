@@ -18,7 +18,7 @@ export function ChatPushLifecycle() {
 
   useEffect(() => {
     if (!supportsChatPush) return;
-    installChatPushForegroundHandler();
+    installChatPushForegroundHandler(() => latest.current.paired);
     const handleResponse = (response: Notifications.NotificationResponse | null) => {
       if (!response || response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER ||
           response.notification.request.content.data?.type !== 'chat-message') return;
