@@ -80,3 +80,21 @@ test('archive checker requires byte-identical APNs WAVs at the root of the .app'
     assert.notEqual(run().status,0);
   }finally{rmSync(app,{recursive:true,force:true});}
 });
+
+test('combined signed candidate exposes both settings only with both rollout checks',()=>{
+  const {build}=JSON.parse(readFileSync(new URL('../eas.json',import.meta.url)));
+  const combined=build['ios-store-push-sound-preview-archive'];
+  assert.equal(combined.extends,'ios-store-push-sound-archive');
+  assert.deepEqual(combined.env,{BIZBIZE_PUSH_CONTENT_PREVIEW:'true'});
+  const env={BIZBIZE_IOS_CHAT_PUSH:'true',BIZBIZE_CHAT_PUSH_TONES:'true',BIZBIZE_APNS_ENV:'production',
+    BIZBIZE_PUSH_CONTENT_PREVIEW:combined.env.BIZBIZE_PUSH_CONTENT_PREVIEW,
+    EXPO_PUBLIC_FIREBASE_PROJECT_ID:'biz-bize-65c02'};
+  const code="const {extra}=require('./app.config.js')({config:{}}); if(!extra.bizBizeChatPushTones||!extra.bizBizePushContentPreview)process.exit(3)";
+  const run=(tone='',preview='')=>spawnSync(process.execPath,['-e',code],{
+    env:{...process.env,...env,BIZBIZE_PUSH_TONE_ROLLOUT_ACKNOWLEDGED:tone,BIZBIZE_PUSH_PREVIEW_ROLLOUT_ACKNOWLEDGED:preview},encoding:'utf8',
+  });
+  assert.match(run('', '1').stderr,/production push tone rules/);
+  assert.match(run('1').stderr,/opt-in message-preview Rules/);
+  const ready=run('1','1');
+  assert.equal(ready.status,0,ready.stderr);
+});

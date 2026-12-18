@@ -85,6 +85,12 @@
         "BIZBIZE_CHAT_PUSH_TONES": "true",
         "BIZBIZE_PUSH_CONTENT_PREVIEW": "false"
       }
+    },
+    "ios-store-push-sound-preview-archive": {
+      "extends": "ios-store-push-sound-archive",
+      "env": {
+        "BIZBIZE_PUSH_CONTENT_PREVIEW": "true"
+      }
     }
   },
   "submit": {
