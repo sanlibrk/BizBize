@@ -21,7 +21,6 @@ jobs:
       EXPO_PUBLIC_FIREBASE_USE_EMULATORS: '1'
       EXPO_PUBLIC_FIREBASE_EMULATOR_HOST: '127.0.0.1'
       BIZBIZE_IOS_BUNDLE_IDENTIFIER: 'com.sanlibrk.bizbize.headerqa'
-      FIREBASE_EMULATORS_PATH: '${{ runner.temp }}/firebase-emulators'
       CI: 'true'
       BIZBIZE_IOS_CHAT_PUSH: 'false'
     steps:
@@ -99,7 +98,7 @@ jobs:
           node tests/seed-ios-header-qa.mjs
           xcodebuild test-without-building -workspace "$WORKSPACE" -scheme BizBizeStoreCapture -destination "id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/qa-derived" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
           SHELL
-          WORKSPACE="$workspace" DEVICE_ID="$device" ./node_modules/.bin/firebase emulators:exec --project demo-yanyana --config firebase.spark.json --only auth,firestore "bash '$RUNNER_TEMP/test-header.sh'" 2>&1 | tee -a "$RUNNER_TEMP/xcode-capture.log"
+          FIREBASE_EMULATORS_PATH="$RUNNER_TEMP/firebase-emulators" WORKSPACE="$workspace" DEVICE_ID="$device" ./node_modules/.bin/firebase emulators:exec --project demo-yanyana --config firebase.spark.json --only auth,firestore "bash '$RUNNER_TEMP/test-header.sh'" 2>&1 | tee -a "$RUNNER_TEMP/xcode-capture.log"
       - name: Export and validate storefront dimensions
         env:
           FORM: ${{ matrix.form }}
