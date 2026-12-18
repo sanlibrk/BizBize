@@ -8,7 +8,7 @@ test('notification preview is granted only for an opted-in live receiving regist
   skip:!process.env.FIRESTORE_EMULATOR_HOST, timeout:40000,
 },async()=>{
   const env=await initializeTestEnvironment({projectId:'demo-biz-notification-preview',firestore:{
-    rules:await readFile('firebase/rules-candidates/ios-0.1.1-build7.release-candidate.rules','utf8')}});
+    rules:await readFile(process.env.BIZBIZE_TASK_RULES_CANDIDATE ?? 'firebase/rules-candidates/ios-0.1.1-build7.release-candidate.rules','utf8')}});
   try {
     const pid='AABBCC123456', id='31654321-1234-4321-abcd-123456789101', alternate='32654321-1234-4321-abcd-123456789101';
     const a='alice', b='bob', r='fixtureRelay';
@@ -46,12 +46,20 @@ test('notification preview is granted only for an opted-in live receiving regist
     await assertSucceeds(updateDoc(device(owner),{contentPreviewAt:serverTimestamp()}));
     await assertFails(getDoc(source(relay))); // didn't opt in when this text was queued
     await admin(db=>updateDoc(device(db),{contentPreviewAt:earlier}));
+    await assertFails(getDoc(source(relay))); // global push does not imply preview rollout
+    await admin(db=>updateDoc(doc(db,'pushReleaseControl','relay'),{contentPreviewPilotPair:'010203040506'}));
+    await assertFails(getDoc(source(relay)));
+    await admin(db=>updateDoc(doc(db,'pushReleaseControl','relay'),{contentPreviewPilotPair:pid}));
     assert.equal((await assertSucceeds(getDoc(source(relay)))).data()?.body,plain.body);
     await admin(db=>updateDoc(doc(db,'pushReleaseControl','relay'),{contentPreviewEnabled:false}));
     await assertFails(getDoc(source(relay)));
     await admin(db=>updateDoc(doc(db,'pushReleaseControl','relay'),{contentPreviewEnabled:true}));
     await admin(db=>setDoc(source(db),{...plain,server_created_at:stamp}));
     await assertSucceeds(getDoc(source(relay)));
+    for(const tracking of [{delivery_v:1},{delivery_v:1,delivered:true}]) {
+      await admin(db=>setDoc(source(db),{...plain,server_created_at:stamp,...tracking}));
+      await assertSucceeds(getDoc(source(relay)));
+    }
     await assertFails(getDoc(source(relay,alternate)));
     await assertFails(getDoc(source(unrelated)));
     await assertFails(getDocs(collection(relay,'sparkPairs',pid,'messages')));
@@ -60,6 +68,9 @@ test('notification preview is granted only for an opted-in live receiving regist
       {body:'Private photo caption must never be a notification preview',photo_bytes:Bytes.fromUint8Array(new Uint8Array(30)),photo_width:10,photo_height:12},
       {sticker_id:'anything'},
       {edited_at:stamp},
+      {delivery_v:2},
+      {delivered:true},
+      {delivery_v:1,delivered:'yes'},
       {deleted_at:stamp},
       {view_once:true},
       {kind:'task'},

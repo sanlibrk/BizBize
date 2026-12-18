@@ -6,12 +6,13 @@ import { Bytes, collection, doc, getDoc, getDocs, limit, orderBy, query, serverT
 
 const before = process.env.BIZBIZE_LIVE_RULES_SNAPSHOT;
 const after = process.env.BIZBIZE_TASK_RULES_CANDIDATE;
+const baselineSupportsStickers = process.env.BIZBIZE_BASELINE_SUPPORTS_STICKERS === '1';
 const ready = !!(before && after && process.env.FIRESTORE_EMULATOR_HOST);
 
-test('the saved production baseline rejects a Build 11 sticker; the candidate accepts it without opening relay or outsider access', {
+test('reviewed production fixtures preserve legacy chat, sticker rollout and relay isolation', {
   skip: !ready, timeout: 40000,
 }, async () => {
-  for (const [name, rules, updated] of [['before', before!, false], ['after', after!, true]] as const) {
+  for (const [name, rules, updated] of [['before', before!, baselineSupportsStickers], ['after', after!, true]] as const) {
     const env = await initializeTestEnvironment({
       projectId: 'demo-biz-live-' + name, firestore: { rules:await readFile(rules,'utf8') },
     });

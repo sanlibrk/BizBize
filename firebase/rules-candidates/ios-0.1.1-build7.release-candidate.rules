@@ -467,7 +467,9 @@ service cloud.firestore {
       let access = get(releaseAccessPath(event.recipient)).data;
       let device = get(/databases/$(database)/documents/sparkPushDevices/$(event.recipient)).data;
       let pair = get(pairPath(pid)).data;
-      return get(/databases/$(database)/documents/pushReleaseControl/relay).data.get('contentPreviewEnabled', false) == true
+      let gate = get(/databases/$(database)/documents/pushReleaseControl/relay).data;
+      return gate.get('contentPreviewEnabled', false) == true
+        && (gate.get('contentPreviewPilotPair', '') == pid || gate.get('contentPreviewAllPairs', false) == true)
         && releasePairEnabled(pid) && releasedSince(event)
         && event.pair_id == pid && event.queued_at > request.time - duration.value(90, 's')
         && access.pair_id == pid && access.message_id == mid
@@ -481,7 +483,9 @@ service cloud.firestore {
         && get(userPath(event.sender)).data.pair_id == pid && get(userPath(event.recipient)).data.pair_id == pid
         && msg.author_id == event.sender && msg.id == mid && msg.couple_id == pid
         && msg.kind == 'text' && msg.push_queued_at == event.queued_at && msg.body is string && msg.body.size() <= 2000
-        && msg.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','reply_to','push_queued_at','server_created_at'])
+        && msg.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','reply_to','push_queued_at','server_created_at','delivery_v','delivered'])
+        && (!('delivery_v' in msg) || msg.delivery_v == 1)
+        && (!('delivered' in msg) || (msg.get('delivery_v', 0) == 1 && msg.delivered == true))
         && !exists(blockPath(event.sender, event.recipient)) && !exists(blockPath(event.recipient, event.sender));
     }
     match /sparkPairs/{pid}/messages/{mid} {
