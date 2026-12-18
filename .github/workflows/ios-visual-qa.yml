@@ -1,0 +1,159 @@
+name: BizBize native location and media visual QA
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/bizbize-visual-upcoming-1218]
+    paths: ['.github/workflows/ios-visual-qa.yml', 'tests/ios-visual-qa.swift', 'tests/seed-ios-visual-qa.mjs', 'tests/fixtures/visual-fixture.jpg', 'scripts/inject-ios-visual-gallery-fixture.py']
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/qa/bizbize-visual-upcoming-1218'
+    runs-on: macos-26
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        form: [iphone-large]
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
+      EXPO_PUBLIC_FIREBASE_USE_EMULATORS: '1'
+      EXPO_PUBLIC_FIREBASE_EMULATOR_HOST: '127.0.0.1'
+      EXPO_PUBLIC_FIREBASE_PROJECT_ID: demo-yanyana
+      EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS: '1'
+      BIZBIZE_VISUAL_QA_NATIVE: '1'
+      BIZBIZE_IOS_BUNDLE_IDENTIFIER: 'com.sanlibrk.bizbize.visualqa'
+      CI: 'true'
+      BIZBIZE_IOS_CHAT_PUSH: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - name: Capture source provenance
+        run: |
+          set -eo pipefail
+          source_sha=ddb87a5f4b4e49ca518c9ef40bc5034084401183
+          [[ "$source_sha" =~ ^[a-f0-9]{40}$ ]]
+          test "$(git rev-parse HEAD^)" = "$source_sha"
+          git diff --exit-code "$source_sha" HEAD -- . ':!.github/workflows/ios-visual-qa.yml' ':!tests/ios-visual-qa.swift' ':!tests/seed-ios-visual-qa.mjs' ':!tests/fixtures/visual-fixture.jpg' ':!scripts/inject-ios-visual-gallery-fixture.py'
+          git rev-parse HEAD | tee "$RUNNER_TEMP/capture-commit.txt"
+          printf '%s\n' "$source_sha" | tee "$RUNNER_TEMP/release-source-parent.txt"
+      - name: Make unsigned simulator build only
+        run: |
+          set -eo pipefail
+          python3 scripts/inject-ios-visual-gallery-fixture.py
+          echo 'gallery_fixture=synthetic local source via actual gallery action; Apple Photos UI not exercised' > "$RUNNER_TEMP/capture-notes.txt"
+          npx expo prebuild --platform ios --no-install
+          app_plist="$(find ios -maxdepth 3 -name Info.plist -not -path '*/Pods/*' -print -quit)"
+          test -n "$app_plist"
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity dict' "$app_plist" || true
+          /usr/libexec/PlistBuddy -c 'Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true' "$app_plist" || /usr/libexec/PlistBuddy -c 'Set :NSAppTransportSecurity:NSAllowsLocalNetworking true' "$app_plist"
+          pod install --project-directory=ios
+          ruby -r xcodeproj <<'RUBY'
+          path = Dir['ios/*.xcodeproj'].first or abort 'No generated Xcode project'
+          project = Xcodeproj::Project.open(path)
+          app = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' }
+          abort 'No app target' unless app
+          ui = project.new_target(:ui_test_bundle, 'BizBizeStoreCapture', :ios, nil)
+          ui.add_dependency(app)
+          ui.build_configurations.each do |config|
+            config.build_settings.merge!({
+              'PRODUCT_NAME' => 'BizBizeStoreCapture',
+              'PRODUCT_BUNDLE_IDENTIFIER' => 'com.sanlibrk.bizbize.storecapture',
+              'GENERATE_INFOPLIST_FILE' => 'YES', 'TARGETED_DEVICE_FAMILY' => '1,2',
+              'SWIFT_VERSION' => '5.0', 'TEST_TARGET_NAME' => app.name
+            })
+          end
+          ui.source_build_phase.add_file_reference(project.main_group.new_file('../tests/ios-visual-qa.swift'))
+          project.save
+          scheme = Xcodeproj::XCScheme.new
+          scheme.configure_with_targets(app, ui)
+          scheme.test_action.build_configuration = 'Release'
+          scheme.save_as(path, 'BizBizeStoreCapture', true)
+          RUBY
+      - name: Capture real application screens
+        timeout-minutes: 78
+        env:
+          FORM: ${{ matrix.form }}
+        run: |
+          set -eo pipefail
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; ds=[d for v in json.load(sys.stdin)["devices"].values() for d in v if d["isAvailable"]]; kind=os.environ["FORM"]; preferred={"iphone-large": ("iPhone 18 Pro Max","iPhone 17 Pro Max","iPhone 16 Pro Max","iPhone 15 Pro Max"), "iphone-medium": ("iPhone 18 Pro","iPhone 17","iPhone 16 Pro","iPhone 16","iPhone 15"), "ipad": tuple(sorted({d["name"] for d in ds if d["name"].startswith(("iPad Pro 13-inch","iPad Air 13-inch"))},reverse=True))}[kind]; print(next((d["udid"] for name in preferred for d in reversed(ds) if d["name"]==name),""))')"
+          test -n "$device"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          echo "Booting simulator: $FORM ($device)"
+          xcrun simctl list devices available > "$RUNNER_TEMP/simulator-runtime.txt"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4
+          echo "Simulator booted; starting Xcode build and test"
+          xcodebuild build-for-testing -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/qa-derived" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcode-capture.log"
+          cat > "$RUNNER_TEMP/test-visual.sh" <<'SHELL'
+          set -eo pipefail
+          node tests/seed-ios-visual-qa.mjs
+          xcodebuild test-without-building -workspace "$WORKSPACE" -scheme BizBizeStoreCapture -destination "id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/qa-derived" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
+          SHELL
+          FIREBASE_EMULATORS_PATH="$RUNNER_TEMP/firebase-emulators" WORKSPACE="$workspace" DEVICE_ID="$device" ./node_modules/.bin/firebase emulators:exec --project demo-yanyana --config firebase.spark.json --only auth,firestore "bash '$RUNNER_TEMP/test-visual.sh'" 2>&1 | tee -a "$RUNNER_TEMP/xcode-capture.log"
+      - name: Export and validate storefront dimensions
+        env:
+          FORM: ${{ matrix.form }}
+        run: |
+          set -eo pipefail
+          mkdir -p "$RUNNER_TEMP/capture-attachments" storefront
+          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" --output-path "$RUNNER_TEMP/capture-attachments"
+          python3 - "$RUNNER_TEMP/capture-attachments" "$FORM" <<'PY'
+          import json, pathlib, struct, subprocess, sys
+          src = pathlib.Path(sys.argv[1])
+          expected = {"01-location-identity", "02-chat-media-editor", "03-memory-media-editor", "04-profile-media-editor", "05-sticker-media-editor", "06-compact-stickers"}
+          dimensions = {"iphone-large": {(1260, 2736), (1290, 2796), (1320, 2868)}, "iphone-medium": {(1206, 2622), (1179, 2556)}, "ipad": {(2064, 2752), (2048, 2732)}}[sys.argv[2]]
+          seen = set()
+          for test in json.loads((src / "manifest.json").read_text()):
+              for image in test.get("attachments", []):
+                  label = str(image.get("suggestedHumanReadableName", ""))
+                  key = next((name for name in expected if f"store-{name}" in label), None)
+                  if not key or key in seen:
+                      continue
+                  original = src / image["exportedFileName"]
+                  raw = original.read_bytes()
+                  if raw[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", raw[16:24]) not in dimensions:
+                      raise SystemExit(f"Unexpected native screenshot format/dimensions: {original}")
+                  # Opaque JPEG accepted by Apple; retain every original pixel, no stretching/cropping.
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "95",
+                                  str(original), "--out", f"storefront/{key}.jpg"], check=True)
+                  seen.add(key)
+          if seen != expected:
+              raise SystemExit(f"Missing screenshot attachments: {expected - seen}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bizbize-visual-upcoming-tr-${{ matrix.form }}
+          path: |
+            storefront/*.jpg
+            ${{ runner.temp }}/capture-commit.txt
+            ${{ runner.temp }}/release-source-parent.txt
+            ${{ runner.temp }}/capture-notes.txt
+            ${{ runner.temp }}/simulator-runtime.txt
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: ${{ !success() && !cancelled() }}
+        with:
+          name: bizbize-visual-upcoming-diagnostics-${{ matrix.form }}
+          path: |
+            ${{ runner.temp }}/BizBizeStoreCapture.xcresult
+            ${{ runner.temp }}/xcode-capture.log
+            ${{ runner.temp }}/capture-attachments
+          if-no-files-found: ignore
+          retention-days: 3
