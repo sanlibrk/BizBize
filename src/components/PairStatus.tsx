@@ -1,6 +1,6 @@
 import { deliveryEnabled } from '../lib/deliveryPolicy';
 import { useColors } from './AppearanceProvider';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Switch, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Crypto from 'expo-crypto';
@@ -18,14 +18,15 @@ import {
   TYPING_EXPIRY_MS, TYPING_IDLE_MS, TYPING_SEND_MS, typingActive,
 } from '../lib/presencePolicy';
 
+function subscribeForeground(onChange: () => void) {
+  const listener = AppState.addEventListener('change', onChange);
+  return () => listener.remove();
+}
+const getForegroundSnapshot = () => AppState.currentState === 'active';
+const getServerForegroundSnapshot = () => false;
+
 function useForeground() {
-  const [foreground, set] = useState(() => AppState.currentState === 'active');
-  useEffect(() => {
-    const listener = AppState.addEventListener('change', state => set(state === 'active'));
-    set(AppState.currentState === 'active');
-    return () => listener.remove();
-  }, []);
-  return foreground;
+  return useSyncExternalStore(subscribeForeground, getForegroundSnapshot, getServerForegroundSnapshot);
 }
 
 function useStatusScope() {

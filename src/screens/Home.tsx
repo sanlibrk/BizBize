@@ -182,7 +182,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   const pending = useRef(false), draftVersion = useRef(0), mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [stickerOpen, setStickerOpen] = useState(false);
-  const dismissStickers = useCallback(() => { Keyboard.dismiss(); setStickerOpen(false); }, []);
+  const dismissStickers = () => { Keyboard.dismiss(); setStickerOpen(false); };
   const [taskSnapshot, setTaskSnapshot] = useState<Message[]>();
   const [taskBoardOpen,setTaskBoardOpen]=useState(false);
   const [completing, setCompleting] = useState<Record<string, Message>>({});
