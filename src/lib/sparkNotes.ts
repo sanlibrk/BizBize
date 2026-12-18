@@ -13,7 +13,7 @@ import { deleteUser } from 'firebase/auth';
 import {
   Bytes, collection, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer, limit, onSnapshot,
   orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
-  type DocumentData, type QueryDocumentSnapshot,
+  type DocumentData,
 } from 'firebase/firestore';
 import * as Crypto from 'expo-crypto';
 import Constants from 'expo-constants';
@@ -24,11 +24,8 @@ import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '..
 import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
 import { civilDate } from '../features/daily-memories/calendar';
 
-function confirmedMessage(d: QueryDocumentSnapshot): Message {
-  const m = d.data() as Message;
-  const accepted = !d.metadata.hasPendingWrites;
-  return { ...m, sync: { accepted, fresh: accepted && !d.metadata.fromCache, delivered: accepted && m.delivered === true } };
-}
+import { confirmedMessage } from './sparkChatSnapshot';
+
 const db = () => services().firestore;
 const pairRef = (pid: string) => doc(db(), 'sparkPairs', pid);
 const userRef = (uid: string) => doc(db(), 'sparkUsers', uid);
