@@ -4,6 +4,7 @@ import { choosePhotoSender } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Image, Keyboard, Modal, Platform, Pressable, Text, View } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Camera, ImageIcon } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -144,6 +145,8 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
     {fullEditor ? <Modal visible={!!draft || cameraOpen} animationType="slide" presentationStyle="fullScreen" onRequestClose={() => {
       if (!busy && !editorOperation.current) { if (draft) setDraft(undefined); else setCameraOpen(false); }
     }}>
+      {/* A native full-screen modal owns a different iOS safe area from its presenter. */}
+      <SafeAreaProvider>
       {draft ? <ChatPhotoEditor operationRef={editorOperation} mode={mode} photo={draft} disabled={!!disabled || busy}
         onConfirm={(p, caption)=>confirm(p,false,caption)} showViewOnce={chatControls && showViewOnce}
         onConfirmOnce={chatControls && onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
@@ -154,6 +157,7 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
           const photo = await pickPhoto('gallery',square);
           if (typeof photo === 'object' && active.current) setDraft(photo);
         }} />}
+      </SafeAreaProvider>
     </Modal> : <Modal visible={!!preview} animationType="fade" transparent onRequestClose={() => { if (!busy) setDraft(undefined); }}>
       <View accessibilityViewIsModal style={{ flex:1, justifyContent:'center', padding:22, backgroundColor:'#000B' }}>
         {preview && <Image source={{ uri:preview }} accessibilityLabel={t('Fotoğraf önizleme')} resizeMode="contain" style={{ height:'62%', width:'100%' }} />}

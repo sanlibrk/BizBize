@@ -78,12 +78,14 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
       disabled={disabled} accessibilityState={{disabled,selected}} style={[styles.control,disabled&&styles.disabled]}>
       {body}
     </Pressable>;
-  return <SafeAreaView style={styles.screen} accessibilityViewIsModal testID="chat-camera">
+  return <SafeAreaView edges={['bottom','left','right']} style={styles.screen} accessibilityViewIsModal testID="chat-camera">
     <View style={styles.surface}>
       {foreground && allowed && !cameraError && !galleryOpen && <CameraView key={facing} ref={ref} style={StyleSheet.absoluteFill}
         facing={facing} flash={flash && facing==='back' ? 'on' : 'off'} zoom={zoomed ? .15 : 0}
         onCameraReady={()=>setReady(true)} onMountError={()=>{setReady(false);setCameraError(true);}} />}
-      <View style={styles.top}>{button('Vazgeç',<X color="white" size={24}/>,onClose,'chat-camera-close')}</View>
+      <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.top}>
+        {button('Vazgeç',<X color="white" size={24}/>,onClose,'chat-camera-close')}
+      </SafeAreaView>
       {(!allowed || cameraError) && <View style={styles.empty}>
         <Text style={styles.text}>{t(cameraError?'Kamera açılamadı.':'Fotoğraf çekmek için kamera izni gerekiyor.')}</Text>
         {!cameraError && <Pressable accessibilityRole="button" onPress={cameraPermission} disabled={busy} style={styles.shortcut}>
@@ -128,7 +130,7 @@ export function ChatCamera({onClose,onGallery,onCaptured}:{
 const styles=StyleSheet.create({
   screen:{flex:1,backgroundColor:'#0C0B0D'},
   surface:{flex:1,overflow:'hidden',backgroundColor:'#151416'},
-  top:{position:'absolute',left:12,top:10,zIndex:2},
+  top:{position:'absolute',left:12,top:0,paddingTop:10,zIndex:2},
   control:{width:44,height:44,borderRadius:22,alignItems:'center',justifyContent:'center',backgroundColor:'#151419AF'},
   disabled:{opacity:.48},
   empty:{position:'absolute',top:0,bottom:0,left:0,right:0,alignItems:'center',justifyContent:'center',gap:10,padding:30},

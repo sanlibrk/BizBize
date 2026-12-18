@@ -1,6 +1,33 @@
 import XCTest
 
 final class PreviewKeyboardTests: XCTestCase {
+    func testCameraCloseStaysOutsideSystemStatusAreaAndReturnsToChat() {
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        app.launch()
+        let preview = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH %@", "Örnek dünyayı keşfet")).firstMatch
+        XCTAssertTrue(preview.waitForExistence(timeout: 30))
+        preview.tap()
+        let chat = app.descendants(matching: .any).matching(identifier: "home-tab-chat").firstMatch
+        XCTAssertTrue(chat.waitForExistence(timeout: 15))
+        chat.tap()
+
+        let camera = app.buttons["private-photo-pick"].firstMatch
+        XCTAssertTrue(camera.waitForExistence(timeout: 10))
+        camera.tap()
+        let close = app.buttons["chat-camera-close"].firstMatch
+        XCTAssertTrue(close.waitForExistence(timeout: 8))
+        let statusBar = app.statusBars.firstMatch
+        if statusBar.exists && !statusBar.frame.isEmpty {
+            XCTAssertGreaterThanOrEqual(close.frame.minY, statusBar.frame.maxY)
+        }
+        XCTAssertTrue(close.isHittable)
+        close.tap()
+        XCTAssertTrue(app.textViews["chat-compose-input"].firstMatch.waitForExistence(timeout: 8))
+        XCTAssertFalse(close.exists)
+    }
+
     func testSwipeDownDismissesAndReopensWithoutLosingDraft() {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
