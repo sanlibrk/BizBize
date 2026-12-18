@@ -6,6 +6,12 @@ const result = spawnSync(process.execPath, ['node_modules/expo/bin/cli', 'config
 if (result.status !== 0) throw new Error('Expo native config introspection failed.');
 const config = JSON.parse(result.stdout);
 const plist = config._internal?.modResults?.ios?.infoPlist;
+if (process.env.BIZBIZE_CHAT_PUSH_TONES === 'true') {
+  assert.equal(config.extra?.bizBizeChatPushTones, true, 'Sound picker is off in the resolved build');
+  if (process.env.BIZBIZE_PUSH_CONTENT_PREVIEW === 'false')
+    assert.equal(config.extra?.bizBizePushContentPreview, false, 'The sound-only archive must not enable message previews');
+}
+
 assert.ok(plist?.UIBackgroundModes?.includes('location'), 'Missing background location mode');
 assert.ok(plist?.NSLocationWhenInUseUsageDescription, 'Missing foreground purpose string');
 assert.ok(plist?.NSLocationAlwaysAndWhenInUseUsageDescription, 'Missing background purpose string');

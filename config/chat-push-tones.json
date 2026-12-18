@@ -6,5 +6,18 @@
   "dawn": "biz_dawn.wav",
   "pulse": "biz_pulse.wav",
   "echo": "biz_echo.wav",
-  "crystal": "biz_crystal.wav"
+  "crystal": "biz_crystal.wav",
+  "rex": "biz_rex.wav",
+  "teddy": "biz_teddy.wav",
+  "biz-bize": "biz_bize.wav",
+  "cam": "biz_cam.wav",
+  "ahsap": "biz_ahsap.wav",
+  "piyano": "biz_piyano.wav",
+  "damla": "biz_damla.wav",
+  "kivilcim": "biz_kivilcim.wav",
+  "esinti": "biz_esinti.wav",
+  "canim": "biz_canim.wav",
+  "yorunge": "biz_yorunge.wav",
+  "fisilti": "biz_fisilti.wav",
+  "boncuk": "biz_boncuk.wav"
 }

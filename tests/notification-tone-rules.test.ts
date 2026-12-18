@@ -27,10 +27,12 @@ test('notification tones modify only verified owner registration and allow the l
       language:'de', optedInAt:serverTimestamp(), expiresAt:Timestamp.fromMillis(Date.now()+120000),
     };
     await assertSucceeds(setDoc(reg(a),base));
-    for(const tone of ['system','chime','ripple','spark','dawn','pulse','echo','crystal'])
+    for(const tone of ['system','chime','ripple','spark','dawn','pulse','echo','crystal','rex','teddy','biz-bize','cam','ahsap','piyano','damla','kivilcim','esinti','canim','yorunge','fisilti','boncuk'])
       await assertSucceeds(updateDoc(reg(a),{soundPreference:tone}));
     await assertFails(updateDoc(reg(a),{soundPreference:'https://example.test/custom.wav'}));
     await assertFails(updateDoc(reg(a),{soundPreference:'silent'}));
+    if (process.env.BIZBIZE_EXPECT_PREVIEW_DISABLED === '1')
+      await assertFails(updateDoc(reg(a),{contentPreviewAt:serverTimestamp()}));
     await assertFails(updateDoc(reg(b),{soundPreference:'ripple'}));
     await assertFails(updateDoc(reg(unverified),{soundPreference:'ripple'}));
     await assertFails(getDoc(reg(b)));

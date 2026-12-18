@@ -315,7 +315,7 @@ service cloud.firestore {
         && d.owner == uid && validPairId(d.pair_id) && paired(d.pair_id) && get(userPath(uid)).data.pair_id == d.pair_id
         && d.registration_id is string && d.registration_id.matches('^[a-f0-9-]{36}$')
         && d.platform == 'ios' && d.optIn == true && d.sessionActive == true && d.language in ['tr','en','de']
-        && (!('soundPreference' in d) || d.soundPreference in ['system','chime','ripple','spark','dawn','pulse','echo','crystal'])
+        && (!('soundPreference' in d) || d.soundPreference in ['system','chime','ripple','spark','dawn','pulse','echo','crystal','rex','teddy','biz-bize','cam','ahsap','piyano','damla','kivilcim','esinti','canim','yorunge','fisilti','boncuk'])
         && d.token is string && d.token.matches('^(ExponentPushToken|ExpoPushToken)\\[[a-zA-Z0-9_-]{10,200}\\]$')
         && d.expiresAt is timestamp && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(7, 'd');
     }

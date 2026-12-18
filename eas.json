@@ -78,6 +78,13 @@
         "withoutCredentials": true,
         "config": "ios-store-push-archive.yml"
       }
+    },
+    "ios-store-push-sound-archive": {
+      "extends": "ios-store-push-archive",
+      "env": {
+        "BIZBIZE_CHAT_PUSH_TONES": "true",
+        "BIZBIZE_PUSH_CONTENT_PREVIEW": "false"
+      }
     }
   },
   "submit": {

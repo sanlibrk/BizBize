@@ -43,6 +43,7 @@ build:
           ! /usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSExceptionDomains' "$plist" >/dev/null 2>&1 || exit 1
           ! /usr/libexec/PlistBuddy -c 'Print NSLocalNetworkUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
           appdir="$(dirname "$plist")"
+          node scripts/check-archived-notification-tones.mjs "$appdir"
           for locale in tr en de; do
             strings="$appdir/$locale.lproj/InfoPlist.strings"
             test -s "$strings"

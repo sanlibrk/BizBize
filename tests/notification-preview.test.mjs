@@ -107,3 +107,25 @@ test('release push retains chosen audio and rechecks audio when resolving text p
   assert.ok(!Object.hasOwn(silent.sent[0],'sound'));
   assert.equal((await simulate({tone:'chime',inactive:true})).result,'skipped');
 });
+
+test('sound-only release sends each original tone without reading or carrying chat text',async()=>{
+  for (const [tone, file] of [
+    ['rex','biz_rex.wav'],['teddy','biz_teddy.wav'],['biz-bize','biz_bize.wav'],
+    ['cam','biz_cam.wav'],['ahsap','biz_ahsap.wav'],['piyano','biz_piyano.wav'],
+    ['damla','biz_damla.wav'],
+    ['kivilcim','biz_kivilcim.wav'],
+    ['esinti','biz_esinti.wav'],
+    ['canim','biz_canim.wav'],
+    ['yorunge','biz_yorunge.wav'],
+    ['fisilti','biz_fisilti.wav'],
+    ['boncuk','biz_boncuk.wav'],
+    ['system','default'],['silent',undefined],
+  ]) {
+    const {calls,sent,result}=await simulate({flag:false,tone});
+    assert.equal(result,'accepted-by-transport');
+    assert.equal(sent[0].sound,file);
+    assert.equal(Object.hasOwn(sent[0],'sound'),file!==undefined);
+    assert.equal(sent[0].body,'You have a new message.');
+    assert.equal(calls.includes(paths.preview),false);
+  }
+});

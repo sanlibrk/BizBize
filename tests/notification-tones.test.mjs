@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
-import tones from '../config/chat-push-tones.json' with { type:'json' };
+// eslint-disable-next-line import/namespace -- The Worker uses standard JSON import attributes, unsupported by this lint resolver.
 import { notificationSoundFields } from '../services/chat-push/notification-tones.mjs';
+const tones = JSON.parse(readFileSync(new URL('../config/chat-push-tones.json', import.meta.url), 'utf8'));
 const appConfig=createRequire(import.meta.url)('../app.config.js');
 test('bundled notifications are distinct short mono 16-bit PCM WAVs and allowlisted by ID',()=>{
   const hashes=new Set();
@@ -20,7 +23,7 @@ test('bundled notifications are distinct short mono 16-bit PCM WAVs and allowlis
     assert.ok(byte.subarray(44).some(sample=>sample!==0), 'tone is not silent');
     hashes.add(byte.toString('base64'));
   }
-  assert.equal(hashes.size,7);
+  assert.equal(hashes.size,20);
   for(const item of ['silent','../escape.wav','__proto__',null,undefined])assert.deepEqual(notificationSoundFields(item),{});
 });
 test('tone UI and APNs resource list require explicit release rollout readiness',()=>{
@@ -41,6 +44,39 @@ test('tone UI and APNs resource list require explicit release rollout readiness'
       './assets/notification-tones/biz_pulse.wav',
       './assets/notification-tones/biz_echo.wav',
       './assets/notification-tones/biz_crystal.wav',
+      './assets/notification-tones/biz_rex.wav','./assets/notification-tones/biz_teddy.wav','./assets/notification-tones/biz_bize.wav',
+      './assets/notification-tones/biz_cam.wav','./assets/notification-tones/biz_ahsap.wav','./assets/notification-tones/biz_piyano.wav',
+      './assets/notification-tones/biz_damla.wav',
+      './assets/notification-tones/biz_kivilcim.wav',
+      './assets/notification-tones/biz_esinti.wav',
+      './assets/notification-tones/biz_canim.wav',
+      './assets/notification-tones/biz_yorunge.wav',
+      './assets/notification-tones/biz_fisilti.wav',
+      './assets/notification-tones/biz_boncuk.wav',
     ]);
   } finally{keys.forEach((k,i)=>{if(previous[i]===undefined)delete process.env[k];else process.env[k]=previous[i];});}
+});
+
+test('sound-only archive inherits production signing setup without opening text preview or acknowledging deployment',()=>{
+  const {build}=JSON.parse(readFileSync(new URL('../eas.json',import.meta.url)));
+  const sound=build['ios-store-push-sound-archive'];
+  assert.equal(sound.extends,'ios-store-push-archive');
+  assert.equal(sound.env.BIZBIZE_CHAT_PUSH_TONES,'true');
+  assert.equal(sound.env.BIZBIZE_PUSH_CONTENT_PREVIEW,'false');
+  assert.ok(!Object.hasOwn(sound.env,'BIZBIZE_PUSH_TONE_ROLLOUT_ACKNOWLEDGED'));
+});
+test('archive checker requires byte-identical APNs WAVs at the root of the .app',()=>{
+  const app=mkdtempSync(resolve('.qa-notification-sounds-'));
+  const run=()=>spawnSync(process.execPath,['scripts/check-archived-notification-tones.mjs',app],{
+    env:{...process.env,BIZBIZE_CHAT_PUSH_TONES:'true'}, encoding:'utf8',
+  });
+  try{
+    assert.notEqual(run().status,0);
+    for(const file of Object.values(tones).filter(file=>file.endsWith('.wav')))
+      copyFileSync(new URL('../assets/notification-tones/'+file,import.meta.url),resolve(app,file));
+    const checked=run();
+    assert.equal(checked.status,0,checked.stderr);
+    copyFileSync(resolve(app,tones.chime),resolve(app,tones.crystal));
+    assert.notEqual(run().status,0);
+  }finally{rmSync(app,{recursive:true,force:true});}
 });
