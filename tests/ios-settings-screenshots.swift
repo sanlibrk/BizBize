@@ -1,0 +1,79 @@
+import XCTest
+
+final class SettingsScreenshotTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    private func node(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+    private func visit(_ element: XCUIElement, _ message: String) {
+        XCTAssertTrue(element.waitForExistence(timeout: 15), message)
+        XCTAssertTrue(element.isHittable, message)
+        element.tap()
+    }
+    private func save(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "store-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+    private func awaitSelected(_ element: XCUIElement) {
+        let state = XCTNSPredicateExpectation(predicate: NSPredicate { object, _ in
+            (object as? XCUIElement)?.isSelected == true
+        }, object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [state], timeout: 6), .completed)
+    }
+    private func awaitGone(_ element: XCUIElement, _ message: String) {
+        let absent = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [absent], timeout: 8), .completed, message)
+    }
+    func testSeparateSettingsAndWallpaperOnThisDevice() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(tr)", "-AppleLocale", "tr_TR"]
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+
+        let chat = node("home-tab-chat")
+        if !chat.waitForExistence(timeout: 3) {
+            let preview = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH %@", "Örnek dünyayı keşfet")).firstMatch
+            XCTAssertTrue(preview.waitForExistence(timeout: 30))
+            for _ in 0..<3 where !preview.isHittable { app.swipeUp() }
+            visit(preview, "Open only the actual local preview, without a user account")
+        }
+        visit(chat, "Chat tab should open")
+        let compose = node("chat-compose-input")
+        XCTAssertTrue(compose.waitForExistence(timeout: 10))
+        let settings = app.buttons["Profil ve ayarlar"].firstMatch
+        visit(settings, "Open the Settings menu")
+        let appearance = node("settings-row-appearance")
+        XCTAssertTrue(appearance.waitForExistence(timeout: 8))
+        XCTAssertTrue(node("settings-row-language").isHittable)
+        XCTAssertTrue(node("settings-row-privacy").exists)
+        XCTAssertFalse(node("theme-dark").exists, "Theme controls belong inside the Appearance pane")
+        save("01-settings")
+
+        let notifications = node("settings-row-notifications")
+        if !notifications.isHittable { app.swipeUp() }
+        visit(notifications, "Notifications opens its own pane")
+        awaitGone(appearance, "Only the Notifications pane should remain")
+        save("02-notifications-preview")
+
+        visit(app.buttons["Geri"].firstMatch, "Go back to Settings")
+        visit(app.buttons["Kapat"].firstMatch, "Return to Chat")
+        let mic = node("chat-voice-preview")
+        XCTAssertTrue(mic.waitForExistence(timeout: 10))
+        XCTAssertTrue(mic.isHittable, "The microphone must be visible when composer is empty")
+        XCTAssertTrue(node("chat-read-receipt").waitForExistence(timeout: 8), "An illustrative read tick belongs to the local sample, not a live conversation")
+        save("03-chat-voice-and-preview-read")
+
+        visit(compose, "Focus the message input")
+        compose.typeText("Merhaba")
+        let send = node("chat-send")
+        XCTAssertTrue(send.waitForExistence(timeout: 8))
+        XCTAssertTrue(send.isHittable, "Send must be visible while composing")
+        awaitGone(mic, "Send replaces the idle microphone")
+        save("04-chat-send")
+    }
+}
