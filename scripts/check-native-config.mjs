@@ -9,9 +9,9 @@ const plist = config._internal?.modResults?.ios?.infoPlist;
 assert.ok(plist?.UIBackgroundModes?.includes('location'), 'Missing background location mode');
 assert.ok(plist?.NSLocationWhenInUseUsageDescription, 'Missing foreground purpose string');
 assert.ok(plist?.NSLocationAlwaysAndWhenInUseUsageDescription, 'Missing background purpose string');
-assert.equal(plist?.NSPhotoLibraryUsageDescription, undefined, 'Photo permission must not be present in the Spark notes build');
 const permissionFlags = {
   NSCameraUsageDescription: process.env.EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS === '1',
+  NSPhotoLibraryUsageDescription: process.env.EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS === '1',
   NSMicrophoneUsageDescription: process.env.EXPO_PUBLIC_FIREBASE_VOICE_NOTES === '1',
 };
 for (const [permission, enabled] of Object.entries(permissionFlags)) {

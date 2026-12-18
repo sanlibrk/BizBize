@@ -37,6 +37,8 @@ build:
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 11
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist")"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist")"
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryUsageDescription' "$plist")"
+          ! /usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryAddUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
           test "$(/usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSAllowsArbitraryLoads' "$plist")" = false
           ! /usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSExceptionDomains' "$plist" >/dev/null 2>&1 || exit 1
           ! /usr/libexec/PlistBuddy -c 'Print NSLocalNetworkUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
@@ -45,6 +47,7 @@ build:
             strings="$appdir/$locale.lproj/InfoPlist.strings"
             test -s "$strings"
             test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$strings")"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryUsageDescription' "$strings")"
             test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$strings")"
           done
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$plist")" = 1
