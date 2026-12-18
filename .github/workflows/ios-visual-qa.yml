@@ -1,4 +1,4 @@
-name: BizBize native location and media visual QA
+name: BizBize iPhone functional check
 on:
   workflow_dispatch:
   push:
@@ -40,10 +40,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: npm ci
-      - name: Capture source provenance
+      - name: Verify source provenance
         run: |
           set -eo pipefail
-          source_sha=ddb87a5f4b4e49ca518c9ef40bc5034084401183
+          source_sha=200734fc56481c93397dc7e6178c8453974e3fbf
           [[ "$source_sha" =~ ^[a-f0-9]{40}$ ]]
           git merge-base --is-ancestor "$source_sha" HEAD
           git diff --exit-code "$source_sha" HEAD -- . ':!.github/workflows/ios-visual-qa.yml' ':!tests/ios-visual-qa.swift' ':!tests/seed-ios-visual-qa.mjs' ':!tests/ios-visual-pair-preflight.mjs' ':!tests/fixtures/visual-fixture.jpg' ':!scripts/inject-ios-visual-gallery-fixture.py'
@@ -84,7 +84,7 @@ jobs:
           scheme.test_action.build_configuration = 'Release'
           scheme.save_as(path, 'BizBizeStoreCapture', true)
           RUBY
-      - name: Capture real application screens
+      - name: Run iPhone app functional checks
         id: ui_capture
         timeout-minutes: 78
         env:
@@ -106,7 +106,7 @@ jobs:
           cat > "$RUNNER_TEMP/test-visual.sh" <<'SHELL'
           set -eo pipefail
           collect_pair_status() {
-            xcrun simctl spawn "$DEVICE_ID" log show --last 5m --info --style compact --predicate 'eventMessage CONTAINS "[BIZQA_PAIR]"' > "$RUNNER_TEMP/simulator-pair-status.txt" 2>&1 || true
+            xcrun simctl spawn "$DEVICE_ID" log show --last 5m --info --style compact --predicate 'process == "BizBize" AND (eventMessage CONTAINS "[BIZQA_PAIR]" OR eventMessage CONTAINS "Unhandled JS Exception")' > "$RUNNER_TEMP/simulator-pair-status.txt" 2>&1 || true
           }
           trap collect_pair_status EXIT
           node tests/seed-ios-visual-qa.mjs
@@ -114,60 +114,14 @@ jobs:
           xcodebuild test-without-building -workspace "$WORKSPACE" -scheme BizBizeStoreCapture -destination "id=$DEVICE_ID" -derivedDataPath "$RUNNER_TEMP/qa-derived" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
           SHELL
           FIREBASE_EMULATORS_PATH="$RUNNER_TEMP/firebase-emulators" WORKSPACE="$workspace" DEVICE_ID="$device" ./node_modules/.bin/firebase emulators:exec --project demo-yanyana --config firebase.spark.json --only auth,firestore "bash '$RUNNER_TEMP/test-visual.sh'" 2>&1 | tee -a "$RUNNER_TEMP/xcode-capture.log"
-      - name: Export and validate storefront dimensions
-        if: ${{ !cancelled() && (steps.ui_capture.outcome == 'success' || steps.ui_capture.outcome == 'failure') }}
-        id: export_capture
-        env:
-          FORM: ${{ matrix.form }}
-          REQUIRE_ALL: ${{ steps.ui_capture.outcome == 'success' }}
-        run: |
-          set -eo pipefail
-          test -d "$RUNNER_TEMP/BizBizeStoreCapture.xcresult"
-          mkdir -p "$RUNNER_TEMP/capture-attachments" storefront
-          xcrun xcresulttool export attachments --path "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" --output-path "$RUNNER_TEMP/capture-attachments"
-          python3 - "$RUNNER_TEMP/capture-attachments" "$FORM" <<'PY'
-          import json, os, pathlib, struct, subprocess, sys
-          src = pathlib.Path(sys.argv[1])
-          expected = {"00-chat-home", "01-location-identity", "02-chat-media-editor", "03-memory-media-editor", "04-profile-media-editor", "05-sticker-media-editor", "06-compact-stickers"}
-          dimensions = {"iphone-large": {(1260, 2736), (1290, 2796), (1320, 2868)}, "iphone-medium": {(1206, 2622), (1179, 2556)}, "ipad": {(2064, 2752), (2048, 2732)}}[sys.argv[2]]
-          seen = set()
-          for test in json.loads((src / "manifest.json").read_text()):
-              for image in test.get("attachments", []):
-                  label = str(image.get("suggestedHumanReadableName", ""))
-                  key = next((name for name in expected if f"store-{name}" in label), None)
-                  if not key or key in seen:
-                      continue
-                  original = src / image["exportedFileName"]
-                  raw = original.read_bytes()
-                  if raw[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", raw[16:24]) not in dimensions:
-                      raise SystemExit(f"Unexpected native screenshot format/dimensions: {original}")
-                  # Opaque JPEG accepted by Apple; retain every original pixel, no stretching/cropping.
-                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "95",
-                                  str(original), "--out", f"storefront/{key}.jpg"], check=True)
-                  seen.add(key)
-          if os.environ["REQUIRE_ALL"] == "true" and seen != expected:
-              raise SystemExit(f"Missing screenshot attachments: {expected - seen}")
-          PY
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.export_capture.outcome == 'success' && hashFiles('storefront/*.jpg') != '' }}
+        if: always()
         with:
-          name: bizbize-visual-upcoming-tr-${{ matrix.form }}
+          name: bizbize-iphone-functional-logs
           path: |
-            storefront/*.jpg
             ${{ runner.temp }}/capture-commit.txt
             ${{ runner.temp }}/release-source-parent.txt
-            ${{ runner.temp }}/capture-notes.txt
-            ${{ runner.temp }}/simulator-runtime.txt
-          if-no-files-found: error
-          retention-days: 7
-      - uses: actions/upload-artifact@v4
-        if: ${{ !success() && !cancelled() }}
-        with:
-          name: bizbize-visual-upcoming-diagnostics-${{ matrix.form }}
-          path: |
-            ${{ runner.temp }}/BizBizeStoreCapture.xcresult
-            ${{ runner.temp }}/xcode-capture.log
-            ${{ runner.temp }}/capture-attachments
             ${{ runner.temp }}/simulator-pair-status.txt
+            ${{ runner.temp }}/xcode-capture.log
           if-no-files-found: ignore
           retention-days: 3

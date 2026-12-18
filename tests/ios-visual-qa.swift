@@ -22,12 +22,6 @@ final class VisualQATests: XCTestCase {
     private func visibleText(_ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
     }
-    private func save(_ name: String) {
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "store-\(name)"
-        shot.lifetime = .keepAlways
-        add(shot)
-    }
     private func editor(_ name: String, sticker: Bool = false) {
         let root = find(sticker ? "personal-sticker-editor" : "chat-photo-editor")
         XCTAssertTrue(root.waitForExistence(timeout: 18), "Real editor did not open for \(name)")
@@ -38,7 +32,6 @@ final class VisualQATests: XCTestCase {
         XCTAssertTrue(find("photo-editor-confirm").exists)
         XCTAssertTrue(find("chat-photo-drawing-surface").exists)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        save(name)
         visit(find("photo-editor-close"))
         awaitGone(root)
         let cameraClose = find("chat-camera-close")
@@ -63,11 +56,18 @@ final class VisualQATests: XCTestCase {
         XCTAssertTrue(chat.waitForExistence(timeout: 25), "Fixture sign-in did not open Home. UI: \(app.debugDescription)")
         XCTAssertTrue(visibleText("Bugün kahveye ne dersin?").waitForExistence(timeout: 12))
 
-        save("00-chat-home")
+        let composer = find("chat-compose-input")
+        visit(composer)
+        composer.typeText("BizBize QA hello")
+        visit(find("chat-send"))
+        XCTAssertTrue(visibleText("BizBize QA hello").waitForExistence(timeout: 12))
+        XCTAssertTrue(find("chat-sent-receipt").waitForExistence(timeout: 12))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(visibleText("BizBize QA hello").waitForExistence(timeout: 25))
         visit(find("home-tab-map"))
         XCTAssertTrue(visibleText("Ekin").waitForExistence(timeout: 15))
         XCTAssertTrue(visibleText("Deniz").waitForExistence(timeout: 15))
-        save("01-location-identity")
 
         visit(chat)
         visit(find("private-photo-pick"))
@@ -104,7 +104,6 @@ final class VisualQATests: XCTestCase {
         XCTAssertGreaterThan(panel.frame.height, 120)
         XCTAssertLessThan(panel.frame.height, app.frame.height * 0.53)
         XCTAssertFalse(app.keyboards.firstMatch.exists)
-        save("06-compact-stickers")
 
         let create = find("chat-sticker-create-shortcut")
         if create.exists { visit(create) }
