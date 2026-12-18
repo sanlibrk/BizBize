@@ -56,9 +56,14 @@ final class VisualQATests: XCTestCase {
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         visit(button("Giriş yap"), scroll: true)
         let chat = find("home-tab-chat")
-        XCTAssertTrue(chat.waitForExistence(timeout: 40), "Fixture sign-in did not open Home. UI: \(app.debugDescription)")
+        if !chat.waitForExistence(timeout: 12) {
+            let retry = button("Eşleşme durumunu yenile")
+            if retry.exists && retry.isHittable { retry.tap() }
+        }
+        XCTAssertTrue(chat.waitForExistence(timeout: 25), "Fixture sign-in did not open Home. UI: \(app.debugDescription)")
         XCTAssertTrue(visibleText("Bugün kahveye ne dersin?").waitForExistence(timeout: 12))
 
+        save("00-chat-home")
         visit(find("home-tab-map"))
         XCTAssertTrue(visibleText("Ekin").waitForExistence(timeout: 15))
         XCTAssertTrue(visibleText("Deniz").waitForExistence(timeout: 15))

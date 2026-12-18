@@ -36,3 +36,38 @@ for field, value in (("email", email), ("password", password)):
     assert auth.count(anchor) == 1, f"The auth input changed: {field}"
     auth = auth.replace(anchor, f"const [{field}, {setter}] = useState({json.dumps(value)});")
 auth_source.write_text(auth)
+
+# Only in the synthetic simulation bundle: report phase and safe SDK status,
+# never capture tokens, identifiers, addresses, chat contents, or documents.
+gate = Path("src/lib/watchPairStartup.ts")
+code = gate.read_text()
+def insert(before, after):
+    global code
+    assert code.count(before) == 1, before
+    code = code.replace(before, after)
+insert("  const failed = () => report({ status: 'unavailable' });",
+       """  const diagnostic = (phase: string, value: string | boolean | undefined) =>
+    console.warn('[BIZQA_PAIR]', phase, value ?? 'unknown');
+  const failed = () => report({ status: 'unavailable' });""")
+insert("    if (!active || snapshot.metadata.fromCache",
+       "    diagnostic('profile-from-cache', snapshot.metadata.fromCache);\n    if (!active || snapshot.metadata.fromCache")
+insert("      if (!active || generation !== pairGeneration",
+       "      diagnostic('pair-from-cache', pair.metadata.fromCache);\n      if (!active || generation !== pairGeneration")
+insert("    }, () => { if (generation === pairGeneration) failed(); });\n  }, failed);",
+       """    }, (error) => {
+      diagnostic('pair-error', error.code);
+      if (generation === pairGeneration) failed();
+    });
+  }, (error) => {
+    diagnostic('profile-error', error.code);
+    failed();
+  });""")
+gate.write_text(code)
+
+# Work around streaming buffering only in this disposable simulator build.
+# Keep the real Firebase authentication, listeners and security rules.
+firebase_source = Path("src/lib/firebase.ts")
+code = firebase_source.read_text()
+before = "{ experimentalAutoDetectLongPolling: true }"
+assert code.count(before) == 2, "Firestore transport settings changed"
+firebase_source.write_text(code.replace(before, "{ experimentalForceLongPolling: true }"))
