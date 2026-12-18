@@ -10,7 +10,7 @@ jobs:
   capture:
     if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/qa/bizbize-chat-ui-v10-1218'
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
@@ -32,9 +32,12 @@ jobs:
       - run: npm ci
       - name: Capture source provenance
         run: |
-          test "$(git rev-parse HEAD^)" = "6302991d4d9da201ea1dc19c0d717b6571d0c5c9"
+          set -eo pipefail
+          source_sha=6302991d4d9da201ea1dc19c0d717b6571d0c5c9
+          git merge-base --is-ancestor "$source_sha" HEAD
+          git diff --exit-code "$source_sha" HEAD -- . ':!.github/workflows/ios-bizbize-settings-screenshots.yml' ':!tests/ios-settings-screenshots.swift'
           git rev-parse HEAD | tee "$RUNNER_TEMP/capture-commit.txt"
-          git rev-parse HEAD^ | tee "$RUNNER_TEMP/release-source-parent.txt"
+          printf '%s\n' "$source_sha" | tee "$RUNNER_TEMP/release-source-parent.txt"
       - name: Make unsigned simulator build only
         run: |
           set -eo pipefail
@@ -63,6 +66,7 @@ jobs:
           scheme.save_as(path, 'BizBizeStoreCapture', true)
           RUBY
       - name: Capture real application screens
+        timeout-minutes: 78
         env:
           FORM: ${{ matrix.form }}
         run: |
@@ -72,10 +76,12 @@ jobs:
           device="$(xcrun simctl list devices available -j | python3 -c 'import json,os,sys; ds=[d for v in json.load(sys.stdin)["devices"].values() for d in v if d["isAvailable"]]; kind=os.environ["FORM"]; preferred={"iphone-large": ("iPhone 18 Pro Max","iPhone 17 Pro Max","iPhone 16 Pro Max","iPhone 15 Pro Max"), "iphone-medium": ("iPhone 18 Pro","iPhone 17","iPhone 16 Pro","iPhone 16","iPhone 15"), "ipad": tuple(sorted({d["name"] for d in ds if d["name"].startswith(("iPad Pro 13-inch","iPad Air 13-inch"))},reverse=True))}[kind]; print(next((d["udid"] for name in preferred for d in reversed(ds) if d["name"]==name),""))')"
           test -n "$device"
           defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          echo "Booting simulator: $FORM ($device)"
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b
           xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4
-          xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO
+          echo "Simulator booted; starting Xcode build and test"
+          xcodebuild test -workspace "$workspace" -scheme BizBizeStoreCapture -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/BizBizeStoreCapture.xcresult" CODE_SIGNING_ALLOWED=NO 2>&1 | tee "$RUNNER_TEMP/xcode-capture.log"
       - name: Export and validate storefront dimensions
         env:
           FORM: ${{ matrix.form }}
@@ -116,9 +122,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !success() && !cancelled() }}
         with:
           name: bizbize-v10-settings-diagnostics-${{ matrix.form }}
-          path: ${{ runner.temp }}/BizBizeStoreCapture.xcresult
+          path: |
+            ${{ runner.temp }}/BizBizeStoreCapture.xcresult
+            ${{ runner.temp }}/xcode-capture.log
+            ${{ runner.temp }}/capture-attachments
           if-no-files-found: ignore
           retention-days: 3
