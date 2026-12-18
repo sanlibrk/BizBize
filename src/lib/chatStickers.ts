@@ -1,3 +1,4 @@
+import { stickerShelf, stickerShelfOrder } from './stickerShelves';
 import { illustratedStickerData } from './illustratedStickerData';
 
 /** Immutable part of the built-in pack's wire format. Never reassign or delete a published ID. */
@@ -87,7 +88,18 @@ const categoriesByMood: Record<StickerMood, StickerCategory> = {
   miss:'sad', cry:'sad', pout:'trip', 'eye-roll':'reaction', shock:'reaction', 'high-five':'reaction', sleep:'daily', okay:'daily',
 };
 export function stickerCategory(sticker: ChatSticker): StickerCategory {
-  return sticker.category ?? categoriesByMood[sticker.mood];
+  return stickerShelf(sticker.id)?.[1] ?? sticker.category ?? categoriesByMood[sticker.mood];
+}
+export function groupOfficialStickers(stickers: readonly ChatSticker[], locale: 0 | 1 | 2) {
+  const sections = new Map<string, { id: string; label: string; stickers: ChatSticker[] }>();
+  for (const sticker of stickers) {
+    const shelf = stickerShelf(sticker.id);
+    if (!shelf) continue; // Legacy IDs are for history/rendering only.
+    const group = sections.get(shelf[0]) ?? { id:shelf[0], label:shelf[locale+2] as string, stickers:[] };
+    group.stickers.push(sticker);
+    sections.set(shelf[0],group);
+  }
+  return stickerShelfOrder.flatMap(id => sections.get(id) ?? []);
 }
 export function stickerHasText(sticker: ChatSticker): boolean { return sticker.written === true; }
 export const normalizeStickerSearch = (value: string) => value.toLocaleLowerCase('tr')
@@ -116,7 +128,7 @@ const indexedStickers = chatStickers.map(sticker => {
   const character = sticker.character === 'rex' ? 'rex dino dinozor dinosaur'
     : sticker.character === 'teddy' ? 'teddy ayı ayıcık bear' : 'rex teddy ikisi birlikte duo both';
   return { sticker, text:normalizeStickerSearch([sticker.id,sticker.section??'',...sticker.labels].join(' ')),
-    tags:normalizeStickerSearch([character,categorySearch[stickerCategory(sticker)],moodSearch[sticker.mood],
+    tags:normalizeStickerSearch([character,categorySearch[stickerCategory(sticker)],...(stickerShelf(sticker.id)?.slice(2,5)??[]),moodSearch[sticker.mood],
       stickerHasText(sticker)?'yazılı yazı text':undefined,...(stickerMoods.find(([id])=>id===sticker.mood)?.slice(1)??[])]
       .filter(Boolean).join(' ')) };
 });

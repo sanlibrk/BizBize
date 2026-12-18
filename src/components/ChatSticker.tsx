@@ -4,7 +4,7 @@ import React, { memo, useMemo, useRef, useState } from 'react';
 import { FlatList, Image, PanResponder, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Clock3, Plus, Search } from 'lucide-react-native';
 import Svg, { Circle, Ellipse, G, Path } from 'react-native-svg';
-import { type ChatSticker, type StickerMood, type StickerCharacter, chatStickers, chatSticker, findStickers, stickerCategory, stickerHasText, stickerLabel } from '../lib/chatStickers';
+import { type ChatSticker, type StickerMood, type StickerCharacter, chatStickers, chatSticker, findStickers, groupOfficialStickers, stickerCategory, stickerHasText, stickerLabel } from '../lib/chatStickers';
 import { illustratedStickerImages } from '../lib/illustratedStickerImages';
 import { useTranslation } from '../i18n/provider';
 import { finishStickerPanelDrag, isStickerPanelDrag, stickerPanelDragHeight, stickerPanelHeights, type StickerPanelMode } from '../lib/chatComposerGesture';
@@ -166,13 +166,12 @@ export default function StickerPanel({ recent, busy, onPick, personal, keyboardH
     if (source==='recent') return rowsFor('recent',recent.flatMap(id=>chatSticker(id)??[]),columns);
     if (source==='mine') return [];
     const matches = searching ? findStickers(query,character) : chatStickers.filter(s=>character==='all'||s.character===character);
-    if (tab==='written') return rowsFor('written',matches.filter(stickerHasText),columns);
-    if (tab!=='all') return rowsFor(tab,matches.filter(s=>stickerCategory(s)===tab),columns);
-    if (searching) return rowsFor('search',matches,columns);
-    return tabs.slice(1,-1).flatMap(([id,...labels])=>{
-      const group=matches.filter(s=>stickerCategory(s)===id);
-      return group.length ? [{id,heading:labels[locale]},...rowsFor(id,group,columns)] : [];
-    });
+    const filtered = tab==='written' ? matches.filter(stickerHasText)
+      : tab==='all' ? matches : matches.filter(s=>stickerCategory(s)===tab);
+    if (searching) return rowsFor('search',filtered,columns);
+    return groupOfficialStickers(filtered,locale).flatMap(({id,label,stickers})=>[
+      {id,heading:label}, ...rowsFor(id,stickers,columns),
+    ]);
   },[source,recent,columns,tab,query,character,searching,locale]);
   const sources = [
     ['recent','Son kullanılanlar','Recents','Zuletzt verwendet'],

@@ -4,7 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
-import { chatSticker, chatStickers, findStickers, messageSticker, rememberSticker, stickerCategory, stickerHasText, stickerLabel } from '../src/lib/chatStickers';
+import { chatSticker, chatStickers, findStickers, groupOfficialStickers, messageSticker, rememberSticker, stickerCategory, stickerHasText, stickerLabel } from '../src/lib/chatStickers';
 
 test('Built-in stickers have stable IDs, translations and readable legacy fallbacks', async () => {
   const rules = await readFile('firebase/firestore.spark.rules', 'utf8');
@@ -102,4 +102,19 @@ test('Sticker search understands character, Turkish descriptions, written text, 
   assert.ok(findStickers('teddy', 'teddy').length > 0);
   assert.ok(findStickers('teddy', 'teddy').every(s=>s.character==='teddy'));
   assert.deepEqual(findStickers('böylebirçıkartmayok'), []);
+});
+
+test('Every official sticker is reachable in exactly one named shelf and its category', () => {
+  const sections=groupOfficialStickers(chatStickers,0);
+  assert.equal(sections.length,17);
+  const all=sections.flatMap(section=>section.stickers.map(sticker=>sticker.id));
+  assert.equal(all.length,333);
+  assert.deepEqual(new Set(all),new Set(chatStickers.map(sticker=>sticker.id)));
+  assert.ok(sections.every(section=>section.stickers.length<=40 && !section.label.includes('Diğer')));
+  for (const section of sections) assert.equal(new Set(section.stickers.map(stickerCategory)).size,1);
+  assert.equal(stickerCategory(chatSticker('rt-234')!),'sad');
+  assert.equal(stickerCategory(chatSticker('rt-292')!),'daily');
+  assert.ok(findStickers('özlem ve kavuşma').some(sticker=>sticker.id==='rt-234'));
+  assert.equal(groupOfficialStickers(chatStickers.filter(stickerHasText),0)
+    .reduce((total,section)=>total+section.stickers.length,0),109);
 });
