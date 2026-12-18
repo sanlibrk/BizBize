@@ -37,6 +37,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, Mic, X } from 'lucide-react-native';
 import { useApp } from '../store';
+import { chatDisplayName } from '../lib/chatDisplayName';
 import { usePairProfiles } from '../components/PairProfileProvider';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -247,7 +248,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   const pins = useMemo(() => selectPinnedTasks(taskSource, Object.values(completing)), [taskSource, completing]);
   const peerMember=paired?app.data.members.find(member=>member.user_id!==app.userId && member.couple_id===conversation):undefined;
   const peer=peerMember?.user_id;
-  const { names: profileNames } = usePairProfiles();
+  const { names: profileNames, nickname } = usePairProfiles();
   const peerName = peer ? profileNames[peer] : undefined;
   const taskGroups=useMemo(()=>taskBoardSections(pins,chatMessages,conversation??'',app.userId,peer??''),
     [pins,chatMessages,conversation,app.userId,peer]);
@@ -438,7 +439,7 @@ function Chat({ keyboardVisible, keyboardHeight, status, partnerTyping, profile,
   };
   const showTypingBubble = partnerTyping && !finderPair && !taskBoardOpen && !showLatest;
   return <>
-    <PageHeader title={peerName || t("Sohbet")} chat chatStatus={status} profile={profile}
+    <PageHeader title={chatDisplayName(nickname, peerName, t("Sohbet"))} chat chatStatus={status} profile={profile}
       partnerAvatar={peerMember ? <PairAvatar member={peerMember} size={42}/> : undefined}
       tools={conversation ? <>
         {peer && <Pressable testID="chat-task-board-open" accessibilityRole="button"

@@ -15,7 +15,7 @@ import { useTranslation } from '../i18n/provider';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
-import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View, Text } from 'react-native';
+import { AppState, BackHandler, Pressable, ScrollView, StyleSheet, View, Text, TextInput } from 'react-native';
 import { ArrowLeft, Bell, ChevronRight, Globe, MapPin, Palette, ShieldCheck, KeyRound, LogOut, Radio, Trash2, Unlink, Check, MapPinOff, UserRound, type LucideIcon } from 'lucide-react-native';
 import { useApp } from '../store';
 import { inspectSharingMode, startSharing, stopSharing } from '../lib/location';
@@ -141,6 +141,7 @@ export default function Settings({ close }: { close: () => void }) {
         </View>)}
       {profiles.enabled && <Button title={t("Profilini düzenle")} secondary onPress={() => setEditingProfile(x => !x)} />}
       {editingProfile && <ProfileEditor key={JSON.stringify([userId, coupleId])} />}
+      {profiles.nicknameReady && <PrivatePartnerNickname key={JSON.stringify([userId, coupleId, app.data.members.find(m => m.couple_id === coupleId && m.user_id !== userId)?.user_id])} />}
     </View>}
     {pane === 'language' && <LanguageSelector />}
     {pane === 'appearance' && <AppearanceSettings onWallpapers={() => setPane('wallpaper')} />}
@@ -200,3 +201,28 @@ export default function Settings({ close }: { close: () => void }) {
 }
 const makecard = (C: ThemeColors) => ({ backgroundColor: C.white, borderWidth: 1, borderColor: C.line, borderRadius: 21, padding: 19, gap: 13 } as const);
 
+
+function PrivatePartnerNickname() {
+  const C = useColors();
+  const { t } = useTranslation();
+  const { nickname, saveNickname } = usePairProfiles();
+  const [draft, setDraft] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  async function save(value: string) {
+    setBusy(true); setFailed(false);
+    try { await saveNickname(value); setDraft(undefined); }
+    catch { setFailed(true); }
+    finally { setBusy(false); }
+  }
+  return <View style={{ gap: 8, marginTop: 12 }}>
+    <Heading size={17}>{t('Partnerinin takma adı')}</Heading>
+    <Body muted>{t('Bu takma ad yalnızca bu cihazda görünür.')}</Body>
+    <TextInput accessibilityLabel={t('Partnerinin takma adı')} testID="profile-private-partner-nickname"
+      editable={!busy} maxLength={40} value={draft ?? nickname ?? ''} onChangeText={setDraft}
+      style={{ color: C.ink, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 10 }} />
+    {draft !== undefined && <Button title={t('Takma adı kaydet')} busy={busy} onPress={() => void save(draft)} />}
+    {!!nickname && <Button title={t('Takma adı kaldır')} disabled={busy} secondary onPress={() => void save('')} />}
+    {failed && <Body style={{ color: C.pink }}>{t('Takma ad kaydedilemedi.')}</Body>}
+  </View>;
+}
