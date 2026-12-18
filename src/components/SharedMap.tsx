@@ -24,8 +24,10 @@ export default function SharedMap({ memories, locations, members, userId, previe
     else ref.current?.fitToCoordinates(points, { edgePadding: { top: 85, bottom: 65, left: 50, right: 50 }, animated: false });
   }, [ready, points, focus, pick]);
   useEffect(() => {
-    if (focus) ref.current?.animateToRegion({ ...focus, latitudeDelta: 0.018, longitudeDelta: 0.018 }, 600);
-  }, [focus]);
+    if (!ready || !focus) return;
+    fitted.current = true;
+    ref.current?.animateToRegion({ ...focus, latitudeDelta: 0.018, longitudeDelta: 0.018 }, 600);
+  }, [ready, focus]);
   const initial = selected ?? memories[0] ?? visible[0] ?? { latitude: 41.015, longitude: 28.98 };
   return <MapView ref={ref} style={StyleSheet.absoluteFill} initialRegion={{ ...initial, latitudeDelta: 0.10, longitudeDelta: 0.10 }}
     onMapReady={() => setReady(true)}

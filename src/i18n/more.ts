@@ -136,6 +136,7 @@ const rows = [
 ['Konum paylaşımını durdur','Arrêter de partager la position','Остановить передачу местоположения','إيقاف مشاركة الموقع','Interrompi la condivisione della posizione','Dejar de compartir ubicación'],
 ['Paylaşım kapalı','Partage désactivé','Передача отключена','المشاركة متوقفة','Condivisione disattivata','Uso compartido desactivado'],
 ['Konum paylaşılmıyor','Position non partagée','Местоположение не передаётся','الموقع غير مشارك','Posizione non condivisa','Ubicación no compartida'],
+['Konumuma git','Aller à ma position','Перейти к моему местоположению','الانتقال إلى موقعي','Vai alla mia posizione','Ir a mi ubicación'],
 ['Partner konumu','Position du partenaire','Местоположение партнёра','موقع الشريك','Posizione del partner','Ubicación de tu pareja'],
 ['Son ölçüm:','Dernière mesure :','Последнее измерение:','آخر قياس:','Ultima misurazione:','Última medición:'],
 ['Sen','Toi','Вы','أنت','Tu','Tú'],

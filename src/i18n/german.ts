@@ -568,6 +568,7 @@ export const german = {
   "Bildirme ve engelleme": "Berichterstattung und Blockierung",
   "Silme": "Löschung",
   "Yeniden merhaba.": "Willkommen zurück.",
+  "Konumuma git": "Zu meinem Standort",
   "Partner konumu": "Standort des Partners",
   "Haritadaki yerine git": "Auf der Karte anzeigen",
   "Tarih · YYYY-AA-GG": "Datum · JJJJ-MM-TT",

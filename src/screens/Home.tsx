@@ -33,11 +33,12 @@ import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Animated, Image, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, LocateFixed, Heart, Send, ListTodo, Sparkles, Check, CheckCheck, MapPin, Search, Star, ArrowDown, Reply, Smile, Keyboard as KeyboardIcon, Mic, X } from 'lucide-react-native';
 import { useApp } from '../store';
 import { identifyLocation } from '../lib/locationIdentity';
+import { requestLocationFocus, resolveLocationFocus, sharedLocationFor } from '../lib/locationFocus';
 import { chatDisplayName } from '../lib/chatDisplayName';
 import { usePairProfiles } from '../components/PairProfileProvider';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
@@ -45,7 +46,7 @@ import { backendMode, isSparkNotes } from '../lib/firebase';
 import SharedMap from '../components/SharedMap';
 import { Body, Button, Empty, Heading, IconButton, serif } from '../components/ui';
 import { dateLabel, locationState, relativeTime } from '../domain';
-import type { Coordinate, LiveLocation, Member, Message } from '../types';
+import type { LiveLocation, Member, Message } from '../types';
 import type { DailyMemoryActions } from '../lib/dailyMemoryTypes';
 import DailyMemories from '../features/daily-memories/DailyMemories';
 import { watchSparkOpenTasks } from '../lib/sparkNotes';
@@ -77,21 +78,27 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false));
     return () => { show.remove(); didShow.remove(); hide.remove(); };
   }, []);
-  const params = useLocalSearchParams<{ lat?: string; lng?: string; focusKey?: string }>();
-  const focus = useMemo(() => {
-    const latitude = Number(params.lat), longitude = Number(params.lng);
-    return params.lat && params.lng && Number.isFinite(latitude) && Math.abs(latitude) <= 90 && Number.isFinite(longitude) && Math.abs(longitude) <= 180 ? { latitude, longitude, focusKey: params.focusKey } : undefined;
-  }, [params.lat, params.lng, params.focusKey]);
-  const setFocus = (point: Coordinate) => router.setParams({ lat: String(point.latitude), lng: String(point.longitude), focusKey: String(Date.now()) });
   const ownProfile = app.data.members.find(member => member.user_id === app.userId);
   const partnerProfile = app.data.members.find(member => member.couple_id === ownProfile?.couple_id && member.user_id !== app.userId);
+  const ownLocation = sharedLocationFor(app.data.locations, ownProfile);
+  const partnerLocation = sharedLocationFor(app.data.locations, partnerProfile);
+  const mapLocations = [ownLocation, partnerLocation].filter((point): point is LiveLocation => !!point);
+  const targetLocations = { own: ownLocation, partner: partnerLocation };
+  const mapScope = JSON.stringify([app.preview, app.userId, app.coupleId, partnerProfile?.user_id]);
+  const [focusRequest, setFocusRequest] = useState<ReturnType<typeof requestLocationFocus>>();
+  const focus = resolveLocationFocus(focusRequest, targetLocations, mapScope);
+  if (focusRequest && !focus) setFocusRequest(undefined);
+  const focusOn = (side: 'own' | 'partner') => {
+    const next = requestLocationFocus(targetLocations, side, mapScope);
+    if (next) setFocusRequest(next);
+  };
   const pairProfiles = usePairProfiles();
   const mapIdentity = (member: Member | undefined, me: boolean) => identifyLocation(member?.user_id, member?.couple_id,
     app.data.members, app.userId, pairProfiles, t(me ? "Sen" : "Partnerin"), app.preview);
 
   const setSheet = (_screen: string) => router.push('/settings');
   const setTab = (next: 'map' | 'chat' | 'album') => router.replace(`/${next}`);
-  const sharing = app.data.locations.some(location => location.sharing);
+  const sharing = mapLocations.length > 0;
   const [, tick] = useState(0);
   useEffect(() => {
     if (tab !== 'map' || !sharing) return;
@@ -112,14 +119,25 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
     {tab !== 'chat' && <><PageHeader title={tab === 'map' ? t("Konum") : t("Anılar")}
       subtitle={t("İkinize özel alan")} profile={profile} />{notice}</>}
     {tab === 'map' && <View style={{ flex: 1 }}>
-      <View style={s.people}><LocationCard identity={mapIdentity(ownProfile, true)} me location={app.data.locations.find(l => l.user_id === app.userId)} preview={app.preview} onPress={() => setSheet('settings')} /><View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} /><LocationCard identity={mapIdentity(partnerProfile, false)} location={app.data.locations.find(l => l.user_id !== app.userId)} preview={app.preview} onPress={() => { const partner = app.data.locations.find(l => l.user_id !== app.userId && l.sharing); if (partner) setFocus({ latitude: partner.latitude, longitude: partner.longitude }); }} /></View>
-      <View style={s.map}><SharedMap memories={[]} locations={app.data.locations} members={app.data.members} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
-        <View style={s.mapLegend}><MapPin size={13} color={C.green} /><Text style={{ color: C.ink, fontSize: 11 }}>{app.preview ? t("Örnek konum") : t("Partner konumu")}</Text></View>
-        {sharing && <View style={s.recenter}><IconButton icon={LocateFixed} label={t("Paylaşılan konuma odaklan")} onPress={() => {
-          const point = app.data.locations.find(location => location.sharing && location.user_id !== app.userId)
-            ?? app.data.locations.find(location => location.sharing);
-          if (point) setFocus(point);
-        }} /></View>}
+      <View style={s.people}>
+        <LocationCard identity={mapIdentity(ownProfile, true)} me location={ownLocation} preview={app.preview} onPress={() => setSheet('settings')} />
+        <View style={{ width: 1, backgroundColor: C.line, marginVertical: 9 }} />
+        <LocationCard identity={mapIdentity(partnerProfile, false)} location={partnerLocation} preview={app.preview}
+          onPress={partnerLocation ? () => focusOn('partner') : undefined} />
+      </View>
+      <View style={s.map}>
+        <SharedMap memories={[]} locations={mapLocations} members={app.data.members} userId={app.userId} preview={app.preview} onMemory={() => {}} focus={focus} />
+        <Pressable testID="map-focus-partner" accessibilityRole="button" accessibilityState={{ disabled: !partnerLocation }}
+          disabled={!partnerLocation} onPress={() => focusOn('partner')}
+          style={({ pressed }) => [s.mapLegend, (!partnerLocation || pressed) && { opacity: 0.65 }]}>
+          <MapPin size={13} color={C.green} />
+          <Text style={{ color: C.ink, fontSize: 11 }}>{app.preview ? t("Örnek konum") : t("Partner konumu")}</Text>
+        </Pressable>
+        {sharing && <Pressable testID="map-focus-own" accessibilityRole="button" accessibilityLabel={t("Konumuma git")}
+          accessibilityState={{ disabled: !ownLocation }} disabled={!ownLocation} onPress={() => focusOn('own')}
+          style={({ pressed }) => [s.recenter, (!ownLocation || pressed) && { opacity: 0.65 }]}>
+          <LocateFixed size={21} color={C.ink} strokeWidth={1.7} />
+        </Pressable>}
       </View>
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
@@ -149,13 +167,13 @@ function PageHeader({ title, subtitle, profile, tools, chat, chatStatus, partner
     {profile}
   </View>;
 }
-function LocationCard({ identity, me = false, location, preview, onPress }: { identity: ReturnType<typeof identifyLocation>; me?: boolean; location?: LiveLocation; preview: boolean; onPress: () => void }) {
+function LocationCard({ identity, me = false, location, preview, onPress }: { identity: ReturnType<typeof identifyLocation>; me?: boolean; location?: LiveLocation; preview: boolean; onPress?: () => void }) {
   const C = useColors();
   const s = makes(C);
 
   const { t, language } = useTranslation();
   const state = locationState(location);
-  return <Pressable accessibilityRole="button" onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}>{identity.jpeg ? <Image accessible={false} source={{uri:identity.jpeg}} style={{width:34,height:34,borderRadius:17}}/>
+  return <Pressable accessibilityRole={onPress ? "button" : undefined} disabled={!onPress} onPress={onPress} style={s.personCard}><View style={[s.avatar, { backgroundColor: me ? '#E2EBE5' : C.pale }]}>{identity.jpeg ? <Image accessible={false} source={{uri:identity.jpeg}} style={{width:34,height:34,borderRadius:17}}/>
     : identity.mascot ? <TaskMascot mascot={identity.mascot} size={32}/> : <Text style={{ fontFamily: serif, fontSize: 20, color: me ? C.green : C.pink }}>{me ? t("S") : 'P'}</Text>}<View style={[s.avatarDot, { backgroundColor: preview || state !== 'recent' ? '#B9ABA0' : C.green }]} /></View><View style={{ flex: 1, gap: 5 }}><Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '600', color: C.ink }}>{identity.label} <Text style={{ color: C.muted, fontWeight: '400', fontSize: 10 }}>{preview ? t("· örnek") : state === 'recent' ? t("· güncel") : ''}</Text></Text><Text numberOfLines={2} style={{ fontSize: 9, lineHeight: 13, color: C.muted }}>{preview ? t("Canlı değil · örnek konum") : state === 'off' ? (me ? t("Paylaşımını aç ↗") : t("Konum paylaşılmıyor")) : `${relativeTime(location!.captured_at, undefined, language)}${state === 'stale' ? t(" · eski konum") : ''}`}</Text></View></Pressable>;
 }
 function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
@@ -757,5 +775,5 @@ const makes = (C: ThemeColors) => StyleSheet.create({
   headerTaskActive: { minWidth:57 },
   chatToolBadge: { flexDirection:'row',alignItems:'center',gap:2 },
   chatToolBadgeText: { color:C.ink,fontSize:11,fontWeight:'700' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14 }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { flexShrink: 1, paddingHorizontal: 8, paddingVertical: 5, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, minWidth: 0, maxHeight: 110, minHeight: 42, paddingHorizontal: 11, paddingVertical: 10, fontSize: 15, color: C.ink }, send: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 9, gap: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.white }, headerMark: { width: 42, height: 42, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: C.pale }, headerTitle: { flex: 1, gap: 2 }, headerSubtitle: { color: C.muted, fontSize: 12 }, modeBar: { marginHorizontal: 12, marginTop: 6, borderRadius: 8, backgroundColor: C.pale, paddingVertical: 7, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 }, modeText: { flex: 1, fontSize: 11, color: C.muted }, tinyDot: { width: 5, height: 5, borderRadius: 4 }, people: { flexDirection: 'row', paddingHorizontal: 23, paddingVertical: 13, gap: 14 }, personCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9 }, avatar: { width: 37, height: 37, borderRadius: 20, alignItems: 'center', justifyContent: 'center' }, avatarDot: { width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: C.cream, position: 'absolute', right: -1, bottom: 1 }, map: { flex: 1, minHeight: 190, position: 'relative', backgroundColor: '#EBEDE2', marginHorizontal: 12, borderRadius: 23, overflow: 'hidden' }, mapLegend: { position: 'absolute', top: 14, left: 14, zIndex: 1, minHeight: 44, backgroundColor: C.white, paddingVertical: 10, paddingHorizontal: 13, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 7, boxShadow: '0 3px 12px #51403910' }, recenter: { position: 'absolute', right: 14, top: 14, zIndex: 1, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: C.white, borderWidth: 1, borderColor: C.line }, mapFooter: { paddingHorizontal: 24, paddingBottom: 16, paddingTop: 14 }, nav: { flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingTop: 9, paddingBottom: 8, backgroundColor: C.white }, navItem: { flex: 1, minHeight: 48, alignItems: 'center', gap: 3 }, navIcon: { paddingHorizontal: 19, paddingVertical: 6, borderRadius: 14 }, bubbleText: { paddingVertical: 9, paddingHorizontal: 12 }, bubbleTaskActions: { paddingBottom: 9, paddingHorizontal: 12 }, bubble: { borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, borderColor: C.line }, composer: { flexShrink: 1, paddingHorizontal: 8, paddingVertical: 5, borderTopWidth: 1, borderColor: C.line, backgroundColor: C.white }, taskToggle: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }, messageInput: { flex: 1, minWidth: 0, maxHeight: 110, minHeight: 42, paddingHorizontal: 11, paddingVertical: 10, fontSize: 15, color: C.ink }, send: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.action } });
 

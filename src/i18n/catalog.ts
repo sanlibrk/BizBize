@@ -569,6 +569,7 @@ export const english = {
   "Bildirme ve engelleme": "Reporting and blocking",
   "Silme": "Deletion",
   "Yeniden merhaba.": "Welcome back.",
+  "Konumuma git": "Go to my location",
   "Partner konumu": "Partner’s location",
   "Haritadaki yerine git": "Show on map",
   "Tarih · YYYY-AA-GG": "Date · YYYY-MM-DD",
