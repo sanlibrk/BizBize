@@ -24,6 +24,7 @@ import { EMPTY_DATA, type SharedData, type LiveLocation, type Message } from '..
 import type { DailyMemory, DailyMemoryInput } from './dailyMemoryTypes';
 import { civilDate } from '../features/daily-memories/calendar';
 
+import { watchPairStartup, type PairStartupObserver } from './watchPairStartup';
 import { confirmedMessage } from './sparkChatSnapshot';
 
 const db = () => services().firestore;
@@ -80,54 +81,60 @@ export async function loadSparkShared(uid: string): Promise<SharedData> {
   return { ...parts, messages: messages.docs.map(confirmedMessage).reverse(),
     locations: locations.docs.map(d => d.data() as LiveLocation) };
 }
-export function watchSparkShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void) {
-  let pid: string | null | undefined, pairStop: (() => void) | undefined;
-  let sharedStops: (() => void)[] = [], state: SharedData = { ...EMPTY_DATA }, open = false, generation = 0;
+export function watchSparkShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void, onPairStartup: PairStartupObserver) {
+  let sharedStops: (() => void)[] = [], state: SharedData = { ...EMPTY_DATA }, generation = 0;
+  let scope: string | undefined;
   const failed = (e: unknown) => {
     const friendly = friendlySparkError(e);
     onStatus(friendly instanceof Error && friendly.message === quotaMessage ? quotaMessage : 'Firebase bağlantısı yok · son veriler');
   };
   const update = (part: Partial<SharedData>) => { state = { ...state, ...part }; onData(state); };
-  const resetFeeds = () => { generation++; open = false; sharedStops.forEach(stop => stop()); sharedStops = []; };
-  const clear = () => { pairStop?.(); pairStop = undefined; resetFeeds(); update(EMPTY_DATA); };
-  const userStop = onSnapshot(userRef(uid), { includeMetadataChanges: true }, user => {
-    onStatus(user.metadata.fromCache ? 'Firebase · bağlantı kontrol ediliyor' : 'Firebase ile eşitlendi');
-    const next = user.data()?.pair_id ?? null;
-    if (next === pid) return;
-    clear(); pid = next;
-    if (!next) return;
-    const ref = pairRef(next);
-    pairStop = onSnapshot(ref, snap => {
-      if (pid !== next) return;
-      const room = snap.data() as Pair | undefined;
-      if (!room || room.status === 'closed') { resetFeeds(); update(EMPTY_DATA); return; }
-      update({ members: shape(next, room).members });
-      if (room.status !== 'active' || open) return;
-      open = true; const version = generation;
-      const peer = room.members.length === 2 ? room.members.find(member => member !== uid) : undefined;
-      const attempted = new Set<string>();
-      sharedStops = [
-        onSnapshot(query(collection(ref, 'messages'), orderBy('created_at', 'desc'), limit(120)), { includeMetadataChanges: true }, data => {
-          if (version !== generation) return;
-          const messages = data.docs.map(confirmedMessage).reverse();
-          update({ messages });
-          if (!deliveryEnabled || !peer || data.metadata.fromCache || services().auth.currentUser?.uid !== uid) return;
-          const current = new Set(messages.filter(m => m.delivery_v === 1 && !m.delivered).map(m => m.id));
-          for (const id of attempted) if (!current.has(id)) attempted.delete(id);
-          for (const m of messages) {
-            if (!shouldConfirmDelivery(m, next, peer, uid) || attempted.has(m.id)) continue;
-            attempted.add(m.id);
-            // One small update per new message; no extra subscription or push-based inference.
-            void sparkWrite(() => updateDoc(doc(ref, 'messages', m.id), { delivered: true })).catch(() => {});
-          }
-        }, failed),
-        onSnapshot(collection(ref, 'locations'), data => {
-          if (version === generation) update({ locations: data.docs.map(d => d.data() as LiveLocation) });
-        }, failed),
-      ];
-    }, failed);
-  }, failed);
-  return () => { userStop(); pid = null; clear(); };
+  const resetFeeds = () => { generation++; sharedStops.forEach(stop => stop()); sharedStops = []; };
+  const stop = watchPairStartup(db(), uid, true, (result, members) => {
+    // One server-confirmed membership snapshot supplies both the route and the
+    // shared state. Never wait for a second observer (or private media) to open.
+    const next = (result.status === 'paired' || result.status === 'pending') && members
+      ? JSON.stringify([result.status, result.pairId, ...members]) : undefined;
+    if (scope !== next || !next) {
+      resetFeeds();
+      scope = next;
+      state = { ...EMPTY_DATA };
+      if (members && (result.status === 'paired' || result.status === 'pending')) {
+        const pairId = result.pairId;
+        update({ members: members.map((userId, i) => ({ user_id: userId, couple_id: pairId, slot: i + 1 })) });
+      } else onData(state);
+      onPairStartup(result);
+      if (result.status === 'paired' && members) {
+        const next = result.pairId;
+        const ref = pairRef(next);
+        const version = generation;
+        const peer = members.find(member => member !== uid);
+        const attempted = new Set<string>();
+        sharedStops = [
+          onSnapshot(query(collection(ref, 'messages'), orderBy('created_at', 'desc'), limit(120)), { includeMetadataChanges: true }, data => {
+            if (version !== generation) return;
+            const messages = data.docs.map(confirmedMessage).reverse();
+            update({ messages });
+            if (!deliveryEnabled || !peer || data.metadata.fromCache || services().auth.currentUser?.uid !== uid) return;
+            const current = new Set(messages.filter(m => m.delivery_v === 1 && !m.delivered).map(m => m.id));
+            for (const id of attempted) if (!current.has(id)) attempted.delete(id);
+            for (const m of messages) {
+              if (!shouldConfirmDelivery(m, next, peer, uid) || attempted.has(m.id)) continue;
+              attempted.add(m.id);
+              // One small update per new message; no extra subscription or push-based inference.
+              void sparkWrite(() => updateDoc(doc(ref, 'messages', m.id), { delivered: true })).catch(() => {});
+            }
+          }, failed),
+          onSnapshot(collection(ref, 'locations'), data => {
+            if (version === generation) update({ locations: data.docs.map(d => d.data() as LiveLocation) });
+          }, failed),
+        ];
+      }
+    } else onPairStartup(result);
+    onStatus(result.status === 'unavailable' ? 'Firebase bağlantısı yok · son veriler'
+      : result.status === 'checking' ? 'Firebase · bağlantı kontrol ediliyor' : 'Firebase ile eşitlendi');
+  });
+  return () => { stop(); resetFeeds(); };
 }
 
 async function closePair(block = false) {

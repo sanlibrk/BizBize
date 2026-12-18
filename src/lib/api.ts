@@ -4,6 +4,7 @@ import { getBytes, ref } from 'firebase/storage';
 import { decode, encode } from 'base64-arraybuffer';
 import * as Crypto from 'expo-crypto';
 import { isSparkNotes, services } from './firebase';
+import type { PairStartupObserver } from './watchPairStartup';
 import { loadSparkShared, sparkCall, watchSparkShared } from './sparkNotes';
 import { EMPTY_DATA, type Memory, type MemoryDraft, type SharedData } from '../types';
 
@@ -50,8 +51,8 @@ export async function loadShared(uid: string): Promise<SharedData> {
   return { members: members(cid, pair.data()!), memories: await withPhotos(photos.docs.map(d => d.data() as Memory)),
     messages: messages.docs.map(d => d.data() as SharedData['messages'][number]).reverse(), locations: locations.docs.map(d => d.data() as SharedData['locations'][number]) };
 }
-export function watchShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void) {
-  if (isSparkNotes) return watchSparkShared(uid, onData, onStatus);
+export function watchShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void, onPairStartup: PairStartupObserver) {
+  if (isSparkNotes) return watchSparkShared(uid, onData, onStatus, onPairStartup);
   const db = services().firestore;
   let current: SharedData = { ...EMPTY_DATA }, activeCid: string | null = null, generation = 0, memoryVersion = 0;
   let stops: (() => void)[] = [];

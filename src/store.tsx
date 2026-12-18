@@ -7,7 +7,7 @@ import React, { createContext, useCallback, useContext, useEffect, useLayoutEffe
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { onIdTokenChanged } from 'firebase/auth';
-import { firebase, isSparkNotes } from './lib/firebase';
+import { firebase, isSparkNotes, services } from './lib/firebase';
 import { addDailyMemory, deleteDailyMemory, updateDailyMemory, watchDailyMemories } from './lib/sparkNotes';
 import { errorSource } from './i18n/translate';
 import type { DailyMemory, DailyMemoryActions } from './lib/dailyMemoryTypes';
@@ -84,14 +84,21 @@ export function Provider({ children }: { children: React.ReactNode }) {
       } while (queuedRefresh.current && requestEpoch === epoch.current);
     } finally { busyRefresh.current = false; }
   }, [preview, session]);
-  useEffect(() => {
-    if (preview || !session?.user.emailVerified) return;
-    return watchShared(session.user.id, setData, setSync);
-  }, [preview, session]);
   const verifiedUid = !preview && session?.user.emailVerified ? session.user.id : undefined;
+  const sharedAttempt = isSparkNotes ? pairCheckAttempt : 0;
   useEffect(() => {
     if (!verifiedUid) return;
-    return watchPairStartup(verifiedUid, result => setPairCheck({ uid: verifiedUid, attempt: pairCheckAttempt, result }));
+    return watchShared(verifiedUid,
+      next => { if (currentUser.current === verifiedUid) setData(next); },
+      status => { if (currentUser.current === verifiedUid) setSync(status); },
+      result => {
+        if (currentUser.current === verifiedUid) setPairCheck({ uid: verifiedUid, attempt: sharedAttempt, result });
+      });
+  }, [verifiedUid, sharedAttempt]);
+  useEffect(() => {
+    if (isSparkNotes || !verifiedUid) return;
+    return watchPairStartup(services().firestore, verifiedUid, false,
+      result => setPairCheck({ uid: verifiedUid, attempt: pairCheckAttempt, result }));
   }, [verifiedUid, pairCheckAttempt]);
   const pair: PairStartup = pairCheck && pairCheck.uid === verifiedUid && pairCheck.attempt === pairCheckAttempt
     ? pairCheck.result : { status: 'checking' };

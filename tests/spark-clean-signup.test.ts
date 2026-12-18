@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { startupRoute, type PairStartup } from '../src/lib/pairStartup';
+import { watchPairStartup } from '../src/lib/watchPairStartup';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { applyActionCode, connectAuthEmulator, createUserWithEmailAndPassword, initializeAuth, inMemoryPersistence,
   sendEmailVerification, signInWithEmailAndPassword } from 'firebase/auth';
@@ -44,6 +46,22 @@ test('Spark clean install: real SDK signup/email confirmation, two invites, corr
     };
     return {...c,uid:user.uid,email,confirm};
   }
+  function expectStartup(db: ReturnType<typeof getFirestore>, uid: string, expected: PairStartup['status']) {
+    return new Promise<{ pair: PairStartup; members?: readonly string[] }>((resolve, reject) => {
+      const timeout = setTimeout(() => { stop(); reject(new Error('Startup did not reach ' + expected)); }, 10_000);
+      const stop = watchPairStartup(db, uid, true, (pair, members) => {
+        if (pair.status !== expected) return;
+        clearTimeout(timeout);
+        stop();
+        resolve({ pair, members });
+      });
+    });
+  }
+  function routeFromStartup(pair: PairStartup, members?: readonly string[]) {
+    return startupRoute({ ready: true, preview: false, verified: true, pair,
+      loadedPair: members && (pair.status === 'pending' || pair.status === 'paired') ? pair.pairId : undefined,
+      loadedMemberCount: members?.length ?? 0 });
+  }
   const firstCode=randomBytes(6).toString('hex').toUpperCase();
   const secondCode=randomBytes(6).toString('hex').toUpperCase();
   const wrongCode=randomBytes(6).toString('hex').toUpperCase();
@@ -58,8 +76,15 @@ test('Spark clean install: real SDK signup/email confirmation, two invites, corr
     }
     await assert.rejects(createInvite(a,firstCode));
     await a.confirm(); await b.confirm(); await other.confirm();
+    const unpaired = await expectStartup(a.db, a.uid, 'unpaired');
+    assert.equal(routeFromStartup(unpaired.pair, unpaired.members), 'pairing');
+    assert.equal(unpaired.members, undefined);
     await createInvite(a,firstCode);
     await createInvite(b,secondCode);
+    const pending = await expectStartup(a.db, a.uid, 'pending');
+    assert.equal(routeFromStartup(pending.pair, pending.members), 'pairing');
+    assert.deepEqual(pending.members, [a.uid]);
+    assert.equal(pending.pair.status === 'pending' && pending.pair.invite?.code, firstCode);
     assert.equal((await getDocFromServer(doc(a.db,'sparkUsers',a.uid))).data()?.pair_id,firstCode);
     const join=(code:string)=>runTransaction(b.db,async tx=>{
       const target=doc(b.db,'sparkPairs',code),mine=doc(b.db,'sparkPairs',secondCode);
@@ -72,11 +97,18 @@ test('Spark clean install: real SDK signup/email confirmation, two invites, corr
     });
     await assert.rejects(join(wrongCode));
     assert.equal((await getDocFromServer(doc(b.db,'sparkUsers',b.uid))).data()?.pair_id,secondCode);
+    const ownerOpening = expectStartup(a.db, a.uid, 'paired');
     await join(firstCode);
+    const activated = await ownerOpening;
+    assert.equal(routeFromStartup(activated.pair, activated.members), 'chat');
+    assert.deepEqual(activated.members, [a.uid,b.uid]);
     await assert.rejects(getDocFromServer(doc(other.db,'sparkPairs',firstCode)));
     const second=client();
     const entered=await signInWithEmailAndPassword(second.auth,a.email,password);
     assert.equal(entered.user.uid,a.uid);
+    const reopening = await expectStartup(second.db, a.uid, 'paired');
+    assert.equal(routeFromStartup(reopening.pair, reopening.members), 'chat');
+    assert.deepEqual(reopening.members, [a.uid,b.uid]);
     assert.equal((await getDocFromServer(doc(second.db,'sparkUsers',a.uid))).data()?.pair_id,firstCode);
     assert.deepEqual((await getDocFromServer(doc(second.db,'sparkPairs',firstCode))).data()?.members,[a.uid,b.uid]);
     async function chat(sender:{db:typeof a.db;uid:string}, receiver:{db:typeof a.db}, body:string){
