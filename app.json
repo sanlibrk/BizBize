@@ -89,7 +89,16 @@
         }
       ],
       "expo-router",
-      "expo-splash-screen",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FBF8FA",
+          "image": "./assets/pair-launch.png",
+          "imageWidth": 240,
+          "resizeMode": "contain",
+          "dark": { "backgroundColor": "#1C171D" }
+        }
+      ],
       [
         "expo-audio",
         {
