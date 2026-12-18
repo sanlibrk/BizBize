@@ -45,6 +45,10 @@ module.exports = ({ config }) => {
   if (receipts && (!spark || (liveFirestore && (
     process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_DELIVERY_RULES_ACKNOWLEDGED !== '1'
   )))) throw new Error('Delivery receipts require the verified Spark Notes receipt rules.');
+  const pairProfiles = process.env.EXPO_PUBLIC_BIZBIZE_PAIR_PROFILE === '1';
+  if (pairProfiles && (!spark || (liveFirestore && (
+    process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_PAIR_PROFILE_RULES_ACKNOWLEDGED !== '1'
+  )))) throw new Error('Verify production pair profile Rules and the avatar index exemption before enabling shared profiles.');
   const presence = process.env.EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE === '1';
   if (presence && process.env.EXPO_PUBLIC_FIREBASE_PRODUCT !== 'spark-notes') {
     throw new Error('Private chat status requires the Spark Notes Firestore backend.');

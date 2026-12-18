@@ -28,7 +28,7 @@ import { call } from '../lib/api';
 import { randomUUID } from 'expo-crypto';
 import { VOICE_PLACEHOLDER, voiceNotesEnabled } from '../lib/voiceNote';
 import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../components/VoiceNote';
-import { PairAvatar, TaskMascot, TaskPeople } from '../components/PairAvatar';
+import { PairAvatar, TaskMascot, TaskPeople, TaskProfileBadge } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
@@ -39,7 +39,7 @@ import { Map as MapIcon, MessageCircle, BookHeart, Settings as SettingsIcon, Loc
 import { useApp } from '../store';
 import { identifyLocation } from '../lib/locationIdentity';
 import { requestLocationFocus, resolveLocationFocus, sharedLocationFor } from '../lib/locationFocus';
-import { chatDisplayName } from '../lib/chatDisplayName';
+import { chatDisplayName, profileLabel } from '../lib/chatDisplayName';
 import { usePairProfiles } from '../components/PairProfileProvider';
 import { useChatStatus, useTypingEmitter, useChatReceipts } from '../components/PairStatus';
 import { backendMode, isSparkNotes } from '../lib/firebase';
@@ -142,7 +142,7 @@ export default function Home({ tab }: { tab: 'map' | 'chat' | 'album' }) {
       <View style={s.mapFooter}><Body muted>{t("Konumunu yalnızca istediğinde partnerinle paylaşabilirsin.")}</Body></View>
     </View>}
     {tab === 'chat' && <Chat key={JSON.stringify([app.preview, app.userId, app.coupleId])} keyboardHeight={lastKeyboardHeight} status={chatStatus.label} partnerTyping={chatStatus.typing} profile={profile} notice={notice} />}
-    {tab === 'album' && <DailyMemories key={`${app.userId}:${app.coupleId ?? ""}`} pairId={app.coupleId ?? undefined} userId={app.userId} preview={app.preview} cloud={app as Partial<DailyMemoryActions>} />}
+    {tab === 'album' && <DailyMemories key={`${app.userId}:${app.coupleId ?? ""}`} pairId={app.coupleId ?? undefined} userId={app.userId} preview={app.preview} members={app.data.members} cloud={app as Partial<DailyMemoryActions>} />}
     {(!avoidsKeyboard || !keyboardVisible) && <View style={s.nav}>{([{ id: 'map', title: t("Konum"), icon: MapIcon }, { id: 'chat', title: t("Sohbet"), icon: MessageCircle }, { id: 'album', title: t("Anılar"), icon: BookHeart }] as const).map(item => <Pressable key={item.id} testID={`home-tab-${item.id}`} accessibilityRole="tab" accessibilityState={{ selected: tab === item.id }} accessibilityLabel={item.title} onPress={() => setTab(item.id)} style={s.navItem}><View style={[s.navIcon, tab === item.id && { backgroundColor: C.action }]}><item.icon size={21} strokeWidth={1.6} color={tab === item.id ? '#FFF' : C.muted} /></View><Text style={{ color: tab === item.id ? C.pink : C.muted, fontSize: 10, fontWeight: tab === item.id ? '600' : '400' }}>{item.title}</Text></Pressable>)}</View>}
   </KeyboardAvoidingView>;
 }
@@ -307,7 +307,7 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
   const openTaskAuthors=useMemo(()=>taskBoardAuthors(taskGroups,app.data.members,conversation??''),
     [taskGroups,app.data.members,conversation]);
   const openTaskAuthorLabel=openTaskAuthors.length?t('Oluşturan:')+' '+openTaskAuthors
-    .map(author=>t(author.id===app.userId?'Sen':'Partnerin')).join(', '):'';
+    .map(author=>profileLabel(author.id,app.userId,profileNames,nickname,t(author.id===app.userId?'Sen':'Partnerin'))).join(', '):'';
   const { actOnTask, setError, convertTaskToMemory } = app;
   const runTaskAction = useCallback(async (item: Message, action: TaskAction) => {
     if (pendingTasks.current.has(item.id)) return;
@@ -500,7 +500,11 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
           onPress={()=>{Keyboard.dismiss();setStickerOpen(false);typing.stop();setTaskBoardOpen(true);}}>
           <ListTodo size={19} color={C.pink}/>
           {openTaskCount>0 && <View style={s.chatToolBadge} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-            {openTaskAuthors.length?openTaskAuthors.map(author=><TaskMascot key={author.id} mascot={author.mascot} size={19} sign="notice"/>)
+            {openTaskAuthors.length?openTaskAuthors.map(author=>{
+              const member=app.data.members.find(person=>person.user_id===author.id&&person.couple_id===conversation);
+              return member?<TaskProfileBadge key={author.id} member={member} size={19} sign="notice"/>
+                :<TaskMascot key={author.id} mascot={author.mascot} size={19} sign="notice"/>;
+            })
               :<Sparkles size={10} color={C.pink}/>}
             <Text style={s.chatToolBadgeText} numberOfLines={1} maxFontSizeMultiplier={1.25}>{openTaskCount>99?'99+':openTaskCount}</Text>
           </View>}

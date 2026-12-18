@@ -10,7 +10,9 @@ const registrationEnd = '    match /sparkBlocks/{uid}/accounts/{other} {';
 const previewStart = '    // No queue body, no broad reads,';
 const terminal = '    match /{document=**} { allow read, write: if false; }';
 
-export function prepareNotificationRules(raw, reference) {
+const usersStart = '    match /sparkUsers/{uid} {';
+const usersEnd = '    match /sparkPairs/{pid} {';
+export function prepareNotificationRules(raw, reference, { withPairProfiles = false } = {}) {
   const live = raw.trimEnd() + '\n';
   if (createHash('sha256').update(live).digest('hex') !== notificationBaselineHash)
     throw new Error('Production Rules changed. Inspect a fresh snapshot rather than overwriting it.');
@@ -23,14 +25,15 @@ export function prepareNotificationRules(raw, reference) {
 
   const registration = section(reference, registrationStart, registrationEnd);
   const preview = section(reference, previewStart, terminal);
-  return live.replace(section(live, registrationStart, registrationEnd), () => registration)
+  const candidate = live.replace(section(live, registrationStart, registrationEnd), () => registration)
     .replace(terminal, () => preview + terminal);
+  return withPairProfiles ? candidate.replace(section(live, usersStart, usersEnd), () => section(reference, usersStart, usersEnd)) : candidate;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [input, output] = process.argv.slice(2);
-  if (!input || !output?.endsWith('.release-candidate.rules') || input === output)
-    throw new Error('Usage: prepare-notification-hotfix.mjs reviewed-production.rules new.release-candidate.rules');
+  const [input, output, flag, ...rest] = process.argv.slice(2);
+  if (!input || !output?.endsWith('.release-candidate.rules') || input === output || (flag && flag !== '--with-pair-profiles') || rest.length)
+    throw new Error('Usage: prepare-notification-hotfix.mjs reviewed-production.rules new.release-candidate.rules [--with-pair-profiles]');
   const reference = readFileSync(new URL('../firebase/rules-candidates/ios-0.1.1-build7.release-candidate.rules', import.meta.url), 'utf8');
-  writeFileSync(output, prepareNotificationRules(readFileSync(input, 'utf8'), reference), { flag:'wx', mode:0o600 });
+  writeFileSync(output, prepareNotificationRules(readFileSync(input, 'utf8'), reference, { withPairProfiles: flag === '--with-pair-profiles' }), { flag:'wx', mode:0o600 });
 }

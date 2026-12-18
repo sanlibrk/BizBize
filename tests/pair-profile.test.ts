@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
 import { assertFails, assertSucceeds, initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteDoc, doc, getDocFromServer, serverTimestamp, setDoc, updateDoc, writeBatch, Timestamp } from 'firebase/firestore';
+import { profileLabel } from '../src/lib/chatDisplayName';
 import { sanitizeProfileJpeg } from '../src/lib/profilePhoto';
 
 test('avatar JPEG re-encoding strips metadata blocks and rejects non-JPEG', () => {
@@ -10,6 +11,13 @@ test('avatar JPEG re-encoding strips metadata blocks and rejects non-JPEG', () =
   const clean = sanitizeProfileJpeg(Buffer.from(bytes).toString('base64'));
   assert.deepEqual([...Buffer.from(clean, 'base64')], [255,216,255,218,0,2,1,2,255,217]);
   assert.throws(() => sanitizeProfileJpeg(Buffer.from('hello').toString('base64')));
+});
+test('profile names fall back cleanly and a partner nickname never changes your own label', () => {
+  const names={alice:'Alice',bob:'Bob'};
+  assert.equal(profileLabel('alice','alice',names,'B','Sen'),'Alice');
+  assert.equal(profileLabel('bob','alice',names,'','Partnerin'),'Bob');
+  assert.equal(profileLabel('bob','alice',names,'  B  ','Partnerin'),'B');
+  assert.equal(profileLabel('bob','alice',{},'','Partnerin'),'Partnerin');
 });
 test('profile writes are owner-only; pairs see photos only while linked; changing pair or deleting removes it', { skip: !process.env.FIRESTORE_EMULATOR_HOST, timeout: 45000 }, async () => {
   const env = await initializeTestEnvironment({ projectId: 'demo-biz-profile', firestore: { rules: await readFile(process.env.BIZBIZE_TASK_RULES_CANDIDATE ?? 'firebase/firestore.spark.rules','utf8') } });
@@ -36,6 +44,16 @@ test('profile writes are owner-only; pairs see photos only while linked; changin
     await assertFails(updateDoc(person(b),name));
     await assertFails(updateDoc(person(a),{...name, display_name: 'a'.repeat(41)}));
     await assertSucceeds(updateDoc(person(a),name));
+    await assertFails(updateDoc(person(a),{ ...name, partner_nickname:'Device only' }));
+    await env.withSecurityRulesDisabled(async context=>{
+      const admin=context.firestore();
+      const block=doc(admin,'sparkBlocks','bob','accounts','alice');
+      await setDoc(block,{pair_id:pid});
+    });
+    await assertFails(getDocFromServer(person(b)));
+    await env.withSecurityRulesDisabled(async context=>{
+      await deleteDoc(doc(context.firestore(),'sparkBlocks','bob','accounts','alice'));
+    });
     assert.equal((await getDocFromServer(person(b))).data()?.display_name,'Deniz');
     await assertFails(getDocFromServer(person(stranger)));
     await assertSucceeds(updateDoc(person(a),{avatar:{kind:'Teddy'},avatar_updated_at:serverTimestamp()}));

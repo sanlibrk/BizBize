@@ -91,6 +91,12 @@
       "env": {
         "BIZBIZE_PUSH_CONTENT_PREVIEW": "true"
       }
+    },
+    "ios-store-push-profile-archive": {
+      "extends": "ios-store-push-sound-preview-archive",
+      "env": {
+        "EXPO_PUBLIC_BIZBIZE_PAIR_PROFILE": "1"
+      }
     }
   },
   "submit": {

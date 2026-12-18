@@ -1,3 +1,7 @@
+import { PairAvatar } from '../../components/PairAvatar';
+import { usePairProfiles } from '../../components/PairProfileProvider';
+import { profileLabel } from '../../lib/chatDisplayName';
+import type { Member } from '../../types';
 import { useColors } from '../../components/AppearanceProvider';
 import type { ThemeColors } from '../../lib/themePreferences';
 import { PrivatePhotoPicker, PrivatePhotoView } from '../../components/PrivatePhoto';
@@ -20,14 +24,15 @@ import { isComposerDismissDrag } from '../../lib/chatComposerGesture';
 
 type Draft = { day: string; body: string; id?: string; voiceEdit?: DailyMemoryInput['voiceEdit']; photoEdit?: DailyMemoryInput['photoEdit'] };
 
-export default function DailyMemories({ userId, preview, cloud, pairId }: {
-  userId: string; preview: boolean; pairId?: string; cloud: Partial<DailyMemoryActions>;
+export default function DailyMemories({ userId, preview, cloud, pairId, members = [] }: {
+  userId: string; preview: boolean; pairId?: string; cloud: Partial<DailyMemoryActions>; members?: readonly Member[];
 }) {
   const C = useColors();
   const s = makes(C);
 
   const router = useRouter();
   const { t, language, locale } = useTranslation();
+  const {names,nickname}=usePairProfiles();
   const notes = useDailyMemories(userId, preview, cloud);
   const today = civilDate();
   const [month, setMonth] = useState(() => monthKey(today));
@@ -229,6 +234,7 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
       text={t("Birlikte yaşadığınız küçük bir anı, tarihiyle burada kalsın.")} icon={BookHeart} />}
     {visible.map((entry, index) => {
       const hasPhoto=canPhoto && !!entry.photo_bytes;
+      const member=members.find(person=>person.user_id===entry.author_id&&person.couple_id===pairId);
       const offset=photoOffsets[entry.id];
       const displayThumbnail=offset===undefined ? index<5 : offset>=photoWindow.top-380 && offset<=photoWindow.top+photoWindow.height+220;
       return <React.Fragment key={entry.id}>
@@ -246,7 +252,10 @@ export default function DailyMemories({ userId, preview, cloud, pairId }: {
           : entry.photo_bytes && entry.body === MEMORY_PHOTO_PLACEHOLDER ? t('Fotoğraflı anı') : entry.body}</Body>
         {canVoice && entry.voice_bytes && <VoicePlayButton message={entry}
           playing={entry.id === playback.playing} position={playback.positionFor(entry.id)} onSeek={seconds=>playback.seek(entry.id,seconds)} onPress={() => play(entry)} />}
-        <Text style={s.noteAuthor}>{entry.author_id === userId ? t("Sen") : t("Partnerin")}</Text>
+        <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
+          {member && <PairAvatar member={member} size={23}/>}
+          <Text style={s.noteAuthor}>{profileLabel(entry.author_id,userId,names,member ? nickname : undefined,t(entry.author_id === userId ? "Sen" : "Partnerin"))}</Text>
+        </View>
         {!preview && entry.author_id !== userId && <Button title={t("Bu anıyı bildir")} secondary disabled={busy} onPress={() => router.push({ pathname: '/report', params: { kind: 'memory', id: entry.id } })} />}
         {entry.author_id === userId && !draft && pendingDelete !== entry.id && <View style={s.actions}>
           {notes.update && <Button title={t("Düzenle")} secondary icon={Pencil} disabled={busy} onPress={() => beginEdit(entry)} />}

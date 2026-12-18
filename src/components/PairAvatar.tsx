@@ -1,3 +1,4 @@
+import { profileLabel } from '../lib/chatDisplayName';
 import { usePairProfiles } from './PairProfileProvider';
 import { useColors } from './AppearanceProvider';
 import type { ThemeColors } from '../lib/themePreferences';
@@ -14,6 +15,22 @@ const icons = { Rex: require('../../assets/pair-avatars/rex.png'), Teddy: requir
 const signPose={Rex:{paw:[181,150],sign:[220,155]},Teddy:{paw:[165,163],sign:[216,130]}} as const;
 
 type MascotSign='notice'|'check'|'cross';
+
+export function TaskProfileBadge({member,size=28,sign}: {member:Member;size?:number;sign?:MascotSign}) {
+  const C=useColors();
+  const custom=usePairProfiles().values[member.user_id];
+  if(custom?.kind!=='photo') return <TaskMascot mascot={custom?.kind==='Rex'||custom?.kind==='Teddy'?custom.kind:pairAvatar(member)} size={size} sign={sign}/>;
+  return <View style={{width:size,height:size,flexShrink:0}} accessible={false}>
+    <PairAvatar member={member} size={size}/>
+    {sign && <View style={{position:'absolute',bottom:-1,right:-1,minWidth:10,paddingHorizontal:1,
+      borderRadius:6,backgroundColor:C.white,borderWidth:StyleSheet.hairlineWidth,borderColor:C.line}}>
+      <Text style={{color:C.ink,fontSize:8,lineHeight:10,fontWeight:'700',textAlign:'center'}}>
+        {sign==='notice'?'!':sign==='check'?'✓':'×'}
+      </Text>
+    </View>}
+  </View>;
+}
+
 
 export function TaskMascot({ mascot, size=16, sign }: { mascot?: keyof typeof icons; size?: number; sign?: MascotSign }) {
   const C=useColors();
@@ -56,19 +73,20 @@ export function TaskPeople({ task, members, viewer }: { task: Message; members: 
 
   const { t } = useTranslation();
   const { author, approvals, resolver } = taskParticipants(task, members);
-  const who = (member: Member) => t(member.user_id === viewer ? "Sen" : "Partnerin");
+  const {names,nickname}=usePairProfiles();
+  const who = (member: Member) => profileLabel(member.user_id, viewer, names, nickname, t(member.user_id === viewer ? "Sen" : "Partnerin"));
   if (!author && !approvals.length) return null;
   return <View style={styles.groups}>
     {author && <View style={styles.row} accessible accessibilityLabel={t("Oluşturan:") + ' ' + who(author)}>
-      <TaskMascot mascot={pairAvatar(author)} size={28} sign={task.task_resolution==='withdrawn'?'cross':!task.completed_at&&!task.task_resolution?'notice':undefined}/><Text style={styles.label}>{t("Oluşturan:")} {who(author)}</Text>
+      <TaskProfileBadge member={author} size={28} sign={task.task_resolution==='withdrawn'?'cross':!task.completed_at&&!task.task_resolution?'notice':undefined}/><Text style={styles.label}>{t("Oluşturan:")} {who(author)}</Text>
     </View>}
     {task.task_resolution==='declined'&&resolver&&<View style={styles.row} accessible accessibilityLabel={t("Reddedildi")+' · '+who(resolver)}>
-      <TaskMascot mascot={pairAvatar(resolver)} size={28} sign="cross"/><Text style={styles.label}>{t("Reddedildi")} · {who(resolver)}</Text>
+      <TaskProfileBadge member={resolver} size={28} sign="cross"/><Text style={styles.label}>{t("Reddedildi")} · {who(resolver)}</Text>
     </View>}
     {approvals.length > 0 && <View style={styles.row} accessible accessibilityLabel={t(task.completed_at ? "Tamamlayan:" : "Onaylayan:") + ' ' + approvals.map(x => who(x)).join(', ')}>
       <Text style={styles.label}>{approvals.length === 2 ? t("İkiniz de tamamladınız") : t(task.completed_at ? "Tamamlayan:" : "Onaylayan:")}</Text>
       {approvals.map(member => <View key={member.user_id} style={styles.row}>
-        <TaskMascot mascot={pairAvatar(member)} size={28} sign={task.completed_at&&!task.task_resolution?'check':undefined}/><Text style={styles.label}>{who(member)}</Text>
+        <TaskProfileBadge member={member} size={28} sign={task.completed_at&&!task.task_resolution?'check':undefined}/><Text style={styles.label}>{who(member)}</Text>
       </View>)}
     </View>}
   </View>;

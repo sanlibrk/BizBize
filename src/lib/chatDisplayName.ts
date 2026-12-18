@@ -8,3 +8,7 @@ export function privatePartnerScope(uid: string, pairId?: string, peer?: string,
 export function chatDisplayName(nickname: unknown, profileName: unknown, fallback: string): string {
   return cleanProfileName(nickname) || cleanProfileName(profileName) || fallback;
 }
+
+export function profileLabel(uid: string, viewer: string, names: Readonly<Record<string, string>>, nickname: unknown, fallback: string): string {
+  return chatDisplayName(uid === viewer ? undefined : nickname, Object.hasOwn(names, uid) ? names[uid] : undefined, fallback);
+}

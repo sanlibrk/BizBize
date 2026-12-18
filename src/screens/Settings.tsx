@@ -4,6 +4,7 @@ import { AppearanceSettings } from '../components/AppearanceSettings';
 import { useColors } from '../components/AppearanceProvider';
 import type { ThemeColors } from '../lib/themePreferences';
 import { PairAvatar } from '../components/PairAvatar';
+import { profileLabel } from '../lib/chatDisplayName';
 import { pairAvatar } from '../lib/pairAvatars';
 import { errorSource } from '../i18n/translate';
 import { LanguageSelector } from '../components/LanguageSelector';
@@ -135,7 +136,7 @@ export default function Settings({ close }: { close: () => void }) {
       {app.data.members.filter(member => member.couple_id === coupleId && pairAvatar(member)).map(member =>
         <View key={member.user_id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <PairAvatar member={member} size={34} />
-          <Body>{profiles.names[member.user_id] || t(member.user_id === userId ? "Sen" : "Partnerin")}{profiles.values[member.user_id]?.kind === 'photo' ? ''
+          <Body>{profileLabel(member.user_id, userId, profiles.names, profiles.nickname, t(member.user_id === userId ? "Sen" : "Partnerin"))}{profiles.values[member.user_id]?.kind === 'photo' ? ''
             : ' · ' + (profiles.values[member.user_id]?.kind === 'Rex' || profiles.values[member.user_id]?.kind === 'Teddy'
               ? profiles.values[member.user_id].kind : pairAvatar(member))}</Body>
         </View>)}
