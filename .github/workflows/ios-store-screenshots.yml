@@ -1,0 +1,153 @@
+name: BizBize iPhone & iPad storefront screenshots
+on:
+  workflow_dispatch:
+  push:
+    branches: [qa/storefront-1219]
+    paths: ['.github/workflows/ios-store-screenshots.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event.repository.visibility == 'public' && github.ref == 'refs/heads/qa/storefront-1219'
+    runs-on: macos-26
+    timeout-minutes: 100
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      EXPO_PUBLIC_FIREBASE_PRODUCT: spark-notes
+      EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS: '1'
+      BIZBIZE_IOS_CHAT_PUSH: 'false'
+      BIZBIZE_STORE_CAPTURE_FIXTURE: ci-simulator-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Capture source provenance
+        run: |
+          git rev-parse HEAD | tee "$RUNNER_TEMP/capture-commit.txt"
+          release=1faf045d17d7169fc4964a62f1396d672a7113f7
+          git merge-base --is-ancestor "$release" HEAD
+          git diff --quiet "$release" HEAD -- . ':!.github/workflows/ios-store-screenshots.yml' ':!scripts/prepare-ios-store-capture.py' ':!tests/ios-store-screenshots.swift'
+          printf '%s\n' "$release" | tee "$RUNNER_TEMP/release-source-parent.txt"
+      - name: Make unsigned simulator build only
+        run: |
+          set -eo pipefail
+          python3 scripts/prepare-ios-store-capture.py
+          npx expo prebuild --platform ios --no-install
+          pod install --project-directory=ios
+          ruby -r xcodeproj <<'RUBY'
+          path = Dir['ios/*.xcodeproj'].first or abort 'No generated Xcode project'
+          project = Xcodeproj::Project.open(path)
+          app = project.targets.find { |t| t.product_type == 'com.apple.product-type.application' }
+          abort 'No app target' unless app
+          ui = project.new_target(:ui_test_bundle, 'BizBizeStoreCapture', :ios, nil)
+          ui.add_dependency(app)
+          ui.build_configurations.each do |config|
+            config.build_settings.merge!({
+              'PRODUCT_NAME' => 'BizBizeStoreCapture',
+              'PRODUCT_BUNDLE_IDENTIFIER' => 'com.sanlibrk.bizbize.storecapture',
+              'GENERATE_INFOPLIST_FILE' => 'YES', 'TARGETED_DEVICE_FAMILY' => '1,2',
+              'SWIFT_VERSION' => '5.0', 'TEST_TARGET_NAME' => app.name
+            })
+          end
+          ui.source_build_phase.add_file_reference(project.main_group.new_file('../tests/ios-store-screenshots.swift'))
+          project.save
+          scheme = Xcodeproj::XCScheme.new
+          scheme.configure_with_targets(app, ui)
+          scheme.test_action.build_configuration = 'Release'
+          scheme.save_as(path, 'BizBizeStoreCapture', true)
+          RUBY
+      - name: Choose one runtime and two Apple-required screen sizes
+        run: |
+          set -eo pipefail
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          d=json.load(sys.stdin)["devices"]
+          for runtime, devices in sorted(d.items(), reverse=True):
+              phones=("iPhone 17","iPhone 16 Pro","iPhone 16","iPhone 15")
+              p=next((x for name in phones for x in devices if x["isAvailable"] and x["name"] == name), None)
+              pads=sorted((x for x in devices if x["isAvailable"] and x["name"].startswith(("iPad Pro 13-inch","iPad Air 13-inch"))), key=lambda x: (0 if x["name"].startswith("iPad Pro") else 1, x["name"]))
+              if p and pads:
+                  print("BIZ_IPHONE=" + p["udid"])
+                  print("BIZ_IPAD=" + pads[0]["udid"])
+                  break
+          else:
+              raise SystemExit("Compatible iPhone and iPad simulator models not found on a common runtime")
+          ' >> "$GITHUB_ENV"
+          printf 'BIZ_CAPTURE_WORKSPACE=%s\n' "$workspace" >> "$GITHUB_ENV"
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+      - name: Build native app and capture tests once
+        timeout-minutes: 65
+        run: |
+          set -eo pipefail
+          xcodebuild -quiet build-for-testing -workspace "$BIZ_CAPTURE_WORKSPACE" -scheme BizBizeStoreCapture -destination "id=$BIZ_IPHONE" -derivedDataPath "$RUNNER_TEMP/biz-derived" -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO
+          test_run="$(find "$RUNNER_TEMP/biz-derived/Build/Products" -maxdepth 1 -name '*.xctestrun' -print -quit)"
+          test -n "$test_run"
+          printf 'BIZ_XCTESTRUN=%s\n' "$test_run" >> "$GITHUB_ENV"
+      - name: Capture seven actual app screens on each simulator
+        timeout-minutes: 22
+        run: |
+          set -eo pipefail
+          for form in iphone-medium ipad; do
+            if [ "$form" = iphone-medium ]; then device="$BIZ_IPHONE"; else device="$BIZ_IPAD"; fi
+            xcrun simctl boot "$device" || true
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl ui "$device" appearance light
+            xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryLevel 100 --batteryState unplugged
+            xcodebuild -quiet test-without-building -xctestrun "$BIZ_XCTESTRUN" -destination "id=$device" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/$form.xcresult" CODE_SIGNING_ALLOWED=NO
+            xcrun simctl shutdown "$device"
+          done
+      - name: Verify exact screenshot count and native dimensions
+        run: |
+          set -eo pipefail
+          for form in iphone-medium ipad; do
+            mkdir -p "storefront/$form" "$RUNNER_TEMP/$form-attachments"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$form.xcresult" --output-path "$RUNNER_TEMP/$form-attachments"
+            python3 - "$RUNNER_TEMP/$form-attachments" "$form" <<'PY'
+          import hashlib, json, pathlib, struct, subprocess, sys
+          src, form = pathlib.Path(sys.argv[1]), sys.argv[2]
+          target = pathlib.Path("storefront") / form
+          expected = {"01-chat-and-voice", "02-stickers", "03-photo", "04-shared-task", "05-memory", "06-map", "07-wallpaper"}
+          dimensions = {"iphone-medium": {(1206, 2622), (1179, 2556)}, "ipad": {(2064, 2752), (2048, 2732)}}[form]
+          seen = set()
+          for run in json.loads((src / "manifest.json").read_text()):
+              for image in run.get("attachments", []):
+                  label = str(image.get("suggestedHumanReadableName", ""))
+                  key = next((name for name in expected if f"store-{name}" in label), None)
+                  if key is None:
+                      continue
+                  if key in seen:
+                      raise SystemExit(f"Unexpected duplicate screenshot: {key}")
+                  original = src / image["exportedFileName"]
+                  raw = original.read_bytes()
+                  if raw[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", raw[16:24]) not in dimensions:
+                      raise SystemExit(f"Unexpected native screenshot format or dimensions: {original}")
+                  subprocess.run(["sips", "-s", "format", "jpeg", "-s", "formatOptions", "95",
+                                  str(original), "--out", str(target / (key + ".jpg"))], check=True)
+                  seen.add(key)
+          if seen != expected:
+              raise SystemExit(f"Missing screenshot attachments: {expected - seen}")
+          (target / "SHA256SUMS.txt").write_text("".join(
+              f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n" for p in sorted(target.glob("*.jpg"))))
+          PY
+          done
+          cp "$RUNNER_TEMP/capture-commit.txt" "$RUNNER_TEMP/release-source-parent.txt" storefront/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bizbize-store-tr-iphone-ipad
+          path: storefront/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: bizbize-store-diagnostics-iphone-ipad
+          path: ${{ runner.temp }}/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 3
