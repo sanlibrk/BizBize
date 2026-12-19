@@ -32,7 +32,7 @@ import { VoiceComposer, VoicePlayButton, useVoicePlayback } from '../components/
 import { PairAvatar, TaskMascot, TaskPeople, TaskProfileBadge } from '../components/PairAvatar';
 import { errorSource } from '../i18n/translate';
 import { useTranslation } from '../i18n/provider';
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Alert, Animated, Image, Keyboard, KeyboardAvoidingView, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -261,6 +261,23 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
   const pendingTasks = useRef(new Set<string>());
   const taskOffsets = useRef(new Map<string, number>());
   const conversation = app.coupleId;
+  const paired = app.data.members.length === 2;
+  const canLoadQuote = !app.preview && isSparkNotes && paired && !!conversation;
+  const quoteScope = canLoadQuote ? JSON.stringify([app.userId, conversation]) : undefined;
+  const [previousQuoteScope, setPreviousQuoteScope] = useState(quoteScope);
+  if (quoteScope !== previousQuoteScope) {
+    setPreviousQuoteScope(quoteScope);
+    setHistory(undefined);
+    setHighlighted(undefined);
+    setShowLatest(false);
+  }
+  useLayoutEffect(() => {
+    jumpSequence.current++;
+    pendingJump.current = undefined;
+    taskOffsets.current.clear();
+    atBottom.current = true;
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+  }, [quoteScope]);
   const hiddenMessages = useLocallyHiddenMessages(app.userId,conversation,chatMessageMutationsEnabled && !app.preview && isSparkNotes);
   const chatMessages = useMemo(()=>hiddenMessages.ready ? app.data.messages.filter(message=>!hiddenMessages.hidden.has(message.id)) : [],
     [app.data.messages,hiddenMessages.ready,hiddenMessages.hidden]);
@@ -270,7 +287,6 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
     : chatMessages, [history, chatMessages, hiddenMessages.hidden]);
   const receipts=useChatReceipts(chatMessages,!finderPair&&!taskBoardOpen&&!history);
   const stars=useStarredChat(wallpaperScope(app.userId,conversation,app.preview));
-  const paired = app.data.members.length === 2;
   const voiceRecording = useRef(false);
   const canSticker = (app.preview || isSparkNotes) && paired && !!conversation;
   const stickerHistory = useStickerHistory(`${app.preview ? 'preview' : app.userId}:${conversation ?? ''}`, Boolean(!app.preview && app.userId && conversation));
@@ -420,19 +436,6 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
     });
   },[messagesById,toggleStar,setError,t]);
   const shownById = useMemo(() => new Map(shownMessages.map(message => [message.id, message])), [shownMessages]);
-  const canLoadQuote = !app.preview && isSparkNotes && paired && !!conversation;
-  useEffect(() => {
-    if (canLoadQuote) return;
-    jumpSequence.current++;
-    pendingJump.current=undefined;
-    if (history) {
-      taskOffsets.current.clear();
-      atBottom.current=true;
-      setHistory(undefined);
-      setHighlighted(undefined);
-      setShowLatest(false);
-    }
-  }, [canLoadQuote, history]);
   const jumpToMessage=useCallback((id:string)=>{
     const sequence = ++jumpSequence.current;
     pendingJump.current=undefined;

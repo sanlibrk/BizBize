@@ -109,6 +109,16 @@
         "EXPO_PUBLIC_BIZBIZE_PHOTO_CAPTION": "1",
         "BIZBIZE_PHOTO_CAPTION_RULES_ACKNOWLEDGED": "1"
       }
+    },
+    "ios-store-core-1219": {
+      "extends": "ios-complete-iphone-pilot",
+      "env": {
+        "BIZBIZE_IOS_RELEASE_SCOPE": "core-1219",
+        "EXPO_PUBLIC_FIREBASE_CHAT_MUTATIONS": "0",
+        "BIZBIZE_CHAT_MUTATION_RULES_ACKNOWLEDGED": "0",
+        "EXPO_PUBLIC_BIZBIZE_VIEW_ONCE": "0",
+        "EXPO_PUBLIC_BIZBIZE_VIEW_ONCE_ORIGIN": ""
+      }
     }
   },
   "submit": {

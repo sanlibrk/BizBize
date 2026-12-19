@@ -2,6 +2,12 @@ const toneAssets = Object.values(require('./config/chat-push-tones.json')).filte
 const { withInfoPlist } = require('expo/config-plugins');
 
 module.exports = ({ config }) => {
+  if (process.env.BIZBIZE_IOS_RELEASE_SCOPE === 'core-1219' && (
+    process.env.EXPO_PUBLIC_FIREBASE_CHAT_MUTATIONS !== '0' ||
+    process.env.BIZBIZE_CHAT_MUTATION_RULES_ACKNOWLEDGED !== '0' ||
+    process.env.EXPO_PUBLIC_BIZBIZE_VIEW_ONCE !== '0' ||
+    (process.env.EXPO_PUBLIC_BIZBIZE_VIEW_ONCE_ORIGIN ?? '') !== ''
+  )) throw new Error('The BizBize core release excludes chat mutations and view-once photos.');
   const bundleIdentifier = process.env.BIZBIZE_IOS_BUNDLE_IDENTIFIER || config.ios?.bundleIdentifier;
   const projectId = process.env.EAS_PROJECT_ID || config.extra?.eas?.projectId;
   const chatPush = process.env.BIZBIZE_IOS_CHAT_PUSH === 'true';
