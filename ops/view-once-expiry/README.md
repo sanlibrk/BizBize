@@ -23,3 +23,7 @@ Aynı tek seferlik komut, zamanlayıcının da giriş noktasıdır. Her çalış
 - Korunan ortam dosyasına hedef projeyi ve `BIZBIZE_VIEW_ONCE_EXPIRY_TARGET=production` değerini ekleyin. Ayrı canlı yetkilendirme ve doğrulama geçince `BIZBIZE_VIEW_ONCE_EXPIRY_ENABLED=true` ekleyin. Sanal veya gerçek kullanıcı içeriğini dış servise aktarmayın.
 - Ünite ve zamanlayıcıyı bu ortamda kurun; bir sentetik kayıtla manuel/saatli silmeyi ve süresi dolmamış kaydın korunmasını doğrulayın. Servisi veya zamanlayıcıyı durdurmak, yeni fotoğrafların kabulünü durdurma alarmı tetiklemeli. Gecikmiş temizlikte bile açma süresi sunucuda korunur.
 - [Gizlilik ve yayın kontrolleri](../../docs/app-store-0.1.3/privacy-and-rights-release-gates.md), hesap kapatma/engelleme, gerçek çiftli iPhone testi ve mağaza doğrulamaları ayrı yayın kapılarıdır. Bunlar tamamlanmadan medya gönderimi açılmaz.
+
+## Canlı Firestore durumu
+
+19 Aralık 2026: Canlı proje konsolunda `viewOncePayloads.expiresAt` için koleksiyon grubu artan sıralama indeksi kaydedildi (oluşturma işlemi başlatıldı); `viewOncePayloads.bytes` için koleksiyon indeksleri kapatıldı. Mevcut koleksiyonların ayarları, Firestore güvenlik kuralları ve faturalandırma değiştirilmedi. Yeni medya kabulü, çalışma ortamı ve zamanlayıcı doğrulanmadan açılmadı.
