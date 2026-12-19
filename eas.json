@@ -97,6 +97,14 @@
       "env": {
         "EXPO_PUBLIC_BIZBIZE_PAIR_PROFILE": "1"
       }
+    },
+    "ios-complete-iphone-pilot": {
+      "extends": "ios-store-push-profile-archive",
+      "env": {
+        "BIZBIZE_PUSH_TONE_ROLLOUT_ACKNOWLEDGED": "1",
+        "BIZBIZE_PUSH_PREVIEW_ROLLOUT_ACKNOWLEDGED": "1",
+        "BIZBIZE_PAIR_PROFILE_RULES_ACKNOWLEDGED": "1"
+      }
     }
   },
   "submit": {
