@@ -1,0 +1,22 @@
+# BizBize yayın kontrolü
+
+Bu liste bir sonuç raporu değildir. Her satır için kaynak commit'i, paket numarası, cihaz/iOS, hesap rolü ve gözlenen sonucu kaydedin. İki eşleşmiş test hesabı ve sentetik medya kullanın. Üretim sohbetinden ekran görüntüsü almayın.
+
+- **Başlangıç ve eşleşme:** temiz kurulumda iki hesap üretip kodu göster/gir; hatalı ve geçerli kodu dene. Daha önce eşleşmiş hesapta doğrudan Sohbet'e geç. Gerekirse Rex/Teddy ekranı göster, hazır olunca bekletme. Çevrimdışı açılış ve yeniden bağlanma.
+- **Klavye ve yazma alanı:** odak ilk dokunuşta, yazı görünür, gönder/mikrofon geçişi çalışır. Yazı alanı klavyeyle birlikte hareket eder ve aşağı çekince kapanır. Ek tutamaç/boş şerit yok. Aynı davranışı Anılar not alanında dene. Çıkartma paneli klavye yüksekliğinde açılır; kenarından sürüklenir, içerik kaydırması engellenmez.
+- **Teslim/okundu ve durum:** gönderimde tek tik; alıcı içeriği cihazda alınca gri çift tik; alıcı mesajı açınca ve onay izinliyse mavi çift tik. Çevrimiçi/son görülmeyi iki tarafta, izin kapalı ve açık, arka plan ve bağlantı kesintisinde dene. İzin kapalıyken durum ve okundu bilgisi paylaşılmaz.
+- **Mesaj seçenekleri:** hem gelen hem giden eski mesajda Benden sil; diğer cihazdaki konuşmayı değiştirmez. Kendi güncel metninde Düzenle ve Herkesten sil; 15 dakika dolduğunda seçenekleri menü açıkken de kaldır. Başkasında bu iki seçenek hiç çıkmaz. Başarılı düzenleme/silme partner ekranına yansır. Yanıtlama, kopyalama ve yıldızlama çalışmaya devam eder.
+- **Fotoğraf:** ortak seçme/düzenleme akışını Sohbet, Anılar, Profil ve çıkartma oluşturmada dene. Kameranın kapatma düğmesi saatten ayrıdır; izin varsa son fotoğraflar doğrudan görünür. Normal gönderide ayrı açıklamayı klavye açıkken yaz, partnerin aynı fotoğrafın altında gördüğünü doğrula; bildirim önizlemesi açıklamayı taşımaz.
+- **Tek görünümlük fotoğraf (yayın engeli):** normal fotoğrafla karışmaz. İçerik sohbet geçmişinde, aramada, alıntıda, bildirimde veya kalıcı istemci dosyasında kalmaz. Aynı alıcının iki cihazı eşzamanlı açarken yalnızca biri görür; bir daha açılamaz. Süre dolması, hesap/eşleşme silinmesi ve bağlantı kopuşunda özel içeriğin yaşam döngüsü doğrulanır. Bu işlev ekran görüntüsünü önlediği iddiasıyla pazarlanmaz.
+- **Çıkartma:** hazır ve kişisel çıkartma gönderimi ve karşı tarafta görünme. Rex/Teddy/ikisi, duygu kategorileri, arama, son kullanılanlar, kişisel katalog ayrımı. Hazır katalogda kategorisiz toplu yığılma yok. Kişisel çıkartma başka eşleşmeye açılmaz.
+- **Ses:** Sohbet ve Anılar’da kaydet/durdur/dinle/sil/gönder; karşı tarafın oynatabilmesi. Mikrofon izni, kayıt sürerken arka plana geçiş, boş kayıt ve ağ kesintisi.
+- **Profil ve Konum:** kendi fotoğraf ve adı partnerde gerekli ekranlara yansır; yerel takma ad yalnız bu cihazda adı değiştirir, fotoğrafı değiştirmez. İki konum düğmesi kendi hedefini merkezler. Konum paylaşımı isteğe bağlı; eski konum eski olarak etiketlenir.
+- **Bildirim:** uygulama kapalıyken ve kilitliyken canlı bildirim; cihaz izinleri uygunsa seçili ses veya sessizlik. 13 özgün sesin önizleme/seçim menüsü. Mesaj metni önizlemesi isteğe bağlı ve varsayılan kapalı; fotoğraf, ses, çıkartma ve açıklama dışarı çıkmaz.
+- **Anılar ve görevler:** partner görevi ve ortak görevde izinler/iki onay. Tamamlanan görevi yalnız bir kez Anılar'a dönüştür. Fotoğraflı/sesli anı ve takvim akışı.
+- **Mağaza:** güncel ve aynı sürüme ait 7 iPhone + 7 iPad ekranı, gerçek kullanıcı verisi yok. Sekiz dilde açıklama, doğru gizlilik beyanları ve doğrulanmış özellikler. İmza ve App Store Connect yüklemesi, test paketiyle aynı doğrulanmış kaynağı kullanır.
+
+## Kod ve canlı izin kapıları
+
+- Mesaj geçmişinde **Benden sil** cihaz/hesap/eşleşme anahtarına bağlı yerel işlemdir; sunucu yazması yapmaz. **Düzenle** ve **Herkesten sil** son kararı Firebase'in sunucu saatiyle verir. Önce `firebase/rules-candidates/ios-chat-mutations-1219.rules` ile mevcut canlı kuralların farkını doğrulayın. Yayımlama sonrası yalnız doğrulanan adayda `EXPO_PUBLIC_FIREBASE_CHAT_MUTATIONS=1` ve `BIZBIZE_CHAT_MUTATION_RULES_ACKNOWLEDGED=1` etkinleşebilir.
+- Tek görünümlük fotoğraf için canlı kimlik doğrulama, işlemle tek tüketim, süre ve silme temizliği eksiksiz olmadan istemci açılmaz. İstemciye fotoğrafı doğrudan okuyabilen geniş Firestore yetkisi verilmez.
+- Tüm yayın koşulları doğrulanmadan kısmi paket imzalanmaz, teslim edilmez ve Apple'a yüklenmez; yerel otomatik testlerle kod doğrulaması sürdürülebilir.

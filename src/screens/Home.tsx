@@ -11,7 +11,7 @@ import { setStringAsync } from 'expo-clipboard';
 import { ChatMessageActions } from '../components/ChatMessageActions';
 import { useLocallyHiddenMessages } from '../components/useLocallyHiddenMessages';
 import { ChatMessageEditor } from '../components/ChatMessageEditor';
-import { canDeleteOwnChatMessageForEveryone, canEditOwnChatMessage, chatMessageDeleted, chatMessageMutationsEnabled, copyableChatText, MESSAGE_COPY_ACTION, MESSAGE_EDIT_ACTION, MESSAGE_DELETE_ACTION, MESSAGE_HIDE_ACTION } from '../lib/chatMessageMutation';
+import { canDeleteOwnChatMessageForEveryone, canEditOwnChatMessage, chatMutationDeadline, chatMessageDeleted, chatMessageMutationsEnabled, copyableChatText, MESSAGE_COPY_ACTION, MESSAGE_EDIT_ACTION, MESSAGE_DELETE_ACTION, MESSAGE_HIDE_ACTION } from '../lib/chatMessageMutation';
 import { ChatWallpaper } from '../components/ChatWallpaper';
 import { useChatWallpaper } from '../components/useChatWallpaper';
 import { wallpaperScope } from '../lib/chatWallpaper';
@@ -648,8 +648,17 @@ const ChatRow = memo(function ChatRow({
   const stamp = `${dateLabel(eventDate, language)} · ${new Date(eventDate).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}`;
   const reportable = !removed && canReportChatMessage(canReport, viewer, message.author_id, message.id);
   const hideable = canMutate && message.kind === 'text';
-  const deletable = canMutate && canDeleteOwnChatMessageForEveryone(message,viewer);
-  const editable = canMutate && canEditOwnChatMessage(message,viewer);
+  const [messageMenu,setMessageMenu] = useState(false);
+  const [mutationWindowElapsed,setMutationWindowElapsed] = useState(false);
+  const deadline = chatMutationDeadline(message);
+  const deletable = !mutationWindowElapsed && canMutate && canDeleteOwnChatMessageForEveryone(message,viewer);
+  const editable = deletable && canEditOwnChatMessage(message,viewer);
+  useEffect(() => {
+    if (!messageMenu || !deletable) return;
+    const wait = Math.max(0, deadline - Date.now() + 1);
+    const timer = setTimeout(() => setMutationWindowElapsed(true),wait);
+    return () => clearTimeout(timer);
+  },[messageMenu,deletable,deadline]);
   const confirmReport = () => {
     if (!reportable) return;
     Alert.alert(t("Mesajı bildir"), t("Bu mesajı bildirmek ister misin?"), [
@@ -658,11 +667,10 @@ const ChatRow = memo(function ChatRow({
     ]);
   };
   const copyText = copyableChatText(message);
-  const [messageMenu,setMessageMenu] = useState(false);
   const copy = () => {
     if (copyText !== undefined) void setStringAsync(copyText).catch(()=>{});
   };
-  const openMessageMenu = () => setMessageMenu(true);
+  const openMessageMenu = () => { setMutationWindowElapsed(false); setMessageMenu(true); };
   const messageId = message.id;
   const jumpQuote=()=>{if(canJumpQuote&&message.reply_to)onJump(message.reply_to);};
   const [replyOffset] = useState(() => new Animated.Value(0));

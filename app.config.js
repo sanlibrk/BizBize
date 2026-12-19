@@ -45,6 +45,9 @@ module.exports = ({ config }) => {
   if (receipts && (!spark || (liveFirestore && (
     process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_DELIVERY_RULES_ACKNOWLEDGED !== '1'
   )))) throw new Error('Delivery receipts require the verified Spark Notes receipt rules.');
+  if (process.env.EXPO_PUBLIC_FIREBASE_CHAT_MUTATIONS === '1' && (!spark || (liveFirestore && (
+    process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_CHAT_MUTATION_RULES_ACKNOWLEDGED !== '1'
+  )))) throw new Error('Chat mutations require the verified Spark Notes mutation rules.');
   const pairProfiles = process.env.EXPO_PUBLIC_BIZBIZE_PAIR_PROFILE === '1';
   if (pairProfiles && (!spark || (liveFirestore && (
     process.env.EXPO_PUBLIC_FIREBASE_USE_EMULATORS === '1' || process.env.BIZBIZE_PAIR_PROFILE_RULES_ACKNOWLEDGED !== '1'
