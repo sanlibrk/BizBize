@@ -1,4 +1,7 @@
 import UIKit
+import AVFoundation
+import CoreMedia
+import CoreVideo
 
 enum OncePhotoTransport {
   // Deliberately empty until an owned, security-reviewed deployment is released.
@@ -48,24 +51,82 @@ enum OncePhotoTransport {
   }
 }
 
+// Only the received one-time photo passes through this protected media layer.
+@MainActor
+private final class OncePhotoSurface: UIView {
+  override class var layerClass: AnyClass { AVSampleBufferDisplayLayer.self }
+  var display: AVSampleBufferDisplayLayer { layer as! AVSampleBufferDisplayLayer }
+
+  static func makeFrame(_ image: UIImage) -> CMSampleBuffer? {
+    guard let source = image.cgImage else { return nil }
+    let swapsEdges: Bool
+    switch image.imageOrientation {
+    case .left, .leftMirrored, .right, .rightMirrored: swapsEdges = true
+    default: swapsEdges = false
+    }
+    let width = swapsEdges ? source.height : source.width
+    let height = swapsEdges ? source.width : source.height
+    guard (1...1024).contains(width), (1...1024).contains(height) else { return nil }
+
+    var buffer: CVPixelBuffer?
+    let options = [kCVPixelBufferIOSurfacePropertiesKey as String: NSDictionary()] as CFDictionary
+    guard CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA,
+                              options, &buffer) == kCVReturnSuccess, let buffer,
+          CVPixelBufferLockBaseAddress(buffer, []) == kCVReturnSuccess else { return nil }
+    do {
+      defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
+      let color = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+      let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
+      guard let address = CVPixelBufferGetBaseAddress(buffer),
+            let context = CGContext(data: address, width: width, height: height, bitsPerComponent: 8,
+                                    bytesPerRow: CVPixelBufferGetBytesPerRow(buffer), space: color,
+                                    bitmapInfo: bitmapInfo) else { return nil }
+      let rect = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
+      context.setFillColor(UIColor.black.cgColor)
+      context.fill(rect)
+      context.translateBy(x: 0, y: CGFloat(height))
+      context.scaleBy(x: 1, y: -1)
+      UIGraphicsPushContext(context)
+      image.draw(in: rect)
+      UIGraphicsPopContext()
+    }
+
+    var description: CMVideoFormatDescription?
+    guard CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault,
+      imageBuffer: buffer, formatDescriptionOut: &description) == noErr, let description else { return nil }
+    var timing = CMSampleTimingInfo(duration: .invalid, presentationTimeStamp: .zero, decodeTimeStamp: .invalid)
+    var sample: CMSampleBuffer?
+    guard CMSampleBufferCreateReadyWithImageBuffer(allocator: kCFAllocatorDefault,
+      imageBuffer: buffer, formatDescription: description, sampleTiming: &timing,
+      sampleBufferOut: &sample) == noErr else { return nil }
+    return sample
+  }
+}
+
 @MainActor
 final class OncePhotoViewer: UIViewController {
-  private var item: UIImage?
-  private let imageView = UIImageView()
-  init(_ image: UIImage) {
-    item = image
+  private var item: CMSampleBuffer?
+  private let photoSurface = OncePhotoSurface()
+  init?(_ image: UIImage) {
+    guard let frame = OncePhotoSurface.makeFrame(image) else { return nil }
+    var timebase: CMTimebase?
+    guard CMTimebaseCreateWithSourceClock(allocator: kCFAllocatorDefault,
+      sourceClock: CMClockGetHostTimeClock(), timebaseOut: &timebase) == noErr, let timebase,
+      CMTimebaseSetTime(timebase, time: .zero) == noErr,
+      CMTimebaseSetRate(timebase, rate: 1) == noErr else { return nil }
+    item = frame
     super.init(nibName: nil, bundle: nil)
+    photoSurface.display.preventsCapture = true
+    photoSurface.display.controlTimebase = timebase
+    photoSurface.display.videoGravity = .resizeAspect
     modalPresentationStyle = .fullScreen
   }
   required init?(coder: NSCoder) { nil }
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .black
-    imageView.image = item
-    item = nil
-    imageView.contentMode = .scaleAspectFit
-    imageView.translatesAutoresizingMaskIntoConstraints = false
-    view.addSubview(imageView)
+    photoSurface.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(photoSurface)
     let close = UIButton(type: .close)
     close.accessibilityIdentifier = "dismiss-view-once-photo"
     close.accessibilityLabel = "Close photo"
@@ -77,21 +138,36 @@ final class OncePhotoViewer: UIViewController {
       close.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 12),
       close.widthAnchor.constraint(greaterThanOrEqualToConstant: 44),
       close.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-      imageView.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
-      imageView.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
-      imageView.topAnchor.constraint(equalTo: close.bottomAnchor),
-      imageView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+      photoSurface.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+      photoSurface.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+      photoSurface.topAnchor.constraint(equalTo: close.bottomAnchor),
+      photoSurface.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
     ])
     NotificationCenter.default.addObserver(self, selector: #selector(purgeAndDismiss), name: UIApplication.willResignActiveNotification, object: nil)
+    if let item {
+      if #available(iOS 17.0, *) {
+        photoSurface.display.sampleBufferRenderer.enqueue(item)
+      } else {
+        photoSurface.display.enqueue(item)
+      }
+      self.item = nil
+    }
   }
   override func viewWillDisappear(_ animated: Bool) {
     super.viewWillDisappear(animated)
-    imageView.image = nil
-    item = nil
+    clearPhoto()
   }
   @objc func purgeAndDismiss() {
-    imageView.image = nil
-    item = nil
+    clearPhoto()
     dismiss(animated: false)
+  }
+  private func clearPhoto() {
+    item = nil
+    photoSurface.isHidden = true
+    if #available(iOS 17.0, *) {
+      photoSurface.display.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
+    } else {
+      photoSurface.display.flushAndRemoveImage()
+    }
   }
 }

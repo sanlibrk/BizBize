@@ -30,9 +30,8 @@ public final class BizPhotoEditorModule: Module {
               let width = properties[kCGImagePropertyPixelWidth] as? Int,
               let height = properties[kCGImagePropertyPixelHeight] as? Int,
               (1...1024).contains(width), (1...1024).contains(height),
-              let image = UIImage(data: bytes)
+              let image = UIImage(data: bytes), let viewer = OncePhotoViewer(image)
           else { throw OncePhotoTransport.Failure.unavailable }
-        let viewer = OncePhotoViewer(image)
         self.onceViewer = viewer
         presenter.present(viewer, animated: false)
       }
