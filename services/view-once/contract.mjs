@@ -93,7 +93,6 @@ export function makeViewOnce({repository, validatePhoto, now=Date.now}) {
     },
     async open(scope) {
       checkScope(scope);
-      const at=now();
       // Bytes are not transmitted until the single transaction resolves after commit.
       // Losing the committed response is deliberately not recoverable.
       const result=await repository.write(async tx=>{
@@ -101,16 +100,19 @@ export function makeViewOnce({repository, validatePhoto, now=Date.now}) {
         const [message,payload]=await Promise.all([tx.message(scope.pairId,scope.messageId),tx.payload(scope.pairId,scope.messageId)]);
         if(message?.view_once!==true||message.author_id!==author||message.view_once_opened_at||
           !payload||payload.recipient!==scope.uid||payload.author!==author) refuse('unavailable');
+        // A retried transaction must not reuse the request start time.
+        const at=now();
         tx.deletePayload(scope.pairId,scope.messageId);
         if (!(payload.expiresAt>at)) {
           tx.patchMessage(scope.pairId,scope.messageId,{view_once_expired:true});
           return null;
         }
         tx.patchMessage(scope.pairId,scope.messageId,{view_once_opened_at:new Date(at).toISOString()});
-        return payload.bytes;
+        return {bytes:payload.bytes,expiresAt:payload.expiresAt};
       });
-      if (!result) refuse('unavailable');
-      return result;
+      // A delayed commit may consume an expiring payload without releasing it.
+      if (!result || !(result.expiresAt>now())) refuse('unavailable');
+      return result.bytes;
     },
   };
 }
