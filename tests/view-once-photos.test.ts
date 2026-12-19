@@ -83,8 +83,42 @@ test('view-once payloads cannot be read by participants; only one committed open
       assert.equal(await routing.sweepExpired([{pairId:pid,messageId:'orphan'},{pairId:pid,messageId:'closed'}]),1);
       assert.equal((await getDocFromServer(payload(pid,'orphan'))).exists(),false);
       assert.equal((await getDocFromServer(payload(pid,'closed'))).exists(),true);
+      const sweep=async (id:string)=>routing.sweepExpired([{pairId:pid,messageId:id}]);
+      await assert.rejects(routing.sweepExpired(Array.from({length:21},()=>({pairId:pid,messageId:'closed'}))),/invalid-sweep/);
       await updateDoc(pair(pid),{status:'closed'});
       await assert.rejects(routing.open(scope('b','closed')),/unavailable/);
+      assert.equal(await sweep('closed'),1);
+      assert.equal(await sweep('closed'),0); // idempotent retry
+      assert.equal((await getDocFromServer(payload(pid,'closed'))).exists(),false);
+      assert.equal((await getDocFromServer(message(pid,'closed'))).data()?.view_once_expired,true);
+      await updateDoc(pair(pid),{status:'active'});
+
+      for(const uid of ['a','b']) {
+        const replaced='replaced-'+uid, removed='deleted-'+uid;
+        await routing.send(scope('a',replaced),photo);
+        await routing.send(scope('a',removed),photo);
+        await setDoc(profile(uid),{pair_id:'FEDCBA654321'});
+        assert.equal(await sweep(replaced),1);
+        assert.equal((await getDocFromServer(payload(pid,replaced))).exists(),false);
+        await deleteDoc(profile(uid));
+        await assert.rejects(routing.open(scope('b',removed)),/unavailable/);
+        assert.equal(await sweep(removed),1);
+        assert.equal((await getDocFromServer(payload(pid,removed))).exists(),false);
+        await setDoc(profile(uid),{pair_id:pid});
+      }
+      for(const [from,to] of [['a','b'],['b','a']]) {
+        const id='now-blocked-'+from;
+        await routing.send(scope('a',id),photo);
+        await setDoc(block(from,to),{});
+        assert.equal(await sweep(id),1);
+        assert.equal((await getDocFromServer(payload(pid,id))).exists(),false);
+        await deleteDoc(block(from,to));
+      }
+
+      await routing.send(scope('a','healthy'),photo);
+      assert.equal(await sweep('healthy'),0);
+      assert.equal((await getDocFromServer(payload(pid,'healthy'))).exists(),true);
+      assert.deepEqual(await routing.open(scope('b','healthy')),photo);
     });
   } finally {await env.cleanup();}
 });

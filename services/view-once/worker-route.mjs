@@ -23,7 +23,8 @@ export function makeViewOnceWorkerRoute({enabled=false,verifyIdentity,service}) 
   return async req=>{
     if(!enabled)return json({error:'not-found'},404);
     const url=new URL(req.url);
-    if(url.pathname!=='/v1/view-once/send'&&url.pathname!=='/v1/view-once/open')return json({error:'not-found'},404);
+    const action = /^\/v1\/view-once\/(send|open|retract)$/.exec(url.pathname)?.[1];
+    if(!action)return json({error:'not-found'},404);
     if(req.method!=='POST'||!/^application\/json(?:;|$)/i.test(req.headers.get('content-type')??''))return json({error:'method-not-allowed'},405);
     const bearer=req.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_.-]{40,8192})$/)?.[1];
     if(!bearer)return json({error:'unauthenticated'},401);
@@ -31,13 +32,14 @@ export function makeViewOnceWorkerRoute({enabled=false,verifyIdentity,service}) 
       const identity=await verifyIdentity(bearer);
       if(identity?.emailVerified!==true||!identity.uid)return json({error:'unauthenticated'},401);
       const body=await readBounded(req);
-      if (!body||Object.keys(body).some(k=>!['pairId','messageId','jpeg'].includes(k)))return json({error:'invalid'},400);
+      if (!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['pairId','messageId','jpeg'].includes(k))||typeof body.pairId!=='string'||typeof body.messageId!=='string')return json({error:'invalid'},400);
       const scope={uid:identity.uid,emailVerified:identity.emailVerified,pairId:body.pairId,messageId:body.messageId};
-      if(url.pathname.endsWith('/send')) {
+      if(action==='send') {
         if(typeof body.jpeg!=='string'||body.jpeg.length>160_000||!JPEG.test(body.jpeg))return json({error:'invalid'},400);
         return json(await service.send(scope,Uint8Array.from(atob(body.jpeg),c=>c.charCodeAt(0))));
       }
       if(body.jpeg!==undefined)return json({error:'invalid'},400);
+      if(action==='retract')return json(await service.retract(scope));
       const bytes=await service.open(scope);
       return new Response(bytes,{headers:{...jsonHeaders,'content-type':'image/jpeg','content-disposition':'inline'}});
     } catch(e) {
