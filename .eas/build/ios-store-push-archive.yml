@@ -1,5 +1,5 @@
 build:
-  name: Archive push-enabled BizBize 0.1.2 (11), no submission
+  name: Archive push-enabled BizBize 0.1.3 (12), no submission
   steps:
     - eas/checkout
     - eas/install_node_modules
@@ -9,6 +9,9 @@ build:
           set -euo pipefail
           node scripts/ios-preflight.mjs --build
           node scripts/check-native-config.mjs
+          if [ "${EXPO_PUBLIC_BIZBIZE_DELIVERY_RECEIPTS:-}" = 1 ]; then
+            test "${BIZBIZE_DELIVERY_RULES_ACKNOWLEDGED:-}" = 1
+          fi
           test "${EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE:-}" = 1
           test "${BIZBIZE_IOS_CHAT_PUSH:-}" = true
           test "${BIZBIZE_APNS_ENV:-}" = production
@@ -30,11 +33,11 @@ build:
           test -n "$workspace"
           scheme="$(xcodebuild -list -json -workspace "$workspace" | ruby -rjson -e 'puts JSON.parse(STDIN.read).fetch("workspace").fetch("schemes").find { |s| s.gsub(/[^a-z]/i, "").casecmp?("BizBize") }')"
           test -n "$scheme"
-          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=11 MARKETING_VERSION=0.1.2
+          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath /tmp/BizBize.xcarchive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=12 MARKETING_VERSION=0.1.3
           plist="$(find /tmp/BizBize.xcarchive/Products/Applications -maxdepth 2 -name Info.plist -print -quit)"
           test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.sanlibrk.bizbize
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.2
-          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 11
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.3
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 12
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist")"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist")"
           test -n "$(/usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryUsageDescription' "$plist")"
@@ -53,8 +56,8 @@ build:
           done
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$plist")" = 1
           test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$plist")" = 2
-          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.2-11-unsigned.zip
+          ditto -c -k --keepParent /tmp/BizBize.xcarchive /tmp/BizBize-0.1.3-12-unsigned.zip
     - eas/upload_artifact:
         inputs:
           type: application-archive
-          path: /tmp/BizBize-0.1.2-11-unsigned.zip
+          path: /tmp/BizBize-0.1.3-12-unsigned.zip
