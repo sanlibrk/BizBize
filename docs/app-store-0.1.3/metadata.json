@@ -1,0 +1,130 @@
+{
+  "tr": {
+    "name": "BizBize Hasbihal",
+    "subtitle": "İki kişilik sohbet ve anılar",
+    "promotionalText": "Bir kodla eşleşin. Birbirinize yazın, ortak planlarınızı görevlerle takip edin, birlikte yaşadıklarınızı Anılar’da saklayın.",
+    "description": "BizBize Hasbihal, sevdiğiniz kişiyle paylaşmak istedikleriniz için iki kişilik bir alan. Kalabalık bir akış veya grup yerine sohbetiniz, planlarınız ve anılarınız bir arada.\n\nKODLA EŞLEŞİN\nBiriniz eşleşme kodunu oluşturur, diğeriniz kodu girer. Eşleşme tamamlandığında ortak alanınız açılır.\n\nGÜNÜNÜZÜ PAYLAŞIN\nGünün içinden küçük bir not gönderin. Sohbetinizde bir şey aradığınızda büyüteci kullanın.\n\nPLANLARI BİRLİKTE TAKİP EDİN\nPartnerinize bir görev verin ya da ikinizin de onaylayacağı ortak bir görev oluşturun. Saklamak istediğiniz tamamlanmış bir görevi Anılar’a ekleyin.\n\nANILARINIZA DÖNÜN\nBir geziden, sıradan bir günden ya da özel bir tarihten not bırakın. Birlikte biriktirdiklerinize tarihlerine göre göz atın.\n\nKONUMUNUZU İSTEDİĞİNİZDE PAYLAŞIN\nKonum paylaşımı isteğe bağlıdır. Paylaşılan son konumu haritada görün; bu özellik sürekli konum takibi değildir.\n\nALANINIZI KİŞİSELLEŞTİRİN\nSohbet arka planınızı ve görünümünüzü seçin. Partneriniz için bir takma ad belirleyebilirsiniz; takma ad yalnızca sizin cihazınızda görünür.",
+    "keywords": "çift,partner,mesaj,ortak görev,takvim,konum,anı defteri,ilişki,yıldönümü",
+    "screenshots": [
+      "İkinize ait bir sohbet",
+      "Bir kodla eşleşin",
+      "Anları fotoğrafla paylaşın",
+      "Hislerinizi çıkartmalarla anlatın",
+      "Planlarınızı birlikte takip edin",
+      "Anılarınızı biriktirin",
+      "Konumu istediğinizde paylaşın"
+    ]
+  },
+  "en-US": {
+    "name": "BizBize: Chat & Memories",
+    "subtitle": "A shared space for two",
+    "promotionalText": "Pair with a code. Send a message, keep track of shared plans with tasks, and save the moments you want to remember.",
+    "description": "BizBize brings your conversation, plans, and memories together in a space for you and your partner. No public feed or group chat to sift through.\n\nPAIR WITH A CODE\nOne person creates a pairing code and the other enters it to open your shared space.\n\nSTAY IN TOUCH\nSend a quick note or a longer message. Use chat search when you want to find something again.\n\nMAKE PLANS TOGETHER\nAssign a task to your partner, or make it a shared task you both confirm. Turn a completed task into a memory when you want to keep it.\n\nKEEP THE MOMENTS THAT MATTER\nAdd notes about a trip, an ordinary day, or a special date. Browse saved memories by date.\n\nSHARE LOCATION WHEN YOU CHOOSE\nLocation sharing is optional. See the last shared location on the map, not a continuous live trail.\n\nMAKE IT YOUR OWN\nChoose a chat background and appearance. Give your partner a nickname that appears only on your device.",
+    "keywords": "couple,partner,message,shared tasks,calendar,location,relationship,journal,anniversary",
+    "screenshots": [
+      "A chat just for two",
+      "Pair with a code",
+      "Share moments in photos",
+      "Say it with stickers",
+      "Keep track of plans together",
+      "Save your memories",
+      "Share location by choice"
+    ]
+  },
+  "de-DE": {
+    "name": "BizBize: Chat & Erinnerungen",
+    "subtitle": "Ein gemeinsamer Ort für zwei",
+    "promotionalText": "Verbindet euch per Code, schreibt euch Nachrichten, plant gemeinsam mit Aufgaben und sammelt eure schönsten Erinnerungen.",
+    "description": "BizBize ist euer gemeinsamer Ort für Nachrichten, Pläne und Erinnerungen – ohne öffentlichen Feed und ohne Gruppenchats.\n\nPER CODE VERBINDEN\nEine Person erstellt einen Verbindungscode, die andere gibt ihn ein. Danach öffnet sich euer gemeinsamer Bereich.\n\nIN KONTAKT BLEIBEN\nSchreibt euch eine kurze Nachricht oder erzählt euch ausführlich vom Tag. In der Chatsuche findet ihr Nachrichten wieder.\n\nZUSAMMEN PLANEN\nWeist einander Aufgaben zu oder erstellt eine gemeinsame Aufgabe, die ihr beide bestätigt. Aus einer erledigten Aufgabe kann eine Erinnerung werden.\n\nMOMENTE FESTHALTEN\nHaltet Ausflüge, besondere Tage und kleine Alltagsmomente mit Notizen fest. Gespeicherte Erinnerungen könnt ihr nach Datum durchsehen.\n\nSTANDORT BEI BEDARF TEILEN\nIhr entscheidet, ob ihr euren Standort teilt. Auf der Karte seht ihr den zuletzt geteilten Ort, keine fortlaufende Live-Verfolgung.\n\nEUER CHAT, EUER STIL\nWählt Hintergrund und Darstellung. Ein Spitzname für die andere Person ist nur auf dem eigenen Gerät sichtbar.",
+    "keywords": "Paar,Partner,Nachricht,Aufgaben,Kalender,Standort,Beziehung,Tagebuch,Jahrestag",
+    "screenshots": [
+      "Ein Chat nur für euch",
+      "Per Code verbinden",
+      "Momente als Fotos teilen",
+      "Mit Stickern antworten",
+      "Gemeinsam Pläne verfolgen",
+      "Erinnerungen festhalten",
+      "Standort gezielt teilen"
+    ]
+  },
+  "fr-FR": {
+    "name": "BizBize : Chat et Souvenirs",
+    "subtitle": "Un espace partagé à deux",
+    "promotionalText": "Associez-vous par code, envoyez-vous des messages, organisez vos projets et gardez les souvenirs qui comptent.",
+    "description": "BizBize réunit vos conversations, vos projets et vos souvenirs dans un espace à deux, sans fil public ni discussion de groupe.\n\nASSOCIEZ-VOUS PAR CODE\nL’un de vous crée un code d’association, l’autre le saisit. Votre espace commun s’ouvre une fois l’association terminée.\n\nÉCHANGEZ AU QUOTIDIEN\nEnvoyez un petit mot ou racontez votre journée. La recherche dans la conversation vous aide à retrouver un message.\n\nORGANISEZ-VOUS À DEUX\nAttribuez une tâche à l’autre personne ou créez une tâche commune que vous confirmez tous les deux. Transformez une tâche terminée en souvenir si vous souhaitez la garder.\n\nGARDEZ UNE TRACE DE VOS MOMENTS\nNotez une escapade, un instant du quotidien ou une date importante. Parcourez vos souvenirs par date.\n\nPARTAGEZ VOTRE POSITION SI VOUS LE SOUHAITEZ\nLe partage est facultatif. La carte indique la dernière position partagée, sans suivi en continu.\n\nPERSONNALISEZ VOTRE ESPACE\nChoisissez l’apparence et le fond de la conversation. Le surnom que vous donnez à l’autre personne n’apparaît que sur votre appareil.",
+    "keywords": "couple,partenaire,message,tâche,calendrier,position,relation,journal,anniversaire",
+    "screenshots": [
+      "Une conversation à deux",
+      "Associez-vous par code",
+      "Partagez vos photos",
+      "Exprimez-vous en stickers",
+      "Organisez vos projets à deux",
+      "Gardez vos souvenirs",
+      "Partagez votre position au choix"
+    ]
+  },
+  "ru": {
+    "name": "BizBize: чат и воспоминания",
+    "subtitle": "Личное пространство на двоих",
+    "promotionalText": "Подключитесь по коду, обменивайтесь сообщениями, планируйте дела вместе и сохраняйте важные моменты.",
+    "description": "BizBize — место для ваших разговоров, планов и воспоминаний. Здесь нет публичной ленты и групповых чатов: только пространство для двоих.\n\nПОДКЛЮЧИТЕСЬ ПО КОДУ\nОдин из вас создаёт код, другой вводит его. После этого открывается ваше общее пространство.\n\nОБЩАЙТЕСЬ В ТЕЧЕНИЕ ДНЯ\nОтправьте короткое сообщение или расскажите, как прошёл день. Найти нужное сообщение поможет поиск по чату.\n\nПЛАНИРУЙТЕ ВМЕСТЕ\nНазначьте задачу партнёру или создайте общую задачу, которую подтвердите оба. Выполненную задачу можно сохранить как воспоминание.\n\nСОХРАНЯЙТЕ МОМЕНТЫ\nЗапишите впечатления от поездки, обычного дня или важной даты. Сохранённые воспоминания можно просматривать по датам.\n\nДЕЛИТЕСЬ МЕСТОПОЛОЖЕНИЕМ ПО ЖЕЛАНИЮ\nНа карте отображается последнее местоположение, которым поделились, а не маршрут в реальном времени.\n\nОФОРМИТЕ ЧАТ ПО-СВОЕМУ\nВыберите оформление и фон. Придуманное вами имя партнёра отображается только на вашем устройстве.",
+    "keywords": "пара,партнёр,задачи,календарь,дневник,геопозиция",
+    "screenshots": [
+      "Чат для двоих",
+      "Подключитесь по коду",
+      "Делитесь фотографиями",
+      "Выражайте эмоции стикерами",
+      "Планируйте вместе",
+      "Сохраняйте воспоминания",
+      "Делитесь геопозицией по желанию"
+    ]
+  },
+  "ar-SA": {
+    "name": "BizBize: دردشة وذكريات",
+    "subtitle": "مساحة مشتركة لكما",
+    "promotionalText": "ارتبطا برمز، وتبادلا الرسائل، ونظّما خططكما بالمهام المشتركة، واحتفظا بلحظاتكما في الذكريات.",
+    "description": "يجمع BizBize محادثاتكما وخططكما وذكرياتكما في مكان واحد لكما، دون موجز عام أو محادثات جماعية.\n\nارتبطا برمز\nينشئ أحدكما رمز الربط ويدخله الآخر. بعد إتمام الربط، تفتح مساحتكما المشتركة.\n\nتواصلا خلال اليوم\nأرسلا رسالة سريعة أو احكيا تفاصيل يومكما. استخدما البحث في المحادثة للعثور على رسالة سابقة.\n\nخطّطا معًا\nأرسل مهمة إلى شريكك، أو أنشئا مهمة مشتركة يؤكدها كلاكما. يمكنكما حفظ مهمة مكتملة في الذكريات.\n\nاحتفظا بلحظاتكما\nدوّنا ملاحظة عن رحلة أو يوم عادي أو مناسبة خاصة. تصفّحا الذكريات المحفوظة بحسب التاريخ.\n\nشاركا الموقع عند الرغبة\nمشاركة الموقع اختيارية. تعرض الخريطة آخر موقع تمت مشاركته، ولا تتتبّع الحركة باستمرار.\n\nاجعلا المساحة بطابعكما\nاختارا خلفية المحادثة ومظهرها. الاسم المستعار الذي تختاره لشريكك لا يظهر إلا على جهازك.",
+    "keywords": "رسائل,شريك,مهام,تقويم,موقع,يوميات,ثنائي",
+    "screenshots": [
+      "محادثة لكما وحدكما",
+      "ارتبطا برمز",
+      "شاركا لحظاتكما بالصور",
+      "عبّرا بالملصقات",
+      "تابعا خططكما معًا",
+      "احتفظا بذكرياتكما",
+      "شاركا الموقع عند الرغبة"
+    ]
+  },
+  "it": {
+    "name": "BizBize: chat e ricordi",
+    "subtitle": "Uno spazio condiviso per due",
+    "promotionalText": "Abbinatevi con un codice, scambiatevi messaggi, organizzate i vostri impegni e conservate i momenti da ricordare.",
+    "description": "BizBize riunisce conversazioni, progetti e ricordi in uno spazio per voi due, senza feed pubblico né chat di gruppo.\n\nABBINATEVI CON UN CODICE\nUna persona genera il codice di abbinamento e l’altra lo inserisce. Quando l’abbinamento è completato, si apre il vostro spazio condiviso.\n\nRESTARE IN CONTATTO\nMandatevi un messaggio al volo o raccontatevi com’è andata la giornata. Con la ricerca in chat potete ritrovare quello che vi siete scritti.\n\nORGANIZZATEVI INSIEME\nAssegnate un’attività all’altra persona oppure create un’attività condivisa da confermare entrambi. Potete trasformare un’attività completata in un ricordo.\n\nCONSERVATE I VOSTRI MOMENTI\nPrendete nota di una gita, di un momento quotidiano o di una data speciale. Sfogliate per data i ricordi che avete salvato.\n\nCONDIVIDETE LA POSIZIONE QUANDO VOLETE\nLa condivisione è facoltativa. La mappa mostra l’ultima posizione condivisa, senza tracciamento continuo.\n\nPERSONALIZZATE IL VOSTRO SPAZIO\nScegliete l’aspetto e lo sfondo della chat. Il soprannome che date all’altra persona si vede solo sul vostro dispositivo.",
+    "keywords": "coppia,partner,messaggio,attività,calendario,posizione,relazione,diario,anniversario",
+    "screenshots": [
+      "Una chat solo per voi due",
+      "Abbinatevi con un codice",
+      "Condividete momenti in foto",
+      "Diteglielo con gli sticker",
+      "Organizzatevi insieme",
+      "Conservate i vostri ricordi",
+      "Condividete la posizione"
+    ]
+  },
+  "es-ES": {
+    "name": "BizBize: chat y recuerdos",
+    "subtitle": "Un espacio compartido para dos",
+    "promotionalText": "Vinculaos con un código, enviad mensajes, organizad vuestros planes con tareas y guardad los momentos que queréis recordar.",
+    "description": "BizBize reúne conversaciones, planes y recuerdos en un espacio para dos, sin un muro público ni chats de grupo.\n\nVINCULAOS CON UN CÓDIGO\nUna persona crea el código de vinculación y la otra lo introduce. Al completar el proceso se abre vuestro espacio compartido.\n\nSEGUID EN CONTACTO\nEnviad un mensaje rápido o contaos cómo ha ido el día. Usad la búsqueda del chat para encontrar un mensaje anterior.\n\nORGANIZAOS JUNTOS\nAsignad una tarea a vuestra pareja o cread una tarea compartida que ambos confirméis. Podéis convertir una tarea completada en un recuerdo.\n\nGUARDAD LOS MOMENTOS IMPORTANTES\nAnotad un viaje, un día cualquiera o una fecha especial. Consultad vuestros recuerdos por fecha.\n\nCOMPARTID LA UBICACIÓN CUANDO QUERÁIS\nCompartirla es opcional. El mapa muestra la última ubicación compartida, no un seguimiento continuo.\n\nPERSONALIZAD VUESTRO ESPACIO\nElegid el fondo del chat y la apariencia. El apodo que pongáis a la otra persona solo aparece en vuestro dispositivo.",
+    "keywords": "pareja,mensaje,tarea,calendario,ubicación,relación,diario,aniversario,planes",
+    "screenshots": [
+      "Un chat solo para vosotros",
+      "Vinculaos con un código",
+      "Compartid momentos en fotos",
+      "Decidlo con stickers",
+      "Organizad juntos vuestros planes",
+      "Guardad vuestros recuerdos",
+      "Compartid la ubicación a voluntad"
+    ]
+  }
+}

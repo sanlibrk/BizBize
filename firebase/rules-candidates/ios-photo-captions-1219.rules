@@ -1,0 +1,487 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function me() { return request.auth.uid; }
+    function own(uid) { return verified() && uid == me(); }
+    function pairPath(pid) { return /databases/$(database)/documents/sparkPairs/$(pid); }
+    function userPath(uid) { return /databases/$(database)/documents/sparkUsers/$(uid); }
+    function consentPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/consents/$(uid); }
+    function locationPath(pid, uid) { return /databases/$(database)/documents/sparkPairs/$(pid)/locations/$(uid); }
+    function taskPath(pid, id) { return /databases/$(database)/documents/sparkPairs/$(pid)/messages/$(id); }
+    function notePath(pid, id) { return /databases/$(database)/documents/sparkPairs/$(pid)/notes/$(id); }
+    function blockPath(uid, other) { return /databases/$(database)/documents/sparkBlocks/$(uid)/accounts/$(other); }
+    function member(pid) { return verified() && me() in get(pairPath(pid)).data.members; }
+    function paired(pid) { return member(pid) && get(pairPath(pid)).data.status == 'active'; }
+    function canReadPairStatus(pid, uid) {
+      return paired(pid) && get(userPath(me())).data.pair_id == pid
+        && uid in get(pairPath(pid)).data.members && get(userPath(uid)).data.pair_id == pid
+        && (uid == me() || (!exists(blockPath(me(), uid)) && !exists(blockPath(uid, me()))));
+    }
+    function ownRecord(pid) { return member(pid) && resource.data.author_id == me(); }
+    function validPairId(pid) { return pid is string && pid.matches('^[A-F0-9]{12}$'); }
+    function activeLink(uid, pid) { return exists(pairPath(pid)) && get(pairPath(pid)).data.status in ['pending', 'active'] && uid in get(pairPath(pid)).data.members; }
+    function activeLinkAfter(uid, pid) { return getAfter(pairPath(pid)).data.status in ['pending', 'active'] && uid in getAfter(pairPath(pid)).data.members; }
+    function ownsAfter(uid, pid) {
+      return validPairId(pid) && getAfter(pairPath(pid)).data.status in ['pending', 'active']
+        && uid in getAfter(pairPath(pid)).data.members;
+    }
+    function iso(s) { return s is string && s.size() == 24 && s.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{12}Z$'); }
+    function day(s) { return s is string && s.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'); }
+    function validPrivatePhoto(d, pid) {
+      return !d.keys().hasAny(['photo_bytes','photo_width','photo_height'])
+        || (d.keys().hasAll(['photo_bytes','photo_width','photo_height'])
+          && d.photo_bytes is bytes && d.photo_bytes.size() >= 24 && d.photo_bytes.size() <= 120000
+          && d.photo_width is int && d.photo_width >= 1 && d.photo_width <= 1024
+          && d.photo_height is int && d.photo_height >= 1 && d.photo_height <= 1024
+          && get(userPath(me())).data.pair_id == pid && get(pairPath(pid)).data.members.size() == 2);
+    }
+    function noteData(d, id, maxSize) {
+      return d.keys().hasOnly(['id','author_id','day','body','created_at','updated_at','source_task_id','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+        && d.id == id && d.author_id == me() && day(d.day)
+        && d.body is string && d.body.size() > 0 && d.body.size() <= maxSize
+        && iso(d.created_at) && iso(d.updated_at);
+    }
+    // Keep the former Firebase edition's server-owned paths unchanged.
+    function legacyMember(cid) {
+      return verified() && exists(/databases/$(database)/documents/couples/$(cid))
+        && get(/databases/$(database)/documents/couples/$(cid)).data.status == 'active'
+        && me() in get(/databases/$(database)/documents/couples/$(cid)).data.members;
+    }
+    match /users/{uid} { allow get: if own(uid); }
+    match /couples/{cid} {
+      allow get: if legacyMember(cid);
+      match /{group}/{id} { allow read: if group in ['memories','messages','locations'] && legacyMember(cid); }
+    }
+    match /sparkUsers/{uid} {
+      allow get: if own(uid) || (verified() && exists(userPath(me()))
+        && resource.data.pair_id == get(userPath(me())).data.pair_id
+        && paired(resource.data.pair_id) && uid in get(pairPath(resource.data.pair_id)).data.members
+        && !exists(blockPath(me(), uid)) && !exists(blockPath(uid, me())));
+      allow create, update: if own(uid) && request.resource.data.keys().hasOnly(['pair_id'])
+        && ownsAfter(uid, request.resource.data.pair_id)
+        && (!exists(userPath(uid)) || resource.data.pair_id == request.resource.data.pair_id || !activeLinkAfter(uid, resource.data.pair_id));
+      function validAvatar(a) {
+        return a is map && ((a.keys().hasOnly(['kind']) && a.kind in ['default','Rex','Teddy'])
+          || (a.keys().hasOnly(['kind','jpeg']) && a.kind == 'photo' && a.jpeg is string
+            && a.jpeg.size() >= 8 && a.jpeg.size() <= 53336 && a.jpeg.matches('^/9j/[A-Za-z0-9+/]+={0,2}$')));
+      }
+      allow update: if own(uid) && paired(resource.data.pair_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['avatar','avatar_updated_at'])
+        && request.resource.data.avatar_updated_at == request.time && validAvatar(request.resource.data.avatar);
+      allow update: if own(uid) && paired(resource.data.pair_id)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['display_name','display_name_updated_at'])
+        && request.resource.data.display_name_updated_at == request.time
+        && request.resource.data.display_name is string && request.resource.data.display_name.size() <= 40
+        && request.resource.data.display_name.matches('^.{0,40}$');
+      allow delete: if own(uid) && !activeLink(uid, resource.data.pair_id);
+    }
+    match /sparkPairs/{pid} {
+      // A verified invitee can resolve an exact, unlisted invite code.
+      allow get: if verified() && (me() in resource.data.members || (resource.data.status == 'pending' && resource.data.expires_at > request.time));
+      allow create: if verified() && validPairId(pid)
+        && request.resource.data.keys().hasOnly(['members','status','created_at','expires_at'])
+        && request.resource.data.members == [me()] && request.resource.data.status == 'pending'
+        && request.resource.data.created_at == request.time
+        && request.resource.data.expires_at is timestamp && request.resource.data.expires_at > request.time
+        && request.resource.data.expires_at <= request.time + duration.value(24, 'h')
+        && getAfter(userPath(me())).data.pair_id == pid;
+      allow update: if verified() && (
+        (resource.data.status == 'pending' && resource.data.expires_at > request.time
+          && resource.data.members.size() == 1 && !(me() in resource.data.members)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members','status'])
+          && request.resource.data.members == [resource.data.members[0], me()]
+          && request.resource.data.status == 'active' && getAfter(userPath(me())).data.pair_id == pid
+          && !exists(blockPath(me(), resource.data.members[0])) && !exists(blockPath(resource.data.members[0], me())))
+        || (me() in resource.data.members && resource.data.status in ['active','pending']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+          && request.resource.data.status == 'closed'));
+      match /presence/{uid} {
+        function isPreference(d) {
+          return d.keys().hasAll(['pair_id','online_enabled','last_seen_enabled','signal_at'])
+            && d.keys().hasOnly(['pair_id','online_enabled','last_seen_enabled','signal_at'])
+            && d.online_enabled is bool && d.last_seen_enabled is bool
+            && d.pair_id == pid;
+        }
+        function validSignal(d) {
+          return (d.online_enabled || d.last_seen_enabled) && d.signal_at == request.time
+            && (resource.data.signal_at == null || resource.data.signal_at <= request.time - duration.value(115, 's'));
+        }
+        allow get: if canReadPairStatus(pid, uid)
+          && (own(uid) || resource == null || resource.data.signal_at == null
+            || resource.data.last_seen_enabled == true
+            || (resource.data.online_enabled == true && resource.data.signal_at > request.time - duration.value(165, 's')));
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && isPreference(request.resource.data) && request.resource.data.signal_at == null;
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && isPreference(request.resource.data) &&
+          ((request.resource.data.signal_at == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasAny(['pair_id','online_enabled','last_seen_enabled']))
+          || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['signal_at']) && validSignal(request.resource.data)));
+        allow delete: if own(uid) && member(pid);
+      }
+      match /typing/{uid} {
+        function typingData(d) {
+          return d.keys().hasAll(['session_id','signal_at']) && d.keys().hasOnly(['session_id','signal_at'])
+            && d.session_id is string && d.session_id.matches('^[a-f0-9-]{36}$') && d.signal_at == request.time;
+        }
+        allow get: if canReadPairStatus(pid, uid)
+          && (own(uid) || resource == null || resource.data.signal_at > request.time - duration.value(7, 's'));
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && typingData(request.resource.data);
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && typingData(request.resource.data)
+          && resource.data.signal_at <= request.time - duration.value(4, 's');
+        allow delete: if own(uid) && member(pid);
+      }
+      match /receipts/{uid} {
+        function receiptShape(d) {
+          return d.keys().hasAll(['enabled','message_id','created_at'])
+            && d.keys().hasOnly(['enabled','message_id','created_at','read_history']) && d.enabled is bool;
+        }
+        function emptyReceipt(d) { return d.message_id == null && d.created_at == null && !('read_history' in d); }
+        function validReadHistory(d) {
+          let old = resource.data.get('read_history', []);
+          let newer = d.get('read_history', []);
+          return newer is list && (newer == old || (!(d.message_id in old)
+            && newer == (old.size() < 120 ? old : old.removeAll([old[0]])).concat([d.message_id])));
+        }
+        function confirmsIncoming(d) {
+          let message = get(taskPath(pid, d.message_id)).data;
+          return d.message_id is string && d.message_id.matches('^[a-zA-Z0-9_-]{1,100}$')
+            && message.author_id != uid && message.kind == 'text' && !message.get('view_once', false)
+            && !('deleted_at' in message) && validReadHistory(d)
+            && iso(d.created_at) && d.created_at == message.created_at;
+        }
+        allow get: if canReadPairStatus(pid, uid);
+        allow create: if own(uid) && canReadPairStatus(pid, uid) && receiptShape(request.resource.data)
+          && emptyReceipt(request.resource.data);
+        allow update: if own(uid) && canReadPairStatus(pid, uid) && receiptShape(request.resource.data)
+          && ((request.resource.data.enabled != resource.data.enabled && emptyReceipt(request.resource.data))
+            || (resource.data.enabled == true && request.resource.data.enabled == true && confirmsIncoming(request.resource.data)));
+        allow delete: if own(uid) && member(pid);
+      }
+      match /notes/{id} {
+        allow read: if paired(pid) || ownRecord(pid);
+        function validNoteVoice(d) {
+          return !d.keys().hasAny(['voice_bytes','voice_seconds'])
+            || (d.keys().hasAll(['voice_bytes','voice_seconds'])
+              && d.voice_bytes is bytes && d.voice_bytes.size() > 16 && d.voice_bytes.size() <= 80000
+              && d.voice_seconds is int && d.voice_seconds >= 1 && d.voice_seconds <= 15
+              && get(userPath(me())).data.pair_id == pid && get(pairPath(pid)).data.members.size() == 2);
+        }
+        function noteFromTask(n) {
+          let source = taskPath(pid, n.source_task_id);
+          let task = get(source).data;
+          return !n.keys().hasAny(['voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height']) && n.source_task_id is string && id == 'task-' + n.source_task_id
+            && task.kind == 'task' && iso(task.completed_at) && task.get('task_resolution', null) == null
+            && task.memory_id == null && getAfter(source).data.memory_id == id && n.body == task.body && noteData(n, id, 2000);
+        }
+        allow create: if paired(pid) && (request.resource.data.keys().hasAny(['source_task_id'])
+          ? noteFromTask(request.resource.data)
+          : !id.matches('^task-.*') && noteData(request.resource.data, id, 600) && validNoteVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid));
+        allow update: if paired(pid) && ownRecord(pid) && noteData(request.resource.data, id,
+          resource.data.keys().hasAny(['source_task_id']) ? 2000 : 600)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['day','body','updated_at','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+          && validNoteVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+            || get(userPath(me())).data.pair_id == pid);
+        allow delete: if ownRecord(pid);
+      }
+      match /messages/{id} {
+        allow read: if (paired(pid) && get(userPath(me())).data.pair_id == pid)
+          || (!('photo_sticker' in resource.data) && (paired(pid) || ownRecord(pid)));
+        function validReply(d) {
+          return !('reply_to' in d) || (d.kind == 'text' && d.reply_to is string
+            && d.reply_to.matches('^[a-zA-Z0-9_-]{1,100}$') && d.reply_to != id
+            && exists(taskPath(pid, d.reply_to)));
+        }
+        function validVoice(d) {
+          return !d.keys().hasAny(['voice_bytes','voice_seconds'])
+            || (d.keys().hasAll(['voice_bytes','voice_seconds'])
+              && d.kind == 'text' && d.body == 'Sesli mesaj'
+              && d.voice_bytes is bytes && d.voice_bytes.size() > 16 && d.voice_bytes.size() <= 80000
+              && d.voice_seconds is int && d.voice_seconds >= 1 && d.voice_seconds <= 15
+              && get(userPath(me())).data.pair_id == pid
+              && get(pairPath(pid)).data.members.size() == 2);
+        }
+        function validSticker(d) {
+          let others = get(pairPath(pid)).data.members.removeAll([me()]);
+          return !('sticker_id' in d) || (d.kind == 'text' && d.sticker_id is string
+            && d.sticker_id.matches('^((rex|teddy)-(laugh|love|eye-roll|pout|miss|shock|sleep|party|peek|wink|okay|cry|smile|rofl|tease|sad|happy|angry|embarrassed|proud|relieved|thankful|sorry|confused|nervous|hungry|bored|celebrate|good-morning|clap|thinking)|duo-(hug|high-five|peace)|rt-(0[1-9]|[1-9][0-9]|[12][0-9]{2}|3[0-2][0-9]|33[0-3]))$')
+            && !d.keys().hasAny(['task_scope','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+            && others.size() == 1 && canReadPairStatus(pid, others[0]));
+        }
+        function validPersonalSticker(d) {
+          let others = get(pairPath(pid)).data.members.removeAll([me()]);
+          return !('photo_sticker' in d) || (d.photo_sticker == true
+            && d.kind == 'text' && d.body == 'Fotoğraf'
+            && d.keys().hasAll(['photo_bytes','photo_width','photo_height'])
+            && d.photo_width == d.photo_height && d.photo_width <= 448
+            && others.size() == 1 && canReadPairStatus(pid, others[0])
+            && !d.keys().hasAny(['sticker_id','task_scope','voice_bytes','voice_seconds']));
+        }
+        allow create: if paired(pid) && validPersonalSticker(request.resource.data) && validVoice(request.resource.data) && validPrivatePhoto(request.resource.data, pid)
+          && (!('photo_bytes' in request.resource.data) || (request.resource.data.kind == 'text'
+            && request.resource.data.body is string && request.resource.data.body.size() <= 240 && !('voice_bytes' in request.resource.data))) && request.resource.data.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','server_created_at','push_queued_at','delivery_v','task_scope','reply_to','sticker_id','photo_sticker','voice_bytes','voice_seconds','photo_bytes','photo_width','photo_height'])
+          && request.resource.data.id == id && request.resource.data.couple_id == pid
+          && request.resource.data.author_id == me() && request.resource.data.kind in ['text','task']
+          && request.resource.data.body is string && request.resource.data.body.size() > 0 && request.resource.data.body.size() <= 2000
+          && request.resource.data.completed_at == null && request.resource.data.memory_id == null && iso(request.resource.data.created_at)
+          && (!('server_created_at' in request.resource.data) || request.resource.data.server_created_at == request.time)
+          && (!('delivery_v' in request.resource.data) || (request.resource.data.kind == 'text' && request.resource.data.delivery_v == 1))
+          && validReply(request.resource.data) && validSticker(request.resource.data)
+          && (!('task_scope' in request.resource.data) || (request.resource.data.kind == 'task'
+            && request.resource.data.task_scope in ['partner', 'shared']))
+          && (!('push_queued_at' in request.resource.data) || (request.resource.data.kind == 'text'
+            && request.resource.data.push_queued_at == request.time));
+        function sharedTaskApproval(before, after, changed) {
+          let approvals = before.get('task_approvals', []);
+          let pairMembers = get(pairPath(pid)).data.members;
+          return pairMembers.size() == 2 && approvals is list && approvals.size() < 2
+            && approvals.hasOnly(pairMembers) && !(me() in approvals)
+            && after.task_approvals == approvals.concat([me()])
+            && ((approvals.size() == 0 && changed.hasOnly(['task_approvals']) && after.completed_at == null)
+              || (approvals.size() == 1 && changed.hasOnly(['task_approvals', 'completed_at']) && iso(after.completed_at)));
+        }
+        function canResolveTask() {
+          let before = resource.data;
+          let after = request.resource.data;
+          let changed = after.diff(before).affectedKeys();
+          let scope = before.get('task_scope', 'partner');
+          let sender = before.author_id == me();
+          return before.kind == 'task' && before.completed_at == null && before.get('task_resolution', null) == null
+            && scope in ['partner', 'shared']
+            && ((scope == 'partner' && changed.hasOnly(['completed_at']) && iso(after.completed_at) && !sender)
+              || (scope == 'shared' && sharedTaskApproval(before, after, changed))
+              || (changed.hasOnly(['task_resolution'])
+                && ((after.task_resolution == 'declined' && !sender && scope == 'partner')
+                  || (after.task_resolution == 'withdrawn' && sender))));
+        }
+        function canLinkTaskMemory() {
+          let memory = 'task-' + id;
+          let path = notePath(pid, memory);
+          let note = getAfter(path).data;
+          return resource.data.kind == 'task' && iso(resource.data.completed_at)
+            && resource.data.get('task_resolution', null) == null && resource.data.memory_id == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memory_id'])
+            && request.resource.data.memory_id == memory && !exists(path)
+            && note.author_id == me() && note.source_task_id == id;
+        }
+        function canConfirmDeviceDelivery() {
+          let before = resource.data;
+          let after = request.resource.data;
+          return before.kind == 'text' && before.id == id && before.couple_id == pid
+            && before.get('delivery_v', 0) == 1 && !('deleted_at' in before)
+            && !before.get('view_once', false) && before.author_id != me()
+            && canReadPairStatus(pid, before.author_id)
+            && after.diff(before).affectedKeys().hasOnly(['delivered'])
+            && after.delivered == true;
+        }
+        allow update: if paired(pid) && (canResolveTask() || canLinkTaskMemory() || canConfirmDeviceDelivery());
+        allow delete: if ownRecord(pid);
+      }
+      match /consents/{uid} {
+        allow read: if own(uid) && member(pid);
+        allow delete: if own(uid) && member(pid) && !existsAfter(locationPath(pid, uid));
+        allow create, update: if own(uid) && paired(pid)
+          && request.resource.data.keys().hasOnly(['enabled','version'])
+          && request.resource.data.enabled is bool && (request.resource.data.enabled == true || !existsAfter(locationPath(pid, uid)))
+          && request.resource.data.version is string
+          && request.resource.data.version.size() == 36;
+      }
+      match /locations/{uid} {
+        allow read: if paired(pid) || (own(uid) && member(pid));
+        allow delete: if own(uid) && member(pid);
+        allow create, update: if own(uid) && paired(pid)
+          && request.resource.data.keys().hasOnly(['user_id','couple_id','latitude','longitude','accuracy','captured_at','updated_at','sharing','version'])
+          && request.resource.data.user_id == uid && request.resource.data.couple_id == pid && request.resource.data.sharing == true
+          && request.resource.data.latitude is number && request.resource.data.latitude >= -90 && request.resource.data.latitude <= 90
+          && request.resource.data.longitude is number && request.resource.data.longitude >= -180 && request.resource.data.longitude <= 180
+          && (request.resource.data.accuracy == null || (request.resource.data.accuracy is number && request.resource.data.accuracy >= 0))
+          && iso(request.resource.data.captured_at) && iso(request.resource.data.updated_at)
+          && getAfter(consentPath(pid, uid)).data.enabled == true
+          && request.resource.data.version == getAfter(consentPath(pid, uid)).data.version;
+      }
+    }
+    function validPushDevice(uid, d) {
+      return d.keys().hasOnly(['owner','pair_id','registration_id','platform','optIn','sessionActive','token','language','optedInAt','expiresAt','soundPreference','contentPreviewAt'])
+        && d.owner == uid && validPairId(d.pair_id) && paired(d.pair_id) && get(userPath(uid)).data.pair_id == d.pair_id
+        && d.registration_id is string && d.registration_id.matches('^[a-f0-9-]{36}$')
+        && d.platform == 'ios' && d.optIn == true && d.sessionActive == true && d.language in ['tr','en','de']
+        && (!('soundPreference' in d) || d.soundPreference in ['system','chime','ripple','spark','dawn','pulse','echo','crystal','rex','teddy','biz-bize','cam','ahsap','piyano','damla','kivilcim','esinti','canim','yorunge','fisilti','boncuk'])
+        && d.token is string && d.token.matches('^(ExponentPushToken|ExpoPushToken)\\[[a-zA-Z0-9_-]{10,200}\\]$')
+        && d.expiresAt is timestamp && d.expiresAt > request.time && d.expiresAt <= request.time + duration.value(7, 'd');
+    }
+    function validPushPreviewDate(d, previous) {
+      return !('contentPreviewAt' in d)
+        || (d.contentPreviewAt is timestamp && (d.contentPreviewAt == request.time
+          || (d.registration_id == previous.get('registration_id', '')
+            && d.pair_id == previous.get('pair_id', '')
+            && d.contentPreviewAt == previous.get('contentPreviewAt', null))));
+    }
+    match /sparkPushDevices/{uid} {
+      allow get, delete: if own(uid);
+      allow create: if own(uid) && validPushDevice(uid, request.resource.data)
+        && request.resource.data.optedInAt == request.time && validPushPreviewDate(request.resource.data, {});
+      allow update: if own(uid) && validPushDevice(uid, request.resource.data)
+        && validPushPreviewDate(request.resource.data, resource.data)
+        && (request.resource.data.optedInAt == request.time
+          || (request.resource.data.optedInAt == resource.data.optedInAt
+            && request.resource.data.registration_id == resource.data.registration_id
+            && request.resource.data.pair_id == resource.data.pair_id));
+    }
+    match /sparkBlocks/{uid}/accounts/{other} {
+      allow get: if own(uid);
+      allow create: if own(uid) && uid != other
+        && request.resource.data.keys().hasOnly(['pair_id','created_at'])
+        && request.resource.data.created_at == request.time
+        && validPairId(request.resource.data.pair_id)
+        && get(pairPath(request.resource.data.pair_id)).data.status == 'active'
+        && uid in get(pairPath(request.resource.data.pair_id)).data.members
+        && other in get(pairPath(request.resource.data.pair_id)).data.members
+        && getAfter(pairPath(request.resource.data.pair_id)).data.status == 'closed';
+    }
+    function validReportMedia(d, source) {
+      return !('reported_media' in d)
+        || (source.author_id != me() && source.keys().hasAny(['photo_bytes','voice_bytes'])
+          && d.reported_media == {
+            'photo_bytes':source.get('photo_bytes', null), 'photo_width':source.get('photo_width', null),
+            'photo_height':source.get('photo_height', null), 'voice_bytes':source.get('voice_bytes', null),
+            'voice_seconds':source.get('voice_seconds', null) });
+    }
+    function validReport(d) {
+      let pid = d.pair_id;
+      let docId = d.content_id;
+      return (d.kind == 'account' && docId == '' && d.reported_content == '' && !('reported_media' in d))
+        || (d.kind == 'message' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data.body
+          && validReportMedia(d, get(/databases/$(database)/documents/sparkPairs/$(pid)/messages/$(docId)).data))
+        || (d.kind == 'memory' && d.reported_content == get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data.body
+          && validReportMedia(d, get(/databases/$(database)/documents/sparkPairs/$(pid)/notes/$(docId)).data));
+    }
+    match /sparkReports/{id} {
+      allow create: if verified() && request.resource.data.keys().hasOnly(['reporter_id','pair_id','kind','content_id','reason','details','reported_content','reported_media','created_at'])
+        && request.resource.data.reporter_id == me() && request.resource.data.created_at == request.time
+        && validPairId(request.resource.data.pair_id) && paired(request.resource.data.pair_id)
+        && request.resource.data.kind in ['account','message','memory']
+        && request.resource.data.content_id is string && request.resource.data.content_id.size() <= 100
+        && request.resource.data.reason is string && request.resource.data.reason.size() <= 100
+        && request.resource.data.details is string && request.resource.data.details.size() <= 1000
+        && request.resource.data.reported_content is string && request.resource.data.reported_content.size() <= 2000
+        && validReport(request.resource.data);
+      // Reports can only be read by authorized project operators.
+    }
+    // Suite-specific read-only identity selected by console admins. No client may modify this record.
+    function pilotRelay() {
+      let cfg = /databases/$(database)/documents/pushReleaseControl/relay;
+      return request.auth != null && exists(cfg) && get(cfg).data.enabled == true
+        && request.auth.uid == get(cfg).data.uid;
+    }
+    function pilotMessage(pid, mid) {
+      return /databases/$(database)/documents/sparkPairs/$(pid)/messages/$(mid);
+    }
+    function eligiblePilotEvent(d, mid) {
+      let p = get(pairPath(d.pair_id)).data;
+      let m = get(pilotMessage(d.pair_id, mid)).data;
+      return releasePairEnabled(d.pair_id) && releasedSince(d) && d.queued_at > request.time - duration.value(90, 's')
+        && p.status == 'active' && p.members.size() == 2
+        && d.sender != d.recipient && d.sender in p.members && d.recipient in p.members
+        && get(userPath(d.sender)).data.pair_id == d.pair_id
+        && get(userPath(d.recipient)).data.pair_id == d.pair_id
+        && m.author_id == d.sender && m.kind == 'text' && m.push_queued_at == d.queued_at
+        && !exists(blockPath(d.sender, d.recipient)) && !exists(blockPath(d.recipient, d.sender));
+    }
+
+    function releasePairEnabled(pid) {
+      let cfg = /databases/$(database)/documents/pushReleaseControl/relay;
+      let gate = get(cfg).data;
+      return exists(cfg) && gate.get('enabled', false) == true
+        && validPairId(pid)
+        && (gate.get('pilotPair', '') == pid
+          || (gate.get('allPairs', false) == true && gate.get('startAt', null) is timestamp
+            && gate.startAt <= request.time));
+    }
+    function releasedSince(d) {
+      let gate = get(/databases/$(database)/documents/pushReleaseControl/relay).data;
+      return gate.get('pilotPair', '') == d.pair_id
+        || (gate.get('startAt', null) is timestamp && d.queued_at >= gate.startAt);
+    }
+    match /pushReleaseQueue/{mid} {
+      allow list: if pilotRelay() && request.query.limit <= 2;
+      allow get: if pilotRelay() && eligiblePilotEvent(resource.data, mid);
+      allow create: if verified() && releasePairEnabled(request.resource.data.pair_id) && mid.matches('^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
+        && request.resource.data.keys().hasOnly(['pair_id','sender','recipient','queued_at'])
+        && validPairId(request.resource.data.pair_id) && paired(request.resource.data.pair_id)
+        && request.resource.data.sender == me() && request.resource.data.recipient != me()
+        && request.resource.data.recipient in get(pairPath(request.resource.data.pair_id)).data.members
+        && request.resource.data.queued_at == request.time
+        && !exists(pilotMessage(request.resource.data.pair_id, mid))
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.author_id == me()
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.kind == 'text'
+        && getAfter(pilotMessage(request.resource.data.pair_id, mid)).data.push_queued_at == request.time;
+      allow delete: if pilotRelay()
+        && resource.data.queued_at < request.time - duration.value(2, 'm');
+    }
+    match /pushReleaseDispatch/{mid} {
+      allow create: if pilotRelay() && request.resource.data.keys().hasOnly(['claimed_at'])
+        && request.resource.data.claimed_at == request.time
+        && eligiblePilotEvent(get(/databases/$(database)/documents/pushReleaseQueue/$(mid)).data, mid);
+    }
+
+    function releaseAccessPath(uid) {
+      return /databases/$(database)/documents/pushReleaseAccess/$(uid);
+    }
+    function freshReleaseAccess(uid) {
+      let access = get(releaseAccessPath(uid)).data;
+      return access.claimed_at > request.time - duration.value(25, 's')
+        && access.pair_id == resource.data.pair_id;
+    }
+    match /pushReleaseAccess/{uid} {
+      allow create, update: if pilotRelay()
+        && request.resource.data.keys().hasOnly(['pair_id', 'message_id', 'claimed_at'])
+        && request.resource.data.claimed_at == request.time
+        && getAfter(/databases/$(database)/documents/pushReleaseDispatch/$(request.resource.data.message_id)).data.claimed_at == request.time
+        && get(/databases/$(database)/documents/pushReleaseQueue/$(request.resource.data.message_id)).data.pair_id == request.resource.data.pair_id
+        && get(/databases/$(database)/documents/pushReleaseQueue/$(request.resource.data.message_id)).data.recipient == uid;
+    }
+    match /sparkPushDevices/{uid} {
+      // GET, never LIST. Only a current, opted-in device in a live pair is visible.
+      allow get: if pilotRelay() && resource.data.owner == uid && freshReleaseAccess(uid) && resource.data.platform == 'ios'
+        && resource.data.optIn == true && resource.data.sessionActive == true
+        && resource.data.expiresAt > request.time
+        && get(userPath(uid)).data.pair_id == resource.data.pair_id
+        && get(pairPath(resource.data.pair_id)).data.status == 'active'
+        && uid in get(pairPath(resource.data.pair_id)).data.members;
+    }
+
+    // No queue body, no broad reads, and no attachment/document content except
+    // the exact opted-in recipient's currently claimed plain-text message.
+    function eligibleReleasePreview(pid, mid, msg) {
+      let event = get(/databases/$(database)/documents/pushReleaseQueue/$(mid)).data;
+      let access = get(releaseAccessPath(event.recipient)).data;
+      let device = get(/databases/$(database)/documents/sparkPushDevices/$(event.recipient)).data;
+      let pair = get(pairPath(pid)).data;
+      let gate = get(/databases/$(database)/documents/pushReleaseControl/relay).data;
+      return gate.get('contentPreviewEnabled', false) == true
+        && (gate.get('contentPreviewPilotPair', '') == pid || gate.get('contentPreviewAllPairs', false) == true)
+        && releasePairEnabled(pid) && releasedSince(event)
+        && event.pair_id == pid && event.queued_at > request.time - duration.value(90, 's')
+        && access.pair_id == pid && access.message_id == mid
+        && access.claimed_at > request.time - duration.value(25, 's')
+        && device.owner == event.recipient && device.pair_id == pid && device.platform == 'ios'
+        && device.optIn == true && device.sessionActive == true && device.expiresAt > request.time
+        && device.optedInAt <= event.queued_at
+        && device.get('contentPreviewAt', null) is timestamp && device.contentPreviewAt <= event.queued_at
+        && pair.status == 'active' && pair.members.size() == 2 && event.sender != event.recipient
+        && event.sender in pair.members && event.recipient in pair.members
+        && get(userPath(event.sender)).data.pair_id == pid && get(userPath(event.recipient)).data.pair_id == pid
+        && msg.author_id == event.sender && msg.id == mid && msg.couple_id == pid
+        && msg.kind == 'text' && msg.push_queued_at == event.queued_at && msg.body is string && msg.body.size() <= 2000
+        && msg.keys().hasOnly(['id','couple_id','author_id','kind','body','completed_at','memory_id','created_at','reply_to','push_queued_at','server_created_at','delivery_v','delivered'])
+        && (!('delivery_v' in msg) || msg.delivery_v == 1)
+        && (!('delivered' in msg) || (msg.get('delivery_v', 0) == 1 && msg.delivered == true))
+        && !exists(blockPath(event.sender, event.recipient)) && !exists(blockPath(event.recipient, event.sender));
+    }
+    match /sparkPairs/{pid}/messages/{mid} {
+      allow get: if pilotRelay() && eligibleReleasePreview(pid, mid, resource.data);
+    }
+
+    match /{document=**} { allow read, write: if false; }
+  }
+}
