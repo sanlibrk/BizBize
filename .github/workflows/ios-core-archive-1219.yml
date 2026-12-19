@@ -1,0 +1,124 @@
+name: BizBize 0.1.3 native archive
+on:
+  push:
+    branches: [qa/ios-core-1219]
+    paths: ['.github/workflows/ios-core-archive-1219.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bizbize-core-013
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.event.repository.visibility == 'public'
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Require repository release configuration before native work
+        shell: bash
+        env:
+          BIZBIZE_FIREBASE_WEB_CONFIG: ${{ secrets.BIZBIZE_FIREBASE_WEB_CONFIG }}
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          let c;
+          try { c = JSON.parse(process.env.BIZBIZE_FIREBASE_WEB_CONFIG); } catch { throw Error('Missing or invalid GitHub secret BIZBIZE_FIREBASE_WEB_CONFIG'); }
+          if (c.projectId !== 'biz-bize-65c02' || c.authDomain !== 'biz-bize-65c02.firebaseapp.com') throw Error('Wrong Firebase project');
+          const env = {};
+          for (const [input, suffix, match] of [
+            ['apiKey', 'API_KEY', /^[A-Za-z0-9_-]{20,100}$/],
+            ['authDomain', 'AUTH_DOMAIN', /^[a-z0-9.-]+$/],
+            ['projectId', 'PROJECT_ID', /^[a-z0-9-]+$/],
+            ['appId', 'APP_ID', /^1:[0-9]+:web:[a-f0-9]+$/]
+          ]) {
+            const value = c[input];
+            if (typeof value !== 'string' || !match.test(value)) throw Error('Invalid web client field: '+input);
+            console.log('::add-mask::'+value);
+            env['EXPO_PUBLIC_FIREBASE_'+suffix] = value;
+          }
+          const profiles = require('./eas.json').build;
+          const seen = new Set();
+          function profile(name) {
+            if (!profiles[name] || seen.has(name)) throw Error('Invalid EAS build profile');
+            seen.add(name);
+            const {extends: parent, env = {}} = profiles[name];
+            return {...(parent ? profile(parent) : {}), ...env};
+          }
+          for (const [key, value] of Object.entries({...profile('ios-store-core-1219'), ...env})) {
+            if (!/^[A-Z][A-Z0-9_]+$/.test(key) || typeof value !== 'string' || /[\r\n]/.test(value)) throw Error('Unexpected build configuration');
+            fs.appendFileSync(process.env.GITHUB_ENV, key+'='+value+'\n');
+          }
+          NODE
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Validate release flags
+        run: |
+          set -euo pipefail
+          test "$BIZBIZE_IOS_RELEASE_SCOPE" = core-1219
+          test "$EXPO_PUBLIC_FIREBASE_CHAT_MUTATIONS" = 0
+          test "$EXPO_PUBLIC_BIZBIZE_VIEW_ONCE" = 0
+          node scripts/ios-preflight.mjs --build
+          node scripts/check-native-config.mjs
+          if [ "${EXPO_PUBLIC_BIZBIZE_DELIVERY_RECEIPTS:-}" = 1 ]; then
+            test "${BIZBIZE_DELIVERY_RULES_ACKNOWLEDGED:-}" = 1
+          fi
+          test "${EXPO_PUBLIC_FIREBASE_RELEASE_PUSH_QUEUE:-}" = 1
+          test "${BIZBIZE_IOS_CHAT_PUSH:-}" = true
+          test "${BIZBIZE_APNS_ENV:-}" = production
+          test "${EXPO_PUBLIC_FIREBASE_VOICE_NOTES:-}" = 1
+          test "${BIZBIZE_VOICE_RULES_ACKNOWLEDGED:-}" = 1
+          test "${EXPO_PUBLIC_FIREBASE_PRIVATE_PHOTOS:-}" = 1
+          test "${BIZBIZE_PHOTO_RULES_ACKNOWLEDGED:-}" = 1
+          test "${EXPO_PUBLIC_BIZBIZE_SPARK_PRESENCE:-}" = 1
+          test "${BIZBIZE_PRESENCE_RULES_ACKNOWLEDGED:-}" = 1
+      - run: npx expo prebuild --platform ios --no-install
+      - name: Build and validate unsigned iOS archive
+        run: |
+          set -euo pipefail
+          entitlements="$(find ios -maxdepth 3 -name '*.entitlements' -not -path '*/Pods/*' -print -quit)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$entitlements")" = production
+          pod install --project-directory=ios
+          workspace="$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          test -n "$workspace"
+          scheme="$(xcodebuild -list -json -workspace "$workspace" | ruby -rjson -e 'puts JSON.parse(STDIN.read).fetch("workspace").fetch("schemes").find { |s| s.gsub(/[^a-z]/i, "").casecmp?("BizBize") }')"
+          test -n "$scheme"
+          xcodebuild archive -workspace "$workspace" -scheme "$scheme" -destination 'generic/platform=iOS' -configuration Release -archivePath "$RUNNER_TEMP/BizBize.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CURRENT_PROJECT_VERSION=12 MARKETING_VERSION=0.1.3
+          plist="$(find "$RUNNER_TEMP/BizBize.xcarchive/Products/Applications" -maxdepth 2 -name Info.plist -print -quit)"
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.sanlibrk.bizbize
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$plist")" = 0.1.3
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 12
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$plist")"
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$plist")"
+          test -n "$(/usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryUsageDescription' "$plist")"
+          ! /usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryAddUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
+          test "$(/usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSAllowsArbitraryLoads' "$plist")" = false
+          ! /usr/libexec/PlistBuddy -c 'Print NSAppTransportSecurity:NSExceptionDomains' "$plist" >/dev/null 2>&1 || exit 1
+          ! /usr/libexec/PlistBuddy -c 'Print NSLocalNetworkUsageDescription' "$plist" >/dev/null 2>&1 || exit 1
+          appdir="$(dirname "$plist")"
+          node scripts/check-archived-notification-tones.mjs "$appdir"
+          for locale in tr en de; do
+            strings="$appdir/$locale.lproj/InfoPlist.strings"
+            test -s "$strings"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSCameraUsageDescription' "$strings")"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSPhotoLibraryUsageDescription' "$strings")"
+            test -n "$(/usr/libexec/PlistBuddy -c 'Print NSMicrophoneUsageDescription' "$strings")"
+          done
+          test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:0' "$plist")" = 1
+          test "$(/usr/libexec/PlistBuddy -c 'Print UIDeviceFamily:1' "$plist")" = 2
+          ditto -c -k --keepParent "$RUNNER_TEMP/BizBize.xcarchive" "$RUNNER_TEMP/BizBize-0.1.3-12-unsigned.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BizBize-0.1.3-12-unsigned
+          path: ${{ runner.temp }}/BizBize-0.1.3-12-unsigned.zip
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
