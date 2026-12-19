@@ -1,6 +1,6 @@
 import { photoSession, type PhotoMode } from '../lib/photoSession';
 import { PHOTO_CAPTION_LIMIT, photoCaptionEnabled, trimPhotoCaption } from '../lib/photoCaption';
-import { viewOncePresentation, choosePhotoSender } from '../lib/viewOncePresentation';
+import { viewOncePresentation, choosePhotoSender, VIEW_ONCE_SECONDS, type ViewOnceSeconds } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Image, Keyboard, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View, type GestureResponderEvent } from 'react-native';
@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { photoCanvasSize } from '../lib/photoEditorLayout';
 
 export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce,showViewOnce=false,mode='chat',operationRef}:{
-  photo:PrivatePhoto; disabled:boolean; mode?:PhotoMode; onConfirm:(p:PrivatePhoto, description?:string)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto)=>Promise<void>; showViewOnce?:boolean; operationRef?:{current:boolean}; onCancel:()=>void;
+  photo:PrivatePhoto; disabled:boolean; mode?:PhotoMode; onConfirm:(p:PrivatePhoto, description?:string)=>Promise<void>; onConfirmOnce?:(p:PrivatePhoto, seconds:ViewOnceSeconds)=>Promise<void>; showViewOnce?:boolean; operationRef?:{current:boolean}; onCancel:()=>void;
 }) {
   const C = useColors();
 
@@ -101,6 +101,8 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
     return ()=>clearTimeout(request);
   },[cropRequest]);
   const [once,setOnce]=useState(false);
+  const [seconds,setSeconds]=useState<ViewOnceSeconds>(60);
+  const durationLabel = (value: ViewOnceSeconds) => t(({15:'15 sn',30:'30 sn',60:'1 dk',90:'1 dk 30 sn',120:'2 dk'} as const)[value]);
   const [description,setDescription]=useState('');
   const send=async()=>{
     if(locked||actionLock.current||(once&&oncePresentation!=='available'))return;
@@ -108,7 +110,8 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
     try{
       const output=edit.caption.trim()||strokes.length||stickers.length
         ? await editPrivatePhoto(photo,edit,strokes,stickers) : preview;
-      await choosePhotoSender(once,(p:PrivatePhoto)=>onConfirm(p,trimPhotoCaption(description)),onConfirmOnce)(output);
+      await choosePhotoSender(once,(p:PrivatePhoto)=>onConfirm(p,trimPhotoCaption(description)),
+        onConfirmOnce ? p=>onConfirmOnce(p,seconds) : undefined)(output);
     }catch{Alert.alert(stickerModeInput ? local('Çıkartma kaydedilemedi.','Could not save sticker.','Sticker konnte nicht gespeichert werden.') :
       local('Fotoğraf gönderilemedi.','Could not send photo.','Foto konnte nicht gesendet werden.'));}
     finally{actionLock.current=false;setBusy(false);}
@@ -220,13 +223,20 @@ export function ChatPhotoEditor({photo,disabled,onConfirm,onCancel,onConfirmOnce
           {oncePresentation==='available' && !trimPhotoCaption(description) && icon(t('Bir kez görüntüle'),
             <Text style={{borderWidth:1,borderStyle:'dashed',borderColor:once?spark:'#F9F1F5',color:once?spark:'white',
               width:22,height:22,borderRadius:11,textAlign:'center',overflow:'hidden'}}>1</Text>,
-            ()=>setOnce(value=>!value),once,'photo-editor-once')}
+             ()=>{Keyboard.dismiss();setOnce(value=>!value);},once,'photo-editor-once')}
         </View>}
+      {once && oncePresentation==='available' && <View testID="photo-editor-once-duration" style={{paddingHorizontal:12,paddingTop:8,gap:4}}>
+        <Text style={{color:'white',fontWeight:'600'}}>{t('Açma süresi')}</Text>
+        <View style={{flexDirection:'row',flexWrap:'wrap',gap:4}}>
+          {VIEW_ONCE_SECONDS.map(value=>chip(durationLabel(value),value===seconds,()=>setSeconds(value)))}
+        </View>
+        <Text style={{color:'#E5DBE2'}}>{t('Süre gönderilince başlar. Partnerin fotoğrafı bu süre içinde yalnızca bir kez açabilir.')}</Text>
+      </View>}
       <View style={{minHeight:60,flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:12}}>
         <Text style={{color:'#E5DBE2'}}>{stickerModeInput
           ? local('Çıkartma Benimkiler’e eklenir.','Saved to My stickers.','Unter Meine Sticker gespeichert.')
           : mode==='chat'?t('Partnerin'):t('Fotoğrafı ekle')}</Text>
-        <Pressable testID="photo-editor-confirm" accessibilityRole="button" accessibilityLabel={once?t('Bir kez görüntüle'):sendLabel}
+        <Pressable testID="photo-editor-confirm" accessibilityRole="button" accessibilityLabel={once?t('Tek görünümlük fotoğrafı gönder')+': '+durationLabel(seconds):sendLabel}
           accessibilityState={{disabled:locked,busy}} disabled={locked} onPress={()=>void send()}
           style={{height:46,minWidth:46,paddingHorizontal:!chatControls?14:0,borderRadius:23,alignItems:'center',justifyContent:'center',
             backgroundColor:locked?'#4C4148':C.pink}}>

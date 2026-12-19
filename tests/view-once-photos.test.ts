@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { initializeTestEnvironment,assertFails } from '@firebase/rules-unit-testing';
 import { Bytes,deleteDoc,doc, getDocFromServer, runTransaction,serverTimestamp,setDoc,updateDoc } from 'firebase/firestore';
-import { makeViewOnce,READ_WINDOW_MS } from '../services/view-once/contract.mjs';
+import { makeViewOnce } from '../services/view-once/contract.mjs';
 import { cleanPrivateJpeg } from '../src/lib/privatePhoto';
 
 const photo=Uint8Array.from([255,216,255,192,0,11,8,0,8,0,12,1,1,17,0,255,218,0,8,1,1,0,0,63,0,7,255,0,255,217]);
@@ -39,7 +39,7 @@ test('view-once payloads cannot be read by participants; only one committed open
           deletePayload:(p:string,id:string)=>t.delete(payload(p,id)),
         })),
       }});
-      await routing.send(scope('a'),photo);
+      await routing.send(scope('a'),photo,60);
       for(const sdk of [sender,receiver,otherDevice,stranger]) {
         await assertFails(getDocFromServer(doc(sdk,'sparkPairs',pid,'viewOncePayloads','one')));
       }
@@ -55,15 +55,15 @@ test('view-once payloads cannot be read by participants; only one committed open
       assert.equal((await getDocFromServer(payload(pid,'one'))).exists(),false);
       assert.ok((await getDocFromServer(message(pid,'one'))).data()?.view_once_opened_at);
       await assert.rejects(routing.open(scope('b')),/unavailable/);
-      await routing.send(scope('a','two'),photo);
+      await routing.send(scope('a','two'),photo,60);
       await setDoc(block('b','a'),{});
       await assert.rejects(routing.open(scope('b','two')),/unavailable/);
-      await routing.send(scope('a','blocked'),photo).then(()=>assert.fail('blocked'),()=>{});
+      await routing.send(scope('a','blocked'),photo,60).then(()=>assert.fail('blocked'),()=>{});
       await deleteDoc(block('b','a'));
-      clock+=READ_WINDOW_MS+1;
+      clock+=60_001;
       await assert.rejects(routing.open(scope('b','two')),/unavailable/);
       assert.equal((await getDocFromServer(payload(pid,'two'))).exists(),false);
-      await routing.send(scope('a','retracted'),photo);
+      await routing.send(scope('a','retracted'),photo,60);
       await assert.rejects(routing.retract(scope('b','retracted')),/unavailable/);
       await routing.retract(scope('a','retracted'));
       const tombstone=(await getDocFromServer(doc(receiver,'sparkPairs',pid,'messages','retracted'))).data();
@@ -72,14 +72,14 @@ test('view-once payloads cannot be read by participants; only one committed open
       assert.equal(tombstone?.view_once,undefined);
       assert.equal((await getDocFromServer(payload(pid,'retracted'))).exists(),false);
       await assert.rejects(routing.open(scope('b','retracted')),/unavailable/);
-      await routing.send(scope('a','too-late'),photo);
+      await routing.send(scope('a','too-late'),photo,60);
       clock+=15*60*1000;
       await assert.rejects(routing.retract(scope('a','too-late')),/unavailable/);
       assert.equal((await getDocFromServer(payload(pid,'too-late'))).exists(),true);
 
-      await routing.send(scope('a','orphan'),photo);
+      await routing.send(scope('a','orphan'),photo,60);
       await deleteDoc(message(pid,'orphan'));
-      await routing.send(scope('a','closed'),photo);
+      await routing.send(scope('a','closed'),photo,60);
       assert.equal(await routing.sweepExpired([{pairId:pid,messageId:'orphan'},{pairId:pid,messageId:'closed'}]),1);
       assert.equal((await getDocFromServer(payload(pid,'orphan'))).exists(),false);
       assert.equal((await getDocFromServer(payload(pid,'closed'))).exists(),true);
@@ -95,8 +95,8 @@ test('view-once payloads cannot be read by participants; only one committed open
 
       for(const uid of ['a','b']) {
         const replaced='replaced-'+uid, removed='deleted-'+uid;
-        await routing.send(scope('a',replaced),photo);
-        await routing.send(scope('a',removed),photo);
+        await routing.send(scope('a',replaced),photo,60);
+        await routing.send(scope('a',removed),photo,60);
         await setDoc(profile(uid),{pair_id:'FEDCBA654321'});
         assert.equal(await sweep(replaced),1);
         assert.equal((await getDocFromServer(payload(pid,replaced))).exists(),false);
@@ -108,14 +108,14 @@ test('view-once payloads cannot be read by participants; only one committed open
       }
       for(const [from,to] of [['a','b'],['b','a']]) {
         const id='now-blocked-'+from;
-        await routing.send(scope('a',id),photo);
+        await routing.send(scope('a',id),photo,60);
         await setDoc(block(from,to),{});
         assert.equal(await sweep(id),1);
         assert.equal((await getDocFromServer(payload(pid,id))).exists(),false);
         await deleteDoc(block(from,to));
       }
 
-      await routing.send(scope('a','healthy'),photo);
+      await routing.send(scope('a','healthy'),photo,60);
       assert.equal(await sweep('healthy'),0);
       assert.equal((await getDocFromServer(payload(pid,'healthy'))).exists(),true);
       assert.deepEqual(await routing.open(scope('b','healthy')),photo);

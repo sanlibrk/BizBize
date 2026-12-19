@@ -1,6 +1,14 @@
 import type { Language } from './languages';
 // Rows are explicitly translated (FR, RU, AR, IT, ES); absent UI copy falls back to English.
 const rows = [
+["15 sn", "15 s", "15 с", "١٥ ثانية", "15 s", "15 s"],
+["30 sn", "30 s", "30 с", "٣٠ ثانية", "30 s", "30 s"],
+["1 dk", "1 min", "1 мин", "دقيقة واحدة", "1 min", "1 min"],
+["1 dk 30 sn", "1 min 30 s", "1 мин 30 с", "دقيقة و٣٠ ثانية", "1 min 30 s", "1 min 30 s"],
+["2 dk", "2 min", "2 мин", "دقيقتان", "2 min", "2 min"],
+["Açma süresi", "Délai d’ouverture", "Время на открытие", "مدة فتح الصورة", "Tempo per aprire", "Tiempo para abrir"],
+["Süre gönderilince başlar. Partnerin fotoğrafı bu süre içinde yalnızca bir kez açabilir.", "Le délai commence à l’envoi. Ton partenaire ne peut ouvrir la photo qu’une seule fois avant la fin du délai.", "Отсчёт начинается с отправки. Пока время не вышло, партнёр может открыть фото только один раз.", "يبدأ العد التنازلي عند الإرسال. يمكن لشريكك فتح الصورة مرة واحدة فقط قبل انتهاء المدة.", "Il conto alla rovescia parte all’invio. Il partner può aprire la foto una sola volta prima che scada il tempo.", "El plazo empieza al enviar. Tu pareja solo puede abrir la foto una vez antes de que se acabe el tiempo."],
+["Tek görünümlük fotoğrafı gönder", "Envoyer la photo à vue unique", "Отправить фото для однократного просмотра", "إرسال صورة للعرض مرة واحدة", "Invia foto visualizzabile una sola volta", "Enviar foto de visualización única"],
 ["Tarihe göre ara", "Rechercher par date", "Поиск по дате", "البحث حسب التاريخ", "Cerca per data", "Buscar por fecha"],
 ["Tüm tarihler", "Toutes les dates", "Все даты", "جميع التواريخ", "Tutte le date", "Todas las fechas"],
 ["Son mesaja git", "Aller au dernier message", "К последнему сообщению", "الانتقال إلى أحدث رسالة", "Vai all’ultimo messaggio", "Ir al último mensaje"],

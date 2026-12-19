@@ -9,9 +9,9 @@ public final class BizPhotoEditorModule: Module {
   public func definition() -> ModuleDefinition {
     Name("BizPhotoEditor")
     Function("supportsOncePhoto") { (origin: String) in OncePhotoTransport.available(origin) }
-    AsyncFunction("sendOncePhoto") { (origin: String, token: String, pair: String, id: String, encoded: String) in
+    AsyncFunction("sendTimedOncePhoto") { (origin: String, token: String, pair: String, id: String, encoded: String, seconds: Int) in
       guard encoded.utf8.count <= 160_000 else { throw OncePhotoTransport.Failure.unavailable }
-      _ = try await OncePhotoTransport.request(origin, token: token, pair: pair, id: id, encoded: encoded)
+      _ = try await OncePhotoTransport.request(origin, token: token, pair: pair, id: id, encoded: encoded, seconds: seconds)
     }
     AsyncFunction("openOncePhoto") { (origin: String, token: String, pair: String, id: String, attempt: String) in
       try await MainActor.run {

@@ -2,11 +2,12 @@ import { Platform } from 'react-native';
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { encode } from 'base64-arraybuffer';
 import { services } from './firebase';
+import { VIEW_ONCE_SECONDS, type ViewOnceSeconds } from './viewOncePresentation';
 import { validPrivatePhoto, type PrivatePhoto } from './privatePhoto';
 
 type OnceNative={
   supportsOncePhoto(origin:string):boolean;
-  sendOncePhoto(origin:string,token:string,pairId:string,messageId:string,jpeg:string):Promise<void>;
+  sendTimedOncePhoto(origin:string,token:string,pairId:string,messageId:string,jpeg:string,seconds:ViewOnceSeconds):Promise<void>;
   openOncePhoto(origin:string,token:string,pairId:string,messageId:string,attempt:string):Promise<void>;
   cancelOncePhoto(attempt:string):void;
 };
@@ -14,7 +15,7 @@ const native=requireOptionalNativeModule<OnceNative>('BizPhotoEditor');
 const origin=process.env.EXPO_PUBLIC_BIZBIZE_VIEW_ONCE_ORIGIN??'';
 export function oncePhotoAvailable(){
   return Platform.OS==='ios' && process.env.EXPO_PUBLIC_BIZBIZE_VIEW_ONCE==='1' &&
-    /^https:\/\/[a-z0-9.-]+$/.test(origin) && native?.supportsOncePhoto?.(origin)===true;
+    /^https:\/\/[a-z0-9.-]+$/.test(origin) && typeof native?.sendTimedOncePhoto==='function' && native?.supportsOncePhoto?.(origin)===true;
 }
 async function access(viewer:string,pairId:string,messageId:string){
   if(!oncePhotoAvailable()||!/^[A-F0-9]{12}$/.test(pairId)||!/^[-_a-zA-Z0-9]{1,100}$/.test(messageId))throw Error('Unavailable');
@@ -24,10 +25,10 @@ async function access(viewer:string,pairId:string,messageId:string){
   if(auth.currentUser?.uid!==viewer)throw Error('Unavailable');
   return token;
 }
-export async function sendOncePhoto(viewer:string,pairId:string,messageId:string,photo:PrivatePhoto){
-  if(!validPrivatePhoto(photo))throw Error('Invalid photo');
+export async function sendOncePhoto(viewer:string,pairId:string,messageId:string,photo:PrivatePhoto,seconds:ViewOnceSeconds){
+  if(!VIEW_ONCE_SECONDS.includes(seconds)||!validPrivatePhoto(photo))throw Error('Invalid photo');
   const token=await access(viewer,pairId,messageId);
-  await native!.sendOncePhoto(origin,token,pairId,messageId,encode(Uint8Array.from(photo.bytes).buffer));
+  await native!.sendTimedOncePhoto(origin,token,pairId,messageId,encode(Uint8Array.from(photo.bytes).buffer),seconds);
 }
 export async function openOncePhoto(viewer:string,pairId:string,messageId:string,attempt:string,stillOpen:()=>boolean) {
   const token=await access(viewer,pairId,messageId);

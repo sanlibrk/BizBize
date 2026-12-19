@@ -38,3 +38,17 @@ test('retract delegates to the same authenticated transaction and cannot accept 
  assert.deepEqual(await result.json(),{id:'one'});
  assert.equal(calls,1);
 });
+
+test('send only accepts the five selected time windows; open and retract cannot accept them',async()=>{
+ const durations=[];
+ const route=makeViewOnceWorkerRoute({enabled:true,verifyIdentity:async()=>({uid:'sender',emailVerified:true}),service:{
+  send(scope,bytes,seconds){durations.push(seconds);assert.deepEqual([...bytes],[97]);return {id:scope.messageId};}
+ }});
+ const request=(action,body)=>new Request('https://local.invalid/v1/view-once/'+action,{method:'POST',
+  headers:{authorization:'Bearer '+'a'.repeat(40),'content-type':'application/json'},body:JSON.stringify(body)});
+ const base={pairId:'ABCDEF123456',messageId:'one'};
+ for(const seconds of [undefined,0,14,16,121,'60',null,false]) assert.equal((await route(request('send',{...base,jpeg:'YQ==',seconds}))).status,400);
+ for(const seconds of [15,30,60,90,120]) assert.equal((await route(request('send',{...base,jpeg:'YQ==',seconds}))).status,200);
+ for(const action of ['open','retract']) assert.equal((await route(request(action,{...base,seconds:60}))).status,400);
+ assert.deepEqual(durations,[15,30,60,90,120]);
+});

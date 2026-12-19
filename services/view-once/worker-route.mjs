@@ -1,5 +1,5 @@
 /** Local prototype only. Do not mount on the scheduled production push Worker. */
-import { OnceError } from './contract.mjs';
+import { OnceError, VIEW_ONCE_SECONDS } from './contract.mjs';
 const jsonHeaders={'content-type':'application/json','cache-control':'no-store, max-age=0','pragma':'no-cache','x-content-type-options':'nosniff'};
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:jsonHeaders});
 const MAX_BODY=162_000;
@@ -32,18 +32,18 @@ export function makeViewOnceWorkerRoute({enabled=false,verifyIdentity,service}) 
       const identity=await verifyIdentity(bearer);
       if(identity?.emailVerified!==true||!identity.uid)return json({error:'unauthenticated'},401);
       const body=await readBounded(req);
-      if (!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['pairId','messageId','jpeg'].includes(k))||typeof body.pairId!=='string'||typeof body.messageId!=='string')return json({error:'invalid'},400);
+      if (!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['pairId','messageId','jpeg','seconds'].includes(k))||typeof body.pairId!=='string'||typeof body.messageId!=='string')return json({error:'invalid'},400);
       const scope={uid:identity.uid,emailVerified:identity.emailVerified,pairId:body.pairId,messageId:body.messageId};
       if(action==='send') {
-        if(typeof body.jpeg!=='string'||body.jpeg.length>160_000||!JPEG.test(body.jpeg))return json({error:'invalid'},400);
-        return json(await service.send(scope,Uint8Array.from(atob(body.jpeg),c=>c.charCodeAt(0))));
+        if(!VIEW_ONCE_SECONDS.includes(body.seconds)||typeof body.jpeg!=='string'||body.jpeg.length>160_000||!JPEG.test(body.jpeg))return json({error:'invalid'},400);
+        return json(await service.send(scope,Uint8Array.from(atob(body.jpeg),c=>c.charCodeAt(0)),body.seconds));
       }
-      if(body.jpeg!==undefined)return json({error:'invalid'},400);
+      if('jpeg' in body || 'seconds' in body)return json({error:'invalid'},400);
       if(action==='retract')return json(await service.retract(scope));
       const bytes=await service.open(scope);
       return new Response(bytes,{headers:{...jsonHeaders,'content-type':'image/jpeg','content-disposition':'inline'}});
     } catch(e) {
-      if(e instanceof OnceError)return json({error:e.code},e.code==='invalid-photo'?400:404);
+      if(e instanceof OnceError)return json({error:e.code},['invalid-photo','invalid-duration'].includes(e.code)?400:404);
       if(e instanceof SyntaxError||e instanceof TypeError)return json({error:'invalid'},400);
       return json({error:'unavailable'},503);
     }

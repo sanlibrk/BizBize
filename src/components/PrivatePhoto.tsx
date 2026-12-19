@@ -1,6 +1,6 @@
 import { chatPhotoPreviewSize } from '../lib/chatPhotoPreview';
 import { ViewOnceUnavailable } from './ViewOnceUnavailable';
-import { choosePhotoSender } from '../lib/viewOncePresentation';
+import { choosePhotoSender, type ViewOnceSeconds } from '../lib/viewOncePresentation';
 import { useColors } from './AppearanceProvider';
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Image, Keyboard, Modal, Platform, Pressable, Text, View } from 'react-native';
@@ -63,7 +63,7 @@ export const uriFor = (photo: PrivatePhoto): string | undefined =>
   validPrivatePhoto(photo) ? 'data:image/jpeg;base64,'+encode(Uint8Array.from(photo.bytes).buffer) : undefined;
 
 export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showViewOnce = false, disabled, mode = add ? 'memory' : 'chat', trigger, requestOpen, canOpen, stretchTrigger }: {
-  add?: boolean; camera?:boolean; mode?:PhotoMode; trigger?: (open:()=>void) => React.ReactNode; requestOpen?:number; canOpen?:()=>boolean; stretchTrigger?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto, caption?: string) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto) => Promise<void>; showViewOnce?: boolean;
+  add?: boolean; camera?:boolean; mode?:PhotoMode; trigger?: (open:()=>void) => React.ReactNode; requestOpen?:number; canOpen?:()=>boolean; stretchTrigger?:boolean; disabled?: boolean; onSelect: (photo: PrivatePhoto, caption?: string) => Promise<void>; onSelectOnce?: (photo: PrivatePhoto, seconds: ViewOnceSeconds) => Promise<void>; showViewOnce?: boolean;
 }) {
   const C = useColors();
 
@@ -97,12 +97,16 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
     chooserSelection.current=undefined;
     if (kind && active.current) void choose(kind);
   };
-  const confirm = async (selected = draft, once = false, caption = '') => {
-    if (!active.current || !selected || lock.current || disabled || (once && (!chatControls || !onSelectOnce))) return;
+  const confirm = async (selected = draft, once = false, caption = '', seconds?: ViewOnceSeconds) => {
+    if (!active.current || !selected || lock.current || disabled || (once && (!chatControls || !onSelectOnce || seconds === undefined))) {
+      if (once) throw new Error('View-once send refused');
+      return;
+    }
     lock.current=true; setBusy(true);
-    try { const sender = choosePhotoSender(once, (p:PrivatePhoto) => onSelect(p,caption), onSelectOnce);
+    try { const sender = choosePhotoSender(once, (p:PrivatePhoto) => onSelect(p,caption),
+      onSelectOnce && seconds !== undefined ? (p:PrivatePhoto) => onSelectOnce(p,seconds) : undefined);
       await sender(selected); if (active.current) { setDraft(undefined); setCameraOpen(false); } }
-    catch { if (active.current) Alert.alert(t('Fotoğraf kaydedilemedi.')); }
+    catch (error) { if (once) throw error; if (active.current) Alert.alert(t('Fotoğraf kaydedilemedi.')); }
     finally { lock.current=false; if (active.current) setBusy(false); }
   };
   const fullEditor = photoEditorAvailable;
@@ -149,7 +153,7 @@ export function PrivatePhotoPicker({ add, camera, onSelect, onSelectOnce, showVi
       <SafeAreaProvider>
       {draft ? <ChatPhotoEditor operationRef={editorOperation} mode={mode} photo={draft} disabled={!!disabled || busy}
         onConfirm={(p, caption)=>confirm(p,false,caption)} showViewOnce={chatControls && showViewOnce}
-        onConfirmOnce={chatControls && onSelectOnce ? p=>confirm(p,true) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
+        onConfirmOnce={chatControls && onSelectOnce ? (p,seconds)=>confirm(p,true,'',seconds) : undefined} onCancel={() => { if (!editorOperation.current) setDraft(undefined); }} />
         : cameraOpen && <ChatCamera onClose={()=>setCameraOpen(false)} onCaptured={async source => {
           const photo = await photoFromSource(source,square);
           if (active.current) setDraft(photo);

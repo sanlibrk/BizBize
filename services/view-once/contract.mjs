@@ -2,7 +2,7 @@
 const pairID=/^[A-F0-9]{12}$/;
 const messageID=/^[a-zA-Z0-9_-]{1,100}$/;
 const uid=/^[a-zA-Z0-9_-]{1,128}$/;
-export const READ_WINDOW_MS=24*60*60*1000;
+export const VIEW_ONCE_SECONDS=Object.freeze([15,30,60,90,120]);
 const RETRACT_MS=15*60*1000;
 export class OnceError extends Error {
   constructor(code) { super(code); this.code=code; }
@@ -28,11 +28,11 @@ async function partner(tx,scope) {
 export function makeViewOnce({repository, validatePhoto, now=Date.now}) {
   // Caller injects signed-token-derived identity; no UID accepted from a request body.
   return {
-    async send(scope,bytes) {
+    async send(scope,bytes,seconds) {
       checkScope(scope);
+      if(!VIEW_ONCE_SECONDS.includes(seconds)) refuse('invalid-duration');
       const photo=validatePhoto(bytes);
       if (!photo) refuse('invalid-photo');
-      const at=now();
       return repository.write(async tx=>{
         const recipient=await partner(tx,scope);
         const existing=await tx.message(scope.pairId,scope.messageId);
@@ -40,12 +40,13 @@ export function makeViewOnce({repository, validatePhoto, now=Date.now}) {
           if(existing.view_once===true&&existing.author_id===scope.uid)return {id:scope.messageId};
           refuse('unavailable');
         }
+        const at=now(), expiresAt=at+seconds*1000;
         tx.createPayload(scope.pairId,scope.messageId,{
-          author:scope.uid,recipient,bytes:photo.bytes,expiresAt:at+READ_WINDOW_MS,
+          author:scope.uid,recipient,bytes:photo.bytes,expiresAt,
         });
         tx.createMessage(scope.pairId,scope.messageId,{
           id:scope.messageId,couple_id:scope.pairId,author_id:scope.uid,kind:'text',body:'Tek seferlik fotoğraf',
-          view_once:true,view_once_expires_at:new Date(at+READ_WINDOW_MS).toISOString(),
+          view_once:true,view_once_expires_at:new Date(expiresAt).toISOString(),
           completed_at:null,memory_id:null,created_at:new Date(at).toISOString(),
         });
         return {id:scope.messageId};

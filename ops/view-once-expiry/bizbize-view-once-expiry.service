@@ -1,0 +1,17 @@
+[Unit]
+Description=BizBize view-once photo expiry
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=bizbize-expiry
+WorkingDirectory=/opt/bizbize
+EnvironmentFile=/etc/bizbize/view-once-expiry.env
+ExecStart=/usr/bin/node /opt/bizbize/firebase/functions/run-view-once-expiry.mjs
+TimeoutStartSec=90
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+UMask=0077

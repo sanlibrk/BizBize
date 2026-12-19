@@ -1,3 +1,6 @@
+export const VIEW_ONCE_SECONDS = [15, 30, 60, 90, 120] as const;
+export type ViewOnceSeconds = typeof VIEW_ONCE_SECONDS[number];
+
 export type ViewOncePresentation = 'hidden' | 'unavailable' | 'available';
 
 export function viewOncePresentation(ordinaryChat: boolean, hasTrustedSender: boolean): ViewOncePresentation {

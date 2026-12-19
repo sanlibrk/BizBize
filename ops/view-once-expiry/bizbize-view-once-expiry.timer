@@ -1,0 +1,11 @@
+[Unit]
+Description=Check BizBize view-once photo expiry every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00 UTC
+AccuracySec=15s
+Persistent=true
+Unit=bizbize-view-once-expiry.service
+
+[Install]
+WantedBy=timers.target

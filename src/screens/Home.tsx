@@ -6,6 +6,7 @@ import { ChatFinder } from '../components/ChatFinder';
 import { useStarredChat } from '../components/useStarredChat';
 import { finderEligible } from '../lib/chatFinder';
 import { ViewOncePhotoRow } from '../components/ViewOncePhotoRow';
+import type { ViewOnceSeconds } from '../lib/viewOncePresentation';
 import { oncePhotoAvailable, sendOncePhoto } from '../lib/viewOncePhoto';
 import { setStringAsync } from 'expo-clipboard';
 import { ChatMessageActions } from '../components/ChatMessageActions';
@@ -288,9 +289,9 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
     if (mounted.current && replyId) setReply(previous => previous?.pairId === conversation
       && previous.messageId === replyId ? undefined : previous);
   };
-  const sendOnce = async (photo: PrivatePhoto) => {
+  const sendOnce = async (photo: PrivatePhoto, seconds: ViewOnceSeconds) => {
     if (!canPhoto || !conversation || !app.userId || voiceRecording.current || replySource || !oncePhotoAvailable()) throw Error('Unavailable');
-    await sendOncePhoto(app.userId, conversation, randomUUID(), photo);
+    await sendOncePhoto(app.userId, conversation, randomUUID(), photo, seconds);
   };
   const sendVoice = async (bytes: Uint8Array, duration: number) => {
     if (!canVoice || !conversation) throw new Error('Pair unavailable');

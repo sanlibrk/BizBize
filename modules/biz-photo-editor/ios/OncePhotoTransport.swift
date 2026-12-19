@@ -11,11 +11,15 @@ enum OncePhotoTransport {
       completionHandler(nil)
     }
   }
-  static func request(_ origin: String, token: String, pair: String, id: String, encoded: String?) async throws -> Data {
+  static func request(_ origin: String, token: String, pair: String, id: String, encoded: String?, seconds: Int? = nil) async throws -> Data {
     guard available(origin), let url = URL(string: origin + "/v1/view-once/" + (encoded == nil ? "open" : "send")),
           url.scheme == "https", !token.isEmpty, token.utf8.count <= 8192 else { throw Failure.unavailable }
-    var fields = ["pairId": pair, "messageId": id]
-    if let encoded { fields["jpeg"] = encoded }
+    var fields: [String: Any] = ["pairId": pair, "messageId": id]
+    if let encoded {
+      guard let seconds, [15, 30, 60, 90, 120].contains(seconds) else { throw Failure.unavailable }
+      fields["jpeg"] = encoded
+      fields["seconds"] = seconds
+    }
     var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
     request.httpMethod = "POST"
     request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")

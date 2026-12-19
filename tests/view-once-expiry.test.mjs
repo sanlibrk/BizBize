@@ -37,3 +37,24 @@ test('commit delayed until expiry consumes but never returns protected bytes',as
   await assert.rejects(f.service.open(scope),/unavailable/);
   assert.equal(f.writes[0],'delete');
 });
+
+test('the chosen duration starts at send and an idempotent retry never extends it',async()=>{
+ for(const seconds of [15,30,60,90,120]){
+   let clock=1000, stored, msg;
+   const tx={pair:()=>({status:'active',members:['sender','recipient']}),profile:()=>({pair_id:scope.pairId}),
+     blocked:()=>false,message:()=>msg,
+     createPayload:(_p,_i,doc)=>{stored=doc;},createMessage:(_p,_i,doc)=>{msg=doc;},
+     payload:()=>stored,deletePayload:()=>{stored=undefined;},patchMessage:()=>{}};
+   const service=makeViewOnce({now:()=>clock,validatePhoto:bytes=>({bytes}),repository:{write:fn=>fn(tx)}});
+   const sender={...scope,uid:'sender'};
+   await assert.rejects(service.send(sender,Uint8Array.of(1),61),/invalid-duration/);
+   await service.send(sender,Uint8Array.of(1),seconds);
+   assert.equal(stored.expiresAt,1000+seconds*1000);
+   assert.equal(Date.parse(msg.view_once_expires_at),stored.expiresAt);
+   clock=stored.expiresAt;
+   await service.send(sender,Uint8Array.of(1),seconds===15?120:15);
+   assert.equal(stored.expiresAt,clock);
+   await assert.rejects(service.open(scope),/unavailable/);
+   assert.equal(stored,undefined);
+ }
+});

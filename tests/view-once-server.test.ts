@@ -31,7 +31,7 @@ test('enabled local composition verifies current identity, rejects invalid JPEG 
  const app=makeViewOnceServer({auth,db,projectId,serverTimestamp:()=>0,enabled:true,now:()=>1000});
  const request=(letter:string)=>new Request('https://example.invalid/v1/view-once/send',{method:'POST',headers:{
    authorization:'Bearer '+letter.repeat(40),'content-type':'application/json',
- },body:JSON.stringify({pairId:'ABCDEF123456',messageId:'photo',jpeg:'YQ=='})});
+ },body:JSON.stringify({pairId:'ABCDEF123456',messageId:'photo',jpeg:'YQ==',seconds:60})});
  assert.equal((await app.fetch(request('b'))).status,401);
  assert.equal((await app.fetch(request('a'))).status,400);
  assert.deepEqual(await app.runExpiryPage(),{scanned:0,removed:0});
