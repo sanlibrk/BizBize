@@ -26,6 +26,7 @@ import { civilDate } from '../features/daily-memories/calendar';
 
 import { watchPairStartup, type PairStartupObserver } from './watchPairStartup';
 import { confirmedMessage } from './sparkChatSnapshot';
+import { readSparkReplyWindow } from './sparkReplyWindow';
 
 const db = () => services().firestore;
 const pairRef = (pid: string) => doc(db(), 'sparkPairs', pid);
@@ -80,6 +81,14 @@ export async function loadSparkShared(uid: string): Promise<SharedData> {
   ]);
   return { ...parts, messages: messages.docs.map(confirmedMessage).reverse(),
     locations: locations.docs.map(d => d.data() as LiveLocation) };
+}
+export async function loadSparkReplyWindow(uid: string, pairId: string, id: string): Promise<Message[]> {
+  if (!validChatReplyId(id) || uidOf() !== uid) return [];
+  const room = await activePair();
+  if (room.pid !== pairId || room.pair.members.length !== 2 || !room.pair.members.includes(uid)) return [];
+  const result = await readSparkReplyWindow(collection(room.ref, 'messages'), pairId, id);
+  const verified = uidOf() === uid ? await myPair(uid) : null;
+  return verified?.pid === pairId && verified.pair.status === 'active' && verified.pair.members.includes(uid) && uidOf() === uid ? result : [];
 }
 export function watchSparkShared(uid: string, onData: (data: SharedData) => void, onStatus: (status: string) => void, onPairStartup: PairStartupObserver) {
   let sharedStops: (() => void)[] = [], state: SharedData = { ...EMPTY_DATA }, generation = 0;

@@ -49,7 +49,7 @@ import { dateLabel, locationState, relativeTime } from '../domain';
 import type { LiveLocation, Member, Message } from '../types';
 import type { DailyMemoryActions } from '../lib/dailyMemoryTypes';
 import DailyMemories from '../features/daily-memories/DailyMemories';
-import { watchSparkOpenTasks } from '../lib/sparkNotes';
+import { loadSparkReplyWindow, watchSparkOpenTasks } from '../lib/sparkNotes';
 import { selectPinnedTasks } from '../lib/pinnedTasks';
 import { createComposerDismissGesture } from '../lib/chatComposerGesture';
 import { canReportChatMessage, MESSAGE_REPORT_ACTION } from '../lib/chatMessageReport';
@@ -216,6 +216,25 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
   const scroll=useRef<React.ComponentRef<typeof ScrollView>>(null);
   const atBottom=useRef(true);
   const [showLatest,setShowLatest]=useState(false);
+  const [history, setHistory] = useState<{ anchor: string; messages: Message[] }>();
+  const [highlighted, setHighlighted] = useState<string>();
+  const jumpSequence = useRef(0), pendingJump = useRef<string | undefined>(undefined);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => { if (highlightTimer.current) clearTimeout(highlightTimer.current); }, []);
+  const focusMessage = useCallback((id: string, y: number) => {
+    pendingJump.current = undefined;
+    atBottom.current = false;
+    setShowLatest(true);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    setHighlighted(id);
+    const sequence = jumpSequence.current;
+    const targetList = scroll.current;
+    requestAnimationFrame(() => {
+      if (jumpSequence.current === sequence && scroll.current === targetList)
+        targetList?.scrollTo({y:Math.max(0,y-24),animated:true});
+    });
+    highlightTimer.current = setTimeout(() => setHighlighted(current => current === id ? undefined : current), 1550);
+  }, []);
   const composerInput = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [editingMessage, setEditingMessage] = useState<{message:Message;pairId:string;author:string}>();
   const [reply, setReply] = useState<{ pairId: string; messageId: string }>();
@@ -246,7 +265,10 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
   const chatMessages = useMemo(()=>hiddenMessages.ready ? app.data.messages.filter(message=>!hiddenMessages.hidden.has(message.id)) : [],
     [app.data.messages,hiddenMessages.ready,hiddenMessages.hidden]);
   const [finderPair,setFinderPair]=useState<string>();
-  const receipts=useChatReceipts(chatMessages,!finderPair&&!taskBoardOpen);
+  const shownMessages = useMemo(() => history
+    ? history.messages.filter(message => !hiddenMessages.hidden.has(message.id))
+    : chatMessages, [history, chatMessages, hiddenMessages.hidden]);
+  const receipts=useChatReceipts(chatMessages,!finderPair&&!taskBoardOpen&&!history);
   const stars=useStarredChat(wallpaperScope(app.userId,conversation,app.preview));
   const paired = app.data.members.length === 2;
   const voiceRecording = useRef(false);
@@ -279,13 +301,13 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
       ...(replyId ? { reply_to: replyId } : {}) });
     if (mounted.current && replyId) setReply(previous => previous?.messageId === replyId ? undefined : previous);
   };
-  const messagesById = useMemo(() => new Map(chatMessages.filter(message => message.couple_id === conversation)
-    .map(message => [message.id, message])), [chatMessages, conversation]);
+  const messagesById = useMemo(() => new Map([...shownMessages, ...chatMessages].filter(message => message.couple_id === conversation)
+    .map(message => [message.id, message])), [chatMessages, shownMessages, conversation]);
   const replySource = reply?.pairId === conversation ? messagesById.get(reply?.messageId ?? '') : undefined;
   const replyAvailable = (isSparkNotes || app.preview) && Boolean(conversation) && paired;
   const chooseReply = useCallback((messageId: string) => {
     const source = messagesById.get(messageId);
-    if (!replyAvailable || !conversation || source?.couple_id !== conversation || chatMessageDeleted(source)) return;
+    if (!replyAvailable || !conversation || source?.couple_id !== conversation || source.view_once || chatMessageDeleted(source)) return;
     draftVersion.current++;
     setStickerOpen(false);
     setReply({ pairId: conversation, messageId });
@@ -355,8 +377,10 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
   }, [convertTaskToMemory, setError, t]);
   const recordVisibility = receipts.onLayout;
   const measureTask = useCallback((id: string, y: number, height: number) => {
-    taskOffsets.current.set(id, y); recordVisibility(id, y, height);
-  }, [recordVisibility]);
+    taskOffsets.current.set(id, y);
+    if (!history) recordVisibility(id, y, height);
+    if (pendingJump.current === id) focusMessage(id, y);
+  }, [focusMessage, history, recordVisibility]);
   const report = useCallback((id: string) => router.push({ pathname: '/report', params: { kind: 'message', id } }), [router]);
   const reportsAvailable = !app.preview && Boolean(app.coupleId);
   const canMutateMessage = chatMessageMutationsEnabled && !app.preview && isSparkNotes && paired && !!conversation;
@@ -395,29 +419,73 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
       if(mounted.current)setError(t('Yıldız kaydedilemedi.'));
     });
   },[messagesById,toggleStar,setError,t]);
-  const jumpToMessage=useCallback((id:string)=>{
-    setFinderPair(undefined);
-    const y=taskOffsets.current.get(id);
-    if(y!==undefined&&messagesById.has(id)) {
-      atBottom.current=false;
-      setShowLatest(true);
-      requestAnimationFrame(()=>scroll.current?.scrollTo({y:Math.max(0,y-12),animated:true}));
+  const shownById = useMemo(() => new Map(shownMessages.map(message => [message.id, message])), [shownMessages]);
+  const canLoadQuote = !app.preview && isSparkNotes && paired && !!conversation;
+  useEffect(() => {
+    if (canLoadQuote) return;
+    jumpSequence.current++;
+    pendingJump.current=undefined;
+    if (history) {
+      taskOffsets.current.clear();
+      atBottom.current=true;
+      setHistory(undefined);
+      setHighlighted(undefined);
+      setShowLatest(false);
     }
-  },[messagesById]);
+  }, [canLoadQuote, history]);
+  const jumpToMessage=useCallback((id:string)=>{
+    const sequence = ++jumpSequence.current;
+    pendingJump.current=undefined;
+    if (!validChatReplyId(id) || hiddenMessages.hidden.has(id)) return;
+    const rendered = shownById.get(id);
+    if (rendered?.view_once) return;
+    setFinderPair(undefined);
+    if (rendered) {
+      const y=taskOffsets.current.get(id);
+      if (y!==undefined) focusMessage(id,y);
+      else pendingJump.current=id;
+      return;
+    }
+    if (!canLoadQuote || !conversation) return;
+    void loadSparkReplyWindow(viewerId,conversation,id).then(messages => {
+      if (!mounted.current || jumpSequence.current !== sequence) return;
+      if (!messages.some(message=>message.id===id)) {
+        setError(t('Orijinal mesaj burada görüntülenemiyor.'));
+        return;
+      }
+      atBottom.current=false;
+      taskOffsets.current.clear();
+      pendingJump.current=id;
+      setShowLatest(true);
+      setHistory({anchor:id,messages});
+    }).catch(() => {
+      if (mounted.current && jumpSequence.current === sequence) setError(t('Orijinal mesaj burada görüntülenemiyor.'));
+    });
+  },[canLoadQuote,conversation,focusMessage,hiddenMessages.hidden,setError,shownById,t,viewerId]);
   const jumpToLatest=()=>{
+    jumpSequence.current++;
+    pendingJump.current=undefined;
+    if (reply && history && !chatMessages.some(message=>message.id===reply.messageId)) setReply(undefined);
+    setHighlighted(undefined);
     atBottom.current=true;
     setShowLatest(false);
-    scroll.current?.scrollToEnd({animated:true});
+    if (history) { taskOffsets.current.clear(); setHistory(undefined); }
+    else scroll.current?.scrollToEnd({animated:true});
   };
-  const rows = useMemo(() => chatMessages.map(message => <ChatRow key={message.id}
+  const rows = useMemo(() => shownMessages.map(message => <ChatRow key={message.id}
     {...message} taskMembers={message.kind === 'task' ? app.data.members : undefined} viewer={app.userId} canReport={reportsAvailable}
     canReply={replyAvailable && !chatMessageDeleted(message) && validChatReplyId(message.id)} onReply={chooseReply}
     canMutate={canMutateMessage && message.couple_id === conversation} onEdit={selectEditMessage} onDelete={requestDeleteMessage} onHide={requestHideMessage}
     starred={stars.ids.has(message.id)} canStar={stars.ready && finderEligible(message) && message.couple_id===conversation} onStar={starMessage}
     readByPartner={message.author_id === app.userId && ((app.preview && message.id === 'demo-msg-2') || message.id === receipts.outgoingId || receipts.outgoingHistory?.includes(message.id) === true)}
-    onJump={jumpToMessage} canJumpQuote={Boolean(!chatMessageDeleted(message) && message.reply_to && messagesById.has(message.reply_to) && !messagesById.get(message.reply_to)?.view_once)}
-    quotedBody={message.reply_to ? (chatMessageDeleted(messagesById.get(message.reply_to) ?? {})
-      ? t("Bu mesaj silindi") : messagesById.get(message.reply_to)?.body) : undefined}
+    highlighted={highlighted===message.id} onJump={jumpToMessage}
+    canJumpQuote={Boolean(!chatMessageDeleted(message) && validChatReplyId(message.reply_to) &&
+      !hiddenMessages.hidden.has(message.reply_to) && !(shownById.get(message.reply_to) ?? messagesById.get(message.reply_to))?.view_once &&
+      (shownById.has(message.reply_to) || canLoadQuote))}
+    quotedBody={message.reply_to ? (() => {
+      const target=shownById.get(message.reply_to) ?? messagesById.get(message.reply_to);
+      return target && !target.view_once ? chatMessageDeleted(target) ? t("Bu mesaj silindi") : target.body : undefined;
+    })() : undefined}
     photoControl={message.view_once === true
       ? canPhoto && message.couple_id === conversation ? <ViewOncePhotoRow key={app.userId+':'+conversation+':'+message.id}
         id={message.id} pairId={message.couple_id} viewer={app.userId} sender={message.author_id}
@@ -428,7 +496,7 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
       playing={voice.playing === message.id} position={voice.positionFor(message.id)} onSeek={seconds=>voice.seek(message.id,seconds)}
       onPress={() => { if (voiceRecording.current) return; void voice.play(message).catch(() => Alert.alert(t('Sesli mesaj oynatılamadı.'))); }} /> : undefined}
     onMeasure={measureTask} onReport={report} />),
-  [chatMessages, app.data.members, app.preview, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
+  [shownMessages, highlighted, shownById, canLoadQuote, hiddenMessages.hidden, app.data.members, app.preview, reportsAvailable, replyAvailable, chooseReply, messagesById, app.userId, measureTask, report, canVoice, voice, t, receipts.outgoingId, receipts.outgoingHistory, canPhoto, conversation, canMutateMessage, selectEditMessage, requestDeleteMessage, requestHideMessage, starMessage, stars.ids, stars.ready, jumpToMessage]);
   const sendSticker = async (sticker: ChatSticker) => {
     if (!canSticker || !conversation || pending.current || voiceRecording.current) return;
     typing.stop();
@@ -530,15 +598,16 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
             onPress={()=>onConvertTask(item)} />)}
       </>}/>}
     <View style={{flex:1}}>
-    <ScrollView ref={scroll} onLayout={event => receipts.resize(event.nativeEvent.layout.height)}
+    <ScrollView key={history?.anchor ?? 'latest'} ref={scroll} onLayout={event => { if (!history) receipts.resize(event.nativeEvent.layout.height); }}
       onContentSizeChange={(_width, height) => {
+        if (history) return;
         receipts.contentChanged(height);
         if (atBottom.current) scroll.current?.scrollToEnd({ animated: false });
       }}
       onScroll={({ nativeEvent }) => { const { contentOffset, layoutMeasurement, contentSize } = nativeEvent; const distance=contentSize.height-layoutMeasurement.height-contentOffset.y;
         const next=atBottom.current ? distance<130 : distance<65;
-        if(next!==atBottom.current){atBottom.current=next;setShowLatest(!next);}
-        receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
+        if(!history&&next!==atBottom.current){atBottom.current=next;setShowLatest(!next);}
+        if (!history) receipts.scrolling(contentOffset.y, layoutMeasurement.height); }}
       scrollEventThrottle={32} keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'} alwaysBounceVertical={Platform.OS === 'ios' ? true : undefined} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: showTypingBubble ? 36 : 14, gap: 8, flexGrow: 1 }}>
     {hiddenMessages.ready && chatMessages.length === 0 && <Empty title={t("İlk merhabayı sen söyle")} text={t("Bir mesaj gönder veya birlikte yapacağınız küçük bir görev paylaş.")} icon={MessageCircle} />}
     {rows}
@@ -547,7 +616,7 @@ function Chat({ keyboardHeight, status, partnerTyping, profile, notice }: {
       accessible accessibilityLiveRegion="polite" accessibilityLabel={t("Yazıyor…")}>
       {[0,1,2].map(dot => <View key={dot} style={s.typingDot} />)}
     </View>}
-    {showLatest && chatMessages.length>0 && <Pressable testID="chat-jump-latest" accessibilityRole="button"
+    {(history || showLatest) && chatMessages.length>0 && <Pressable testID="chat-jump-latest" accessibilityRole="button"
       accessibilityLabel={t('Son mesaja git')} onPress={jumpToLatest} style={s.jumpLatest}>
       <ArrowDown size={19} color={C.pink}/>
     </Pressable>}
@@ -608,7 +677,7 @@ type ChatRowProps = Message & {
   onReport: (id: string) => void;
   canMutate: boolean; onEdit: (message:Message) => void; onDelete: (message:Message) => void; onHide: (message:Message) => void;
   onReply: (id: string) => void;
-  onJump:(id:string)=>void; canJumpQuote:boolean;
+  onJump:(id:string)=>void; canJumpQuote:boolean; highlighted:boolean;
 };
 
 function TaskActionButtons({ message, uid, busy, onAction }: {
@@ -633,7 +702,7 @@ function TaskActionButtons({ message, uid, busy, onAction }: {
 
 // Scalar message props keep unaffected rows stable even if Firestore re-creates the snapshot objects.
 const ChatRow = memo(function ChatRow({
-  viewer, taskMembers, canReport, canReply, readByPartner, quotedBody, voiceControl, photoControl, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, onJump, canJumpQuote, ...message
+  viewer, taskMembers, canReport, canReply, readByPartner, quotedBody, voiceControl, photoControl, onMeasure, onReport, onReply, canMutate, onEdit, onDelete, onHide, starred, canStar, onStar, onJump, canJumpQuote, highlighted, ...message
 }: ChatRowProps) {
   const C = useColors();
   const s = makes(C);
@@ -690,11 +759,6 @@ const ChatRow = memo(function ChatRow({
             : me ? "Partnerine görev" : "Sana atanan görev")}
       </Text>
     </View>}
-    {message.reply_to && <View style={s.replyQuote}>
-      <Text style={s.replyLabel}>{t("Yanıtlanan mesaj")}</Text>
-      <Text style={s.replyText} numberOfLines={2}>{quotedBody
-        ? chatQuoteExcerpt(quotedBody) : t("Orijinal mesaj burada görüntülenemiyor.")}</Text>
-    </View>}
     {sticker ? <StickerArt sticker={sticker} size={128} label={stickerLabel(sticker,language)} /> : <Body>{message.voice_bytes ? t("Sesli mesaj") : message.photo_sticker ? 'Sticker' : message.photo_bytes ? t("Fotoğraf") : message.body}</Body>}
   </>;
   return <View onLayout={event => {
@@ -706,7 +770,17 @@ const ChatRow = memo(function ChatRow({
       {canReply && <Animated.View pointerEvents="none" accessible={false} style={[s.swipeReplyIcon, { opacity: replyOpacity }]}>
         <Reply size={18} color={C.pink} />
       </Animated.View>}
-      <Animated.View style={[s.bubble, canReply && { transform: [{ translateX: replyOffset }] }, { backgroundColor: sticker ? 'transparent' : me ? C.pale : C.white, borderColor: sticker ? 'transparent' : C.line, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }]}>
+      <Animated.View style={[s.bubble, canReply && { transform: [{ translateX: replyOffset }] }, { backgroundColor: sticker ? 'transparent' : me ? C.pale : C.white, borderColor: sticker ? 'transparent' : C.line, borderBottomRightRadius: me ? 5 : 19, borderBottomLeftRadius: me ? 19 : 5 }, highlighted && {borderColor:C.pink,borderWidth:2}]}>
+      {!removed && message.reply_to && <Pressable testID={`chat-reply-quote-${message.id}`}
+        accessibilityRole={canJumpQuote ? 'button' : undefined} accessibilityLabel={canJumpQuote ? t('Alıntılanan mesaja git') : undefined}
+        accessibilityHint={canJumpQuote && quotedBody ? chatQuoteExcerpt(quotedBody) : undefined}
+        disabled={!canJumpQuote} onPress={jumpQuote} onLongPress={openMessageMenu}
+        style={({pressed})=>[s.replyQuoteTouch, pressed && {opacity:0.68}]}>
+        <View style={s.replyQuote}>
+          <Text style={s.replyLabel}>{t("Yanıtlanan mesaj")}</Text>
+          <Text style={s.replyText} numberOfLines={2}>{quotedBody ? chatQuoteExcerpt(quotedBody) : t("Orijinal mesaj burada görüntülenemiyor.")}</Text>
+        </View>
+      </Pressable>}
       {reportable || canReply || deletable || editable || hideable || canStar || canJumpQuote || copyText !== undefined
         ? <Pressable style={s.bubbleText} onLongPress={openMessageMenu} delayLongPress={450}
           accessible accessibilityRole="text" accessibilityLabel={sticker ? stickerLabel(sticker,language) : undefined}
@@ -775,7 +849,8 @@ const makes = (C: ThemeColors) => StyleSheet.create({
   replyPreview: { backgroundColor: C.cream, borderLeftWidth: 3, borderLeftColor: C.pink, borderRadius: 8,
     marginBottom: 7, flexDirection: 'row', alignItems: 'center' },
   replyPreviewContent: { flex: 1, paddingHorizontal: 9, paddingVertical: 5 },
-  replyQuote: { borderLeftWidth: 2, borderLeftColor: C.pink, paddingLeft: 7, marginBottom: 6 },
+  replyQuoteTouch: {minHeight:44,justifyContent:'center',marginHorizontal:12,marginTop:8},
+  replyQuote: { borderLeftWidth: 2, borderLeftColor: C.pink, paddingLeft: 7 },
   replyLabel: { color: C.pink, fontSize: 11, fontWeight: '600' },
   replyText: { color: C.muted, fontSize: 12 },
   composerRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
